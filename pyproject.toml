@@ -1,0 +1,12 @@
+# Shared tooling for both packages. The packages themselves live in packages/.
+
+[tool.ruff]
+line-length = 100
+target-version = "py312"
+
+[tool.ruff.lint]
+select = ["E", "F", "W", "I", "B", "UP"]
+
+[tool.pytest.ini_options]
+testpaths = ["packages/core/tests", "packages/app/tests"]
+addopts = "--import-mode=importlib"

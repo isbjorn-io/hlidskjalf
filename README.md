@@ -2,9 +2,28 @@
 
 Desktop-App für Linux, mit der eine Person Linux-Server, Kubernetes-Cluster und später Windows-Server mehrerer Umgebungen verwaltet. Einen zentralen Server braucht sie nicht. Der Kurzbefehl ist `hlid`.
 
-Stand: Konzept abgeschlossen, noch kein Programmcode.
+Stand: Grundgerüst. `hlid` öffnet bisher nur ein leeres Fenster.
 
 - [Konzept](docs/konzept.md)
 - [Umsetzungsplan Schritt 1](docs/plan-schritt-1.md)
 
-Geplante Lizenzen: Apache 2.0 für den Kern, GPLv3 für die App. Die Lizenztexte kommen mit dem ersten Code.
+## Entwicklung
+
+Nötig ist Python ab 3.12.
+
+```bash
+python3 -m venv .venv
+.venv/bin/pip install -r requirements-dev.txt
+
+.venv/bin/hlid                    # App starten
+.venv/bin/pytest -q               # Tests, ohne Bildschirm
+.venv/bin/ruff check .            # Lint
+.venv/bin/ruff format --check .   # Formatierung
+```
+
+## Lizenz
+
+| Paket | Lizenz |
+|---|---|
+| `packages/core` | [Apache 2.0](packages/core/LICENSE) |
+| `packages/app` | [GPLv3](packages/app/LICENSE) |

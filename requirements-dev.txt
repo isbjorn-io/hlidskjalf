@@ -1,0 +1,5 @@
+# Pinned so that lint and test results are reproducible.
+ruff==0.17.8
+pytest==9.2.0
+-e ./packages/core
+-e ./packages/app

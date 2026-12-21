@@ -1,0 +1,25 @@
+[build-system]
+requires = ["hatchling>=1.27"]
+build-backend = "hatchling.build"
+
+[project]
+name = "hlidskjalf"
+version = "0.1.0"
+description = "Desktop app to manage servers and clusters across several environments"
+readme = "README.md"
+requires-python = ">=3.12"
+license = "GPL-3.0-only"
+license-files = ["LICENSE"]
+authors = [{ name = "Björn Ohlrich" }]
+dependencies = [
+    "hlidskjalf-core==0.1.0",
+    # Essentials only. QtWebEngine is in PySide6-Addons and arrives with the terminal.
+    "PySide6-Essentials>=6.10,<7",
+]
+
+# A plain script, not gui-scripts: `hlid --version` has to print to the terminal.
+[project.scripts]
+hlid = "hlidskjalf.main:main"
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/hlidskjalf"]

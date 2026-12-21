@@ -1,0 +1,18 @@
+[build-system]
+requires = ["hatchling>=1.27"]
+build-backend = "hatchling.build"
+
+[project]
+name = "hlidskjalf-core"
+version = "0.1.0"
+description = "Collection, CVE matching and assessment for server fleets, without any user interface"
+readme = "README.md"
+# ansible-core >= 2.20, which the app calls as a program, needs 3.12 on the controller.
+requires-python = ">=3.12"
+license = "Apache-2.0"
+license-files = ["LICENSE"]
+authors = [{ name = "Björn Ohlrich" }]
+dependencies = []
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/hlidskjalf_core"]
