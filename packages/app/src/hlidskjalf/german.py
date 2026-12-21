@@ -1,0 +1,143 @@
+# SPDX-License-Identifier: GPL-3.0-only
+GERMAN = {
+    # Start page
+    "Workspaces": "Arbeitsbereiche",
+    "No workspace yet. Create one, or open an existing folder.": (
+        "Noch kein Arbeitsbereich. Lege einen an oder öffne einen vorhandenen Ordner."
+    ),
+    "New…": "Neu…",
+    "Open folder…": "Ordner öffnen…",
+    "Open": "Öffnen",
+    "Remove from list": "Aus der Liste nehmen",
+    "not usable: {reason}": "nicht nutzbar: {reason}",
+    "PRODUCTION": "PRODUKTIV",
+    # New workspace
+    "New workspace": "Neuer Arbeitsbereich",
+    "Name:": "Name:",
+    "Folder:": "Ordner:",
+    "Choose…": "Auswählen…",
+    "Production environment": "Produktive Umgebung",
+    "The folder must be new or empty.": "Der Ordner muss neu oder leer sein.",
+    "Choose folder": "Ordner auswählen",
+    # Workspace page
+    "All workspaces": "Alle Arbeitsbereiche",
+    "Add server…": "Server hinzufügen…",
+    "Import": "Importieren",
+    "From SSH configuration…": "Aus der SSH-Konfiguration…",
+    "Ansible inventory file…": "Ansible-Inventar (Datei)…",
+    "Ansible inventory folder…": "Ansible-Inventar (Ordner)…",
+    "Remove server": "Server entfernen",
+    "Delete workspace…": "Arbeitsbereich löschen…",
+    "Server": "Server",
+    "Address": "Adresse",
+    "User": "Benutzer",
+    "Port": "Port",
+    "Groups": "Gruppen",
+    "Reading inventory…": "Inventar wird gelesen…",
+    "Servers: {count}": "Server: {count}",
+    "The inventory could not be read. The list may be outdated.": (
+        "Das Inventar konnte nicht gelesen werden. Die Liste ist möglicherweise veraltet."
+    ),
+    "Remove {host} from the inventory? The server itself is not changed.": (
+        "{host} aus dem Inventar entfernen? Am Server selbst ändert sich nichts."
+    ),
+    # Add server
+    "Add server": "Server hinzufügen",
+    "Default": "Standard",
+    "Groups:": "Gruppen:",
+    "Address:": "Adresse:",
+    "User:": "Benutzer:",
+    "Port:": "Port:",
+    "separated by commas": "durch Kommas getrennt",
+    "Fields left empty are taken from the SSH configuration.": (
+        "Leere Felder werden aus der SSH-Konfiguration übernommen."
+    ),
+    # Imports
+    "Import from SSH configuration": "Aus der SSH-Konfiguration importieren",
+    "No servers were found in {path}.": "In {path} wurden keine Server gefunden.",
+    "Choose Ansible inventory": "Ansible-Inventar auswählen",
+    "Import finished": "Import abgeschlossen",
+    "Added: {count}": "Hinzugefügt: {count}",
+    "Already present: {names}": "Bereits vorhanden: {names}",
+    "Left out because they contain credentials:": "Ausgelassen, weil sie Zugangsdaten enthalten:",
+    "Existing group variables were kept:": "Vorhandene Gruppenvariablen wurden behalten:",
+    # Delete workspace
+    "Delete workspace": "Arbeitsbereich löschen",
+    "This deletes the measurements, logs and keyring entries of this workspace on this "
+    "computer. It cannot be undone.": (
+        "Damit werden Messwerte, Protokolle und Schlüsselbund-Einträge dieses "
+        "Arbeitsbereichs auf diesem Rechner gelöscht. Das lässt sich nicht rückgängig machen."
+    ),
+    "Also move this folder to the trash:": "Auch diesen Ordner in den Papierkorb legen:",
+    "Type the name “{name}” to confirm:": "Zur Bestätigung den Namen „{name}“ eintippen:",
+    "Delete": "Löschen",
+    "The workspace was deleted, but entries may be left in the keyring. {reason}": (
+        "Der Arbeitsbereich wurde gelöscht, im Schlüsselbund können aber Einträge "
+        "zurückgeblieben sein. {reason}"
+    ),
+    "The workspace was deleted, but {path} could not be moved to the trash.": (
+        "Der Arbeitsbereich wurde gelöscht, {path} konnte aber nicht in den Papierkorb "
+        "gelegt werden."
+    ),
+    # Errors from the core
+    "{path} does not exist.": "{path} gibt es nicht.",
+    "{path} cannot be read: {reason}": "{path} kann nicht gelesen werden: {reason}",
+    "{path} is not valid YAML: {reason}": "{path} ist kein gültiges YAML: {reason}",
+    "{path} cannot be written: {reason}": "{path} kann nicht geschrieben werden: {reason}",
+    "The workspace needs a name.": "Der Arbeitsbereich braucht einen Namen.",
+    "{path} is not empty.": "{path} ist nicht leer.",
+    "{path} is not a workspace: workspace.yaml is missing.": (
+        "{path} ist kein Arbeitsbereich: workspace.yaml fehlt."
+    ),
+    "{path} must contain key-value pairs.": "{path} muss Schlüssel-Wert-Paare enthalten.",
+    "{path} was written by a newer version of Hlidskjalf.": (
+        "{path} stammt von einer neueren Version von Hlidskjalf."
+    ),
+    "{path} is invalid: {reason}": "{path} ist ungültig: {reason}",
+    "{path} is a copy of {other}. Give it a new “id” in workspace.yaml first.": (
+        "{path} ist eine Kopie von {other}. Trage dort zuerst eine neue „id“ in workspace.yaml ein."
+    ),
+    "{program} was not found. Is Ansible installed?": (
+        "{program} wurde nicht gefunden. Ist Ansible installiert?"
+    ),
+    "Reading {path} took longer than {seconds} seconds.": (
+        "Das Lesen von {path} hat länger als {seconds} Sekunden gedauert."
+    ),
+    "Ansible cannot read {path}: {reason}": "Ansible kann {path} nicht lesen: {reason}",
+    "{host} already exists in this workspace.": (
+        "{host} gibt es in diesem Arbeitsbereich bereits."
+    ),
+    "{host} is not defined in hosts.yaml and has to be removed by hand.": (
+        "{host} steht nicht in hosts.yaml und muss von Hand entfernt werden."
+    ),
+    "“{value}” is not a valid server name.": "„{value}“ ist kein gültiger Servername.",
+    "“{value}” is not a valid address.": "„{value}“ ist keine gültige Adresse.",
+    "“{value}” is not a valid user name.": "„{value}“ ist kein gültiger Benutzername.",
+    "“{value}” is not a valid port.": "„{value}“ ist kein gültiger Port.",
+    "“{value}” is not a valid group name. Letters, digits and underscores are allowed.": (
+        "„{value}“ ist kein gültiger Gruppenname. Erlaubt sind Buchstaben, Ziffern und "
+        "Unterstriche."
+    ),
+    "“{key}” in hosts.yaml must contain key-value pairs.": (
+        "„{key}“ in hosts.yaml muss Schlüssel-Wert-Paare enthalten."
+    ),
+    "The desktop keyring is not available: {reason}": (
+        "Der Schlüsselbund ist nicht verfügbar: {reason}"
+    ),
+    "The desktop keyring is locked.": "Der Schlüsselbund ist gesperrt.",
+    "The database {path} cannot be used: {reason}": (
+        "Die Datenbank {path} kann nicht verwendet werden: {reason}"
+    ),
+    "The database {path} was written by a newer version of Hlidskjalf.": (
+        "Die Datenbank {path} stammt von einer neueren Version von Hlidskjalf."
+    ),
+    "The local data in {path} cannot be deleted: {reason}": (
+        "Die lokalen Daten in {path} können nicht gelöscht werden: {reason}"
+    ),
+    "The list of workspaces in {path} cannot be read: {reason}": (
+        "Die Liste der Arbeitsbereiche in {path} kann nicht gelesen werden: {reason}"
+    ),
+    "The list of workspaces in {path} cannot be written: {reason}": (
+        "Die Liste der Arbeitsbereiche in {path} kann nicht geschrieben werden: {reason}"
+    ),
+}

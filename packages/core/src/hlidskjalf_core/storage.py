@@ -1,0 +1,115 @@
+# SPDX-License-Identifier: Apache-2.0
+"""The local SQLite database of one workspace."""
+
+from __future__ import annotations
+
+import datetime as dt
+import json
+import os
+import sqlite3
+from pathlib import Path
+from typing import Any
+
+from hlidskjalf_core.errors import StorageError
+
+# Append only. A released entry is never changed, databases in the field depend on it.
+MIGRATIONS = (
+    """
+    CREATE TABLE snapshots (
+        id INTEGER PRIMARY KEY,
+        host TEXT NOT NULL,
+        kind TEXT NOT NULL,
+        collected_at TEXT NOT NULL,
+        payload TEXT NOT NULL
+    );
+    CREATE INDEX snapshots_latest ON snapshots (host, kind, collected_at);
+    CREATE INDEX snapshots_age ON snapshots (collected_at);
+    """,
+)
+
+
+class Database:
+    """One connection, to be used by the thread that opened it."""
+
+    def __init__(self, path: Path) -> None:
+        self.path = path
+        try:
+            path.parent.mkdir(parents=True, exist_ok=True, mode=0o700)
+            # Created up front so that the file is never readable by others, not even briefly.
+            os.close(os.open(path, os.O_CREAT | os.O_RDWR, 0o600))
+            self._connection = sqlite3.connect(path, isolation_level=None, timeout=10)
+        except (OSError, sqlite3.Error) as exc:
+            raise self._error(exc) from exc
+        try:
+            self._connection.execute("PRAGMA journal_mode = WAL")
+            self._migrate()
+        except sqlite3.Error as exc:
+            self.close()
+            raise self._error(exc) from exc
+        except StorageError:
+            self.close()
+            raise
+
+    def __enter__(self) -> Database:
+        return self
+
+    def __exit__(self, *_: object) -> None:
+        self.close()
+
+    def close(self) -> None:
+        self._connection.close()
+
+    def _error(self, reason: object) -> StorageError:
+        return StorageError(
+            "The database {path} cannot be used: {reason}", path=self.path, reason=reason
+        )
+
+    def _version(self) -> int:
+        return self._connection.execute("PRAGMA user_version").fetchone()[0]
+
+    def _migrate(self) -> None:
+        if self._version() > len(MIGRATIONS):
+            raise StorageError(
+                "The database {path} was written by a newer version of Hlidskjalf.", path=self.path
+            )
+        while self._version() < len(MIGRATIONS):
+            self._connection.execute("BEGIN IMMEDIATE")
+            try:
+                version = self._version()  # another process may have migrated while we waited
+                if version < len(MIGRATIONS):
+                    for statement in MIGRATIONS[version].split(";"):
+                        if statement.strip():
+                            self._connection.execute(statement)
+                    self._connection.execute(f"PRAGMA user_version = {version + 1}")
+                self._connection.execute("COMMIT")
+            except BaseException:
+                self._connection.execute("ROLLBACK")
+                raise
+
+    def add_snapshot(self, host: str, kind: str, collected_at: dt.datetime, payload: Any) -> None:
+        self._connection.execute(
+            "INSERT INTO snapshots (host, kind, collected_at, payload) VALUES (?, ?, ?, ?)",
+            (host, kind, _stamp(collected_at), json.dumps(payload)),
+        )
+
+    def latest_snapshot(self, host: str, kind: str) -> tuple[dt.datetime, Any] | None:
+        row = self._connection.execute(
+            "SELECT collected_at, payload FROM snapshots WHERE host = ? AND kind = ? "
+            "ORDER BY collected_at DESC, id DESC LIMIT 1",
+            (host, kind),
+        ).fetchone()
+        return (dt.datetime.fromisoformat(row[0]), json.loads(row[1])) if row else None
+
+    def purge(self, retention_days: int, *, now: dt.datetime | None = None) -> int:
+        """Delete everything older than the retention period. Returns the number of rows."""
+        limit = (now or dt.datetime.now(dt.UTC)) - dt.timedelta(days=retention_days)
+        return self._connection.execute(
+            "DELETE FROM snapshots WHERE collected_at < ?", (_stamp(limit),)
+        ).rowcount
+
+
+def _stamp(moment: dt.datetime) -> str:
+    """UTC with a fixed width, so that comparing text compares time."""
+    if moment.tzinfo is None:
+        raise ValueError("a timestamp needs a time zone")
+    return moment.astimezone(dt.UTC).isoformat(timespec="microseconds")

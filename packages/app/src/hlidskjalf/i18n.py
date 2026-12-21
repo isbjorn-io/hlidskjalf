@@ -1,0 +1,35 @@
+# SPDX-License-Identifier: GPL-3.0-only
+"""Translations. The English text is the key, tests check that German is complete."""
+
+from __future__ import annotations
+
+from hlidskjalf_core.errors import HlidError
+from PySide6.QtCore import QCoreApplication, QLibraryInfo, QLocale, QTranslator
+
+from hlidskjalf.german import GERMAN
+
+_catalog: dict[str, str] = {}
+
+
+def tr(text: str, **params: object) -> str:
+    text = _catalog.get(text, text)
+    return text.format(**params) if params else text
+
+
+def explain(error: BaseException) -> str:
+    if isinstance(error, HlidError):
+        return tr(error.template, **error.params)
+    return f"{type(error).__name__}: {error}"
+
+
+def install(app: QCoreApplication, locale: QLocale | None = None) -> None:
+    """German on German systems, English everywhere else."""
+    global _catalog
+    locale = locale or QLocale.system()
+    german = locale.language() == QLocale.Language.German
+    _catalog = GERMAN if german else {}
+    if german:
+        translator = QTranslator(app)  # Qt's own texts, such as "Cancel"
+        folder = QLibraryInfo.path(QLibraryInfo.LibraryPath.TranslationsPath)
+        if translator.load("qtbase_de", folder):
+            app.installTranslator(translator)

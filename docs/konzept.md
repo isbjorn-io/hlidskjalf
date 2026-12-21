@@ -47,6 +47,10 @@ beispiel/
 
 Messwerte, Bestand und Protokolle liegen getrennt davon in einer SQLite-Datenbank pro Arbeitsbereich unter `~/.local/share`, voreingestellt für ein Jahr. Mit dem Arbeitsbereich werden auch sie gelöscht.
 
+Das Inventar liest Ansible selbst. Ein Inventar kann ausführbare Skripte und eine eigene `ansible.cfg` enthalten, die dabei mitlaufen. Arbeitsbereiche aus fremder Quelle sollte man deshalb vor dem Öffnen ansehen, so wie jedes Ansible-Repository.
+
+Beim Import eines Inventars lässt die App Werte weg, die nach Zugangsdaten aussehen, und listet sie auf. Die Erkennung stützt sich auf Namen und typische Muster und findet nicht jedes versteckte Passwort.
+
 ## Zugangsdaten
 
 - SSH läuft über das OpenSSH des Systems mit `~/.ssh/config`, Agent, Jumphosts und Hardware-Schlüsseln. Private Schlüssel speichert die App nicht.

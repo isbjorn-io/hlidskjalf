@@ -2,14 +2,14 @@
 
 Desktop-App für Linux, mit der eine Person Linux-Server, Kubernetes-Cluster und später Windows-Server mehrerer Umgebungen verwaltet. Einen zentralen Server braucht sie nicht. Der Kurzbefehl ist `hlid`.
 
-Stand: Grundgerüst. `hlid` öffnet bisher nur ein leeres Fenster.
+Stand: Arbeitsbereiche lassen sich anlegen, öffnen und löschen, Server eintragen und importieren. Abgefragt werden die Server noch nicht.
 
 - [Konzept](docs/konzept.md)
 - [Umsetzungsplan Schritt 1](docs/plan-schritt-1.md)
 
 ## Entwicklung
 
-Nötig ist Python ab 3.12.
+Nötig ist Python ab 3.12. Ansible wird mit installiert.
 
 ```bash
 python3 -m venv .venv
@@ -19,6 +19,12 @@ python3 -m venv .venv
 .venv/bin/pytest -q               # Tests, ohne Bildschirm
 .venv/bin/ruff check .            # Lint
 .venv/bin/ruff format --check .   # Formatierung
+```
+
+Der Test gegen einen echten Schlüsselbund läuft nur auf Wunsch, in einer eigenen D-Bus-Sitzung und ohne den persönlichen Schlüsselbund zu berühren. Er braucht `dbus-run-session` und `gnome-keyring-daemon`:
+
+```bash
+packages/core/tests/with-keyring.sh .venv/bin/pytest -q packages/core/tests/test_keyring.py
 ```
 
 ## Lizenz

@@ -37,8 +37,18 @@ lint:
 test-core:
   extends: .python
   script:
-    - pip install --quiet "$(grep '^pytest==' requirements-dev.txt)" ./packages/core
+    - pip install --quiet $(grep -E '^(pytest|ansible-core)==' requirements-dev.txt) ./packages/core
     - pytest -q packages/core/tests
+
+# Against a real GNOME Keyring in a private session.
+test-keyring:
+  extends: .python
+  before_script:
+    - apt-get update -qq
+    - apt-get install -y -qq --no-install-recommends dbus dbus-daemon gnome-keyring
+  script:
+    - pip install --quiet "$(grep '^pytest==' requirements-dev.txt)" ./packages/core
+    - packages/core/tests/with-keyring.sh pytest -q packages/core/tests/test_keyring.py
 
 test:
   extends: .python

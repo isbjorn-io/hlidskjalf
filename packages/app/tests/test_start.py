@@ -8,7 +8,6 @@ from hlidskjalf import __version__
 from hlidskjalf.main import main
 from hlidskjalf.window import MainWindow
 from PySide6.QtCore import QTimer
-from PySide6.QtWidgets import QApplication
 
 
 @pytest.fixture
@@ -18,8 +17,7 @@ def keep_sigint():
     signal.signal(signal.SIGINT, previous)
 
 
-def test_main_shows_the_window_and_exits_when_it_is_closed(keep_sigint):
-    app = QApplication.instance() or QApplication(["test"])
+def test_main_shows_the_window_and_exits_when_it_is_closed(app, keep_sigint):
     seen = []
 
     def inspect_and_close():

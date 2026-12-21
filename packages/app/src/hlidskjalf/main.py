@@ -18,6 +18,7 @@ def main(argv: Sequence[str] | None = None) -> int:
     # Imported late so that --version and --help work without a display or Qt libraries.
     from PySide6.QtWidgets import QApplication
 
+    from hlidskjalf import i18n
     from hlidskjalf.window import MainWindow
 
     app = QApplication.instance() or QApplication(["hlid"])
@@ -26,6 +27,8 @@ def main(argv: Sequence[str] | None = None) -> int:
     app.setApplicationVersion(__version__)
     # Wayland desktops use this to match the window with its .desktop file.
     app.setDesktopFileName("hlidskjalf")
+
+    i18n.install(app)
 
     # Qt's event loop never returns to Python while idle, so Python's own
     # Ctrl+C handler would not run.
