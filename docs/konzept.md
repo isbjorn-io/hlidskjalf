@@ -10,7 +10,7 @@ Genutzt wird die App als Einzelplatz-Anwendung, auch bei Kunden. Jeder Nutzer ha
 
 ## Feste Regeln
 
-1. Jede Änderung durchläuft Plan, Vorprüfung, Freigabe, Ausführung und Nachprüfung. Ausnahmen gibt es nicht.
+1. Jede Änderung durchläuft Plan, Vorprüfung, Freigabe, Ausführung und Nachprüfung. Einzige Ausnahme: „Plan erstellen“ frischt die Paketdaten der gewählten Server auf (`apt-get update`, `dnf makecache`). Das installiert nichts, geschieht nur auf Klick und steht im Protokoll.
 2. Bei produktiven Arbeitsbereichen wird zur Freigabe der Name eingetippt.
 3. Beim ersten Fehler hält die Ausführung an.
 4. Ob ein System betroffen ist, entscheidet Code. Das LLM erklärt und formuliert, es führt nichts aus.

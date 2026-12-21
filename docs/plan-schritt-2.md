@@ -1,0 +1,122 @@
+# Umsetzungsplan Schritt 2: Linux, Änderungen mit Freigabe
+
+Stand: 2026-12-21
+
+## Ergebnis
+
+Aus der CVE-Liste oder der Übersicht entsteht ein Plan: welche Pakete auf welchem Server in welcher Version ankommen, welche Dienste betroffen sind und ob ein Neustart nötig ist. Nach der Freigabe spielt die App ihn Server für Server ein, hält beim ersten Fehler an, prüft nach und protokolliert alles. Gibt es noch kein Update, kann sie ein Kernel-Modul sperren und die Sperre später mit dem Update wieder entfernen.
+
+Nicht in Schritt 2: Upgrades auf eine neue Ausgabe der Distribution, Updates von Container-Images, eigene Playbooks, zeitgesteuerte Ausführung, Kubernetes-Nodes. Betroffene Images zeigt die App weiter nur an.
+
+## Technischer Vorabtest (2026-12-21)
+
+Geprüft auf VMs mit Ubuntu 24.04.5, Debian 13 und AlmaLinux 9.9. Für Debian gab es an dem Tag keine Updates, dort ist nur die Modulsperre belegt.
+
+| Frage | Ergebnis |
+|---|---|
+| Lässt sich ein Update vorab berechnen? | Ubuntu: ja, auch ohne root (`apt-get -s`). AlmaLinux: ja, aber nur mit root (`dnf --assumeno`) |
+| Lassen sich Versionen festlegen? | Ja, auf beiden. Gibt es eine Version nicht mehr, bricht der Befehl ab |
+| Reicht die Liste der gewählten Pakete? | Nein. Vier Pakete zogen unter Ubuntu sieben nach sich, `openssl` unter AlmaLinux drei |
+| Übersteht ein Update das Ende der SSH-Verbindung? | Ja, als eigene systemd-Einheit (`systemd-run`). Ergebnis und Exit-Code bleiben abrufbar |
+| Lässt sich ein Update zurücknehmen? | AlmaLinux: im Test ja (`dnf history undo`). Ubuntu: nicht verlässlich, die vorige Version stand nicht mehr in den Paketquellen |
+| Wirkt die Sperre für `tls` (kTLS)? | Ja, auf allen drei. Das Modul ließ sich entladen, danach scheiterten `modprobe` und die Anforderung über einen Socket |
+
+Folgen für den Plan:
+
+1. Der Plan zeigt immer die ganze Transaktion mit allen Abhängigkeiten, nicht nur die ausgewählten Pakete.
+2. Direkt vor der Ausführung berechnet die App sie noch einmal. Weicht sie vom freigegebenen Plan ab, startet nichts und der Server braucht eine neue Freigabe.
+3. Updates laufen immer entkoppelt. Ein Verbindungsabbruch darf nie ein halb eingespieltes Paket hinterlassen.
+4. Die App verspricht kein Zurückrollen. Der Plan nennt vorab, was sich zurücknehmen lässt, und fragt nach Backup oder Snapshot.
+5. Während das Update läuft, meldet `dpkg` kurzzeitig offene Abhängigkeiten. Nachgeprüft wird deshalb erst nach dem Ende der Einheit.
+
+Noch nicht geprüft: `dnf` in Version 5 (Fedora), AlmaLinux 8, ein Modul, das gerade benutzt wird, und Verhalten bei vollem Speicher während der Installation. Das gehört in Paket 1 und 2.
+
+## Ablauf
+
+| Phase | Inhalt | Ändert den Server |
+|---|---|---|
+| Plan | Pakete, Versionen, Abhängigkeiten, behobene CVEs, Neustart, Reihenfolge | nur Paketdaten |
+| Vorprüfung | siehe Paket 3 | nein |
+| Freigabe | Zusammenfassung bestätigen, bei produktiven Arbeitsbereichen den Namen eintippen | nein |
+| Ausführung | ein Server nach dem anderen, neu berechnen, vergleichen, einspielen | ja |
+| Nachprüfung | Versionen, Dienste, Ampel und CVEs mit dem Stand davor vergleichen | nein |
+
+Eine Freigabe gilt für genau einen Plan mit genau diesen Versionen und verfällt nach 24 Stunden. Sie lässt sich nicht für später oder für andere Server wiederverwenden.
+
+## Festlegungen
+
+- **Umfang:** Voreingestellt sind Sicherheitsupdates, wählbar sind alle Updates oder einzelne Pakete. Pakete, die ein Update entfernen würde, stehen hervorgehoben im Plan und müssen eigens angehakt werden.
+- **Neustart:** Er ist ein eigener Haken im Plan und nie voreingestellt. Ohne Neustart bleibt eine Kernel-CVE als „nach einem Neustart behoben“ offen.
+- **Reihenfolge:** Ein Server nach dem anderen in der Reihenfolge, die der Nutzer im Plan festlegt. Der nächste beginnt erst nach bestandener Nachprüfung.
+- **Konfigurationsdateien:** Eigene Änderungen bleiben erhalten. Legt ein Paket daneben eine neue Fassung ab, nennt die Nachprüfung die Datei.
+- **Rechte:** Änderungen brauchen root oder sudo. Fehlt das Recht, lässt sich kein Plan freigeben. Die App legt dafür keine sudo-Regeln an.
+- **Automatische Updates des Servers:** Sind `unattended-upgrades` oder `dnf-automatic` aktiv, steht das im Plan. Abschalten wird die App sie nicht.
+
+## Arbeitspakete
+
+### 1. Ausführung auf dem Server
+
+Ein kleines Programm wie die Probe (Python 3.6, ohne Installation) startet den Auftrag als systemd-Einheit, meldet Fortschritt und Ergebnis und erkennt nach einem Abbruch einen laufenden oder fertigen Auftrag wieder. Pro Server läuft höchstens einer. Server ohne systemd lehnt es ab.
+
+Fertig, wenn ein Update auf jeder Test-VM das Trennen der Verbindung und das Beenden der App übersteht und die App danach das richtige Ergebnis zeigt.
+
+### 2. Plan
+
+Berechnung der ganzen Transaktion für `apt`, `dnf` 4 und `dnf` 5. Zu jedem Paket stehen alte und neue Version, Quelle und die dadurch behobenen CVEs. Außerdem nennt der Plan, welche CVEs offen bleiben und warum.
+
+Fertig, wenn auf jeder Test-VM die eingespielten Versionen genau dem Plan entsprechen und eine Änderung der Paketquellen zwischen Freigabe und Ausführung den Start verhindert.
+
+### 3. Vorprüfung und Sperren
+
+`policies.yaml` im Arbeitsbereich mit Sperren pro Server oder Gruppe, gehaltenen Paketen, Wartungsfenstern und akzeptierten Risiken, jeweils mit Grund und auf Wunsch mit Ablaufdatum. Halten auf dem Server selbst (`apt-mark hold`, `versionlock`) zählt mit.
+
+Geprüft werden Erreichbarkeit, Rechte, Speicherplatz auf `/`, `/boot` und `/var`, laufende Paketverwaltung, beschädigter Paketstand, fehlgeschlagene Dienste, Backup-Alter, Sperren und Wartungsfenster. Jeder Punkt endet mit bestanden, Warnung, blockiert oder nicht prüfbar. Blockiertes lässt sich nicht freigeben, Warnungen und nicht prüfbare Punkte stehen in der Freigabe.
+
+Fertig, wenn jeder Punkt Tests für alle vier Ergebnisse hat und ein gesperrter Server in keinem Plan ausführbar ist.
+
+### 4. Freigabe, Ablauf und Protokoll
+
+Freigabe mit den festen Regeln, Ausführung der Reihe nach, Halt beim ersten Fehler, Abbrechen zwischen zwei Servern. Ein begonnener Server wird immer zu Ende geführt. Das Protokoll in der Datenbank hält Plan, Vorprüfung, Freigabe mit Zeit und Benutzer, Ausgabe und Nachprüfung fest. Es wird nachträglich nicht geändert und unterliegt der Aufbewahrungsfrist.
+
+Fertig, wenn ein absichtlich fehlschlagendes Paket den Ablauf anhält, die übrigen Server unberührt bleiben und ein Test belegt, dass keine Änderung ohne gültige Freigabe startet und kein Geheimnis im Protokoll steht.
+
+### 5. Nachprüfung und Neustart
+
+Eine volle Abfrage vor und nach der Änderung, verglichen werden Paketversionen, Dienste, offene Ports, Container und Ampel. Neu Fehlerhaftes gilt als Fehler und hält den Ablauf an. Beim Neustart wartet die App auf eine neue Boot-Kennung und prüft den laufenden Kernel.
+
+Fertig, wenn ein nach dem Update ausgefallener Dienst erkannt wird und ein Server, der nicht zurückkommt, den Ablauf anhält.
+
+### 6. Workarounds
+
+Zuerst ein Typ: Kernel-Modul sperren, mit eigener Datei unter `/etc/modprobe.d` und Entladen. Vorher prüft die App, ob das Modul fest im Kernel steckt oder benutzt wird. In beiden Fällen sagt sie, dass die Sperre nicht oder erst nach einem Neustart wirkt. Welche CVE sich mit welchem Modul abmildern lässt, steht in einer gepflegten Liste im Kern mit Quelle. Eigene Einträge sind im Arbeitsbereich möglich.
+
+Der Zustand „abgemildert, wartet auf Fix“ erscheint in CVE-Liste und Ampel (gelb). Ist ein Update da, nimmt der Plan das Entfernen der Sperre mit auf. Entfernt wird sie erst, wenn der korrigierte Kernel läuft. Bei jeder Abfrage prüft die App, ob die Sperre noch wirkt.
+
+Fertig, wenn der kTLS-Fall auf allen drei Test-VMs von der Sperre bis zum Entfernen durchläuft.
+
+### 7. Oberfläche
+
+Reiter für Pläne und Protokoll, Auswahl aus CVE-Liste und Übersicht, Vorprüfung mit Gründen, Freigabedialog, laufender Fortschritt je Server. Laufende Aufträge bleiben auch bei gewechseltem Arbeitsbereich sichtbar. Deutsch und Englisch.
+
+Fertig, wenn der kTLS-Fall über zwei Arbeitsbereiche allein in der Oberfläche durchführbar ist, einer davon produktiv.
+
+## Reihenfolge
+
+1, 2, 3, 4, 5, dann 6. Die Oberfläche (7) wächst ab Paket 2 mit. Bis Paket 4 fertig ist, kann die App nichts verändern: Die Ausführung aus Paket 1 ist so lange nur aus Tests erreichbar.
+
+## Tests
+
+- Unit-Tests mit aufgezeichneten Ausgaben von `apt` und `dnf`
+- Wegwerf-VMs mit Ubuntu 24.04, Debian 13, AlmaLinux 9 und Fedora. Für Debian mit einem älteren Image, damit es Updates gibt
+- Störfälle: Verbindung getrennt, App beendet, Speicher voll, Paketverwaltung belegt, Paketquelle geändert, Paketskript schlägt fehl, Server kommt nach dem Neustart nicht zurück
+- Echte Systeme erst, wenn alle Störfälle bestanden sind, zuerst eigene
+
+## Grenzen
+
+- Zurücknehmen lässt sich ein Update nur teilweise, unter Ubuntu meist gar nicht. Verlässlich sind nur Backup oder Snapshot.
+- Ob eine Anwendung nach dem Update fachlich richtig arbeitet, sieht die App nicht. Sie prüft Dienste, Ports und Container.
+- Software außerhalb der Paketverwaltung aktualisiert sie nicht.
+
+## Paketdaten auffrischen
+
+Ein Plan stimmt nur mit aktuellen Paketdaten. `apt-get update` und `dnf makecache` installieren nichts, schreiben aber auf den Server. „Plan erstellen“ löst sie für die gewählten Server aus, ohne eigene Freigabe, und hält sie im Protokoll fest. Das ist die einzige Ausnahme von Regel 1 des Konzepts. Im 15-Minuten-Takt frischt die App nichts auf.
