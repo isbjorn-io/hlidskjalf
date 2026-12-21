@@ -1,0 +1,693 @@
+{
+  "schema_version": 1,
+  "probe_version": "0.1.0",
+  "probe_mode": "full",
+  "host": "app-07",
+  "collected_at": "2026-08-11T04:00:11Z",
+  "duration_ms": 5140,
+  "budget": {
+    "total_deadline_s": 120,
+    "exceeded": false
+  },
+  "probes": {
+    "identity": {
+      "status": "ok",
+      "duration_ms": 71,
+      "data": {
+        "hostname": "app-07",
+        "fqdn": "app-07.example.internal",
+        "os": {
+          "id": "rocky",
+          "id_like": [
+            "rhel",
+            "centos",
+            "fedora"
+          ],
+          "family": "rhel",
+          "version_id": "9.4",
+          "codename": "Blue Onyx",
+          "pretty_name": "Rocky Linux 9.4 (Blue Onyx)"
+        },
+        "kernel": {
+          "release": "5.14.0-427.28.1.el9_4.x86_64",
+          "version": "#1 SMP PREEMPT_DYNAMIC Tue Jul 16 10:14:22 UTC 2026",
+          "arch": "x86_64"
+        },
+        "machine_id_hash": "sha256:2b8e11d4470ca9f3",
+        "product_uuid_hash": "sha256:6d10ffab3c22e874",
+        "boot_id": "a41c77b2-9e08-42d5-b6ff-1cd0e2a48371",
+        "uptime_seconds": 4218044,
+        "booted_at": "2026-06-23T14:19:27Z",
+        "virtualization": {
+          "type": "none",
+          "role": "none"
+        },
+        "cloud": {
+          "provider": "none"
+        },
+        "product": {
+          "vendor": "Dell Inc.",
+          "name": "PowerEdge R650"
+        },
+        "lifecycle": {
+          "status": "unknown",
+          "source": "none"
+        }
+      }
+    },
+    "reboot": {
+      "status": "ok",
+      "duration_ms": 812,
+      "data": {
+        "required": true,
+        "reason": "kernel updated",
+        "source": "needs-restarting",
+        "running_kernel": "5.14.0-427.28.1.el9_4.x86_64",
+        "newest_installed_kernel": "5.14.0-427.31.1.el9_4.x86_64",
+        "pending_packages": {
+          "total": 2,
+          "truncated": false,
+          "items": [
+            "kernel-core",
+            "systemd"
+          ]
+        }
+      }
+    },
+    "packages": {
+      "status": "ok",
+      "duration_ms": 1944,
+      "data": {
+        "manager": "dnf",
+        "cache_only": true,
+        "metadata_age_hours": 14.2,
+        "updates": {
+          "security": 6,
+          "regular": 24,
+          "total": 30
+        },
+        "security_packages": {
+          "total": 6,
+          "truncated": true,
+          "items": [
+            {
+              "name": "kernel-core",
+              "current_version": "5.14.0-427.28.1.el9_4",
+              "new_version": "5.14.0-427.31.1.el9_4",
+              "advisory": "RLSA-2026:4821",
+              "severity": "Important"
+            },
+            {
+              "name": "openssl-libs",
+              "current_version": "3.0.7-27.el9",
+              "new_version": "3.0.7-28.el9_4",
+              "advisory": "RLSA-2026:4655",
+              "severity": "Moderate"
+            }
+          ]
+        },
+        "held": {
+          "total": 0,
+          "truncated": false,
+          "items": []
+        },
+        "last_update_at": "2026-07-02T03:11:44Z",
+        "dnf": {
+          "advisories": [
+            {
+              "id": "RLSA-2026:4821",
+              "severity": "Important",
+              "issued": "2026-08-04T05:13:05Z",
+              "packages": 3
+            },
+            {
+              "id": "RLSA-2026:4655",
+              "severity": "Moderate",
+              "issued": "2026-07-21T05:13:05Z",
+              "packages": 3
+            }
+          ]
+        }
+      }
+    },
+    "update_automation": {
+      "status": "ok",
+      "duration_ms": 64,
+      "data": {
+        "enabled": true,
+        "mechanism": "dnf-automatic",
+        "timer_state": "active",
+        "last_run_at": "2026-08-11T02:31:00Z",
+        "config": {
+          "download_only": true,
+          "security_only": true,
+          "auto_reboot": false
+        }
+      }
+    },
+    "services": {
+      "status": "ok",
+      "duration_ms": 176,
+      "data": {
+        "system_state": "running",
+        "total_units": 236,
+        "failed_units": {
+          "total": 0,
+          "truncated": false,
+          "items": []
+        },
+        "enabled_but_dead": {
+          "total": 1,
+          "truncated": false,
+          "items": [
+            {
+              "name": "rngd.service"
+            }
+          ]
+        },
+        "restart_loops": {
+          "total": 0,
+          "truncated": false,
+          "items": []
+        }
+      }
+    },
+    "filesystems": {
+      "status": "ok",
+      "duration_ms": 58,
+      "data": {
+        "items": {
+          "total": 4,
+          "truncated": false,
+          "items": [
+            {
+              "mount": "/",
+              "source": "/dev/mapper/rl-root",
+              "fstype": "xfs",
+              "size_kb": 73364480,
+              "used_kb": 31201280,
+              "use_percent": 43,
+              "inodes_total": 36683776,
+              "inodes_used": 412044,
+              "inodes_percent": 2,
+              "readonly": false,
+              "flags": []
+            },
+            {
+              "mount": "/var",
+              "source": "/dev/mapper/rl-var",
+              "fstype": "xfs",
+              "size_kb": 52428800,
+              "used_kb": 40894464,
+              "use_percent": 78,
+              "inodes_total": 26214400,
+              "inodes_used": 1102884,
+              "inodes_percent": 5,
+              "readonly": false,
+              "flags": []
+            },
+            {
+              "mount": "/boot",
+              "source": "/dev/sda2",
+              "fstype": "xfs",
+              "size_kb": 1038336,
+              "used_kb": 872448,
+              "use_percent": 85,
+              "inodes_total": 524288,
+              "inodes_used": 122,
+              "inodes_percent": 1,
+              "readonly": false,
+              "flags": []
+            },
+            {
+              "mount": "/boot/efi",
+              "source": "/dev/sda1",
+              "fstype": "vfat",
+              "size_kb": 613160,
+              "used_kb": 20512,
+              "use_percent": 4,
+              "inodes_total": null,
+              "inodes_used": null,
+              "inodes_percent": null,
+              "readonly": false,
+              "flags": []
+            }
+          ]
+        },
+        "network_mounts": {
+          "total": 0,
+          "truncated": false,
+          "items": []
+        },
+        "excluded_fstypes": [
+          "tmpfs",
+          "devtmpfs",
+          "squashfs",
+          "overlay",
+          "fuse*",
+          "efivarfs"
+        ]
+      }
+    },
+    "memory": {
+      "status": "ok",
+      "duration_ms": 7,
+      "data": {
+        "total_kb": 131604480,
+        "available_kb": 88221184,
+        "used_percent": 33,
+        "swap_total_kb": 8388604,
+        "swap_used_kb": 12288,
+        "swap_used_percent": 0,
+        "oom_kills_since_boot": 0
+      }
+    },
+    "load": {
+      "status": "ok",
+      "duration_ms": 114,
+      "data": {
+        "load1": 3.11,
+        "load5": 2.88,
+        "load15": 2.94,
+        "cpu_count": 48,
+        "load15_per_cpu": 0.06,
+        "pressure": {
+          "cpu_avg60": 1.1,
+          "io_avg60": 0.3,
+          "memory_avg60": 0.0
+        },
+        "top_processes": {
+          "total": 688,
+          "truncated": true,
+          "items": [
+            {
+              "comm": "java",
+              "cpu_percent": 142.8,
+              "rss_kb": 18874368
+            },
+            {
+              "comm": "containerd",
+              "cpu_percent": 6.2,
+              "rss_kb": 204800
+            },
+            {
+              "comm": "systemd-journal",
+              "cpu_percent": 1.1,
+              "rss_kb": 51200
+            },
+            {
+              "comm": "sssd_be",
+              "cpu_percent": 0.4,
+              "rss_kb": 32768
+            },
+            {
+              "comm": "sshd",
+              "cpu_percent": 0.1,
+              "rss_kb": 10240
+            }
+          ]
+        }
+      }
+    },
+    "disk_health": {
+      "status": "ok",
+      "duration_ms": 2211,
+      "data": {
+        "devices": {
+          "total": 3,
+          "truncated": false,
+          "items": [
+            {
+              "name": "nvme0n1",
+              "type": "nvme",
+              "smart_status": "PASSED",
+              "temperature_c": 41,
+              "power_on_hours": 8102,
+              "media_errors": 0,
+              "wear_percent": 3
+            },
+            {
+              "name": "nvme1n1",
+              "type": "nvme",
+              "smart_status": "PASSED",
+              "temperature_c": 43,
+              "power_on_hours": 8102,
+              "media_errors": 0,
+              "wear_percent": 4
+            },
+            {
+              "name": "sdc",
+              "type": "sat",
+              "smart_status": "unknown",
+              "note": "standby",
+              "temperature_c": null,
+              "power_on_hours": null,
+              "reallocated_sectors": null,
+              "wear_percent": null
+            }
+          ]
+        }
+      }
+    },
+    "sshd": {
+      "status": "ok",
+      "duration_ms": 88,
+      "data": {
+        "permit_root_login": "no",
+        "password_authentication": false,
+        "pubkey_authentication": true,
+        "permit_empty_passwords": false,
+        "kbd_interactive_authentication": false,
+        "x11_forwarding": false,
+        "allow_tcp_forwarding": "no",
+        "max_auth_tries": 4,
+        "client_alive_interval": 300,
+        "use_dns": false,
+        "ports": [
+          22
+        ],
+        "listen_addresses": [
+          "10.0.7.14"
+        ],
+        "has_match_blocks": true
+      }
+    },
+    "sudo": {
+      "status": "ok",
+      "duration_ms": 69,
+      "data": {
+        "self_privileges": {
+          "total": 6,
+          "truncated": false,
+          "items": [
+            "/usr/sbin/sshd -T",
+            "/usr/sbin/nft list ruleset",
+            "/usr/sbin/smartctl -n standby -H -A *",
+            "/usr/sbin/ss -tulpnH",
+            "/usr/bin/getent shadow",
+            "/usr/bin/cat /etc/sudoers.d/*"
+          ]
+        },
+        "nopasswd_all": {
+          "total": 0,
+          "truncated": false,
+          "items": []
+        },
+        "wildcard_entries": {
+          "total": 0,
+          "truncated": false,
+          "items": []
+        },
+        "groups_with_all": {
+          "total": 1,
+          "truncated": false,
+          "items": [
+            "%wheel"
+          ]
+        }
+      }
+    },
+    "accounts": {
+      "status": "ok",
+      "duration_ms": 44,
+      "data": {
+        "uid0_accounts": {
+          "total": 1,
+          "truncated": false,
+          "items": [
+            "root"
+          ]
+        },
+        "duplicate_uids": {
+          "total": 0,
+          "truncated": false,
+          "items": []
+        },
+        "system_accounts_with_shell": {
+          "total": 0,
+          "truncated": false,
+          "items": []
+        },
+        "empty_password": {
+          "total": 0,
+          "truncated": false,
+          "items": []
+        },
+        "password_never_expires": {
+          "total": 1,
+          "truncated": false,
+          "items": [
+            "root"
+          ]
+        },
+        "shadow_readable": true
+      }
+    },
+    "listening_sockets": {
+      "status": "ok",
+      "duration_ms": 59,
+      "data": {
+        "items": {
+          "total": 4,
+          "truncated": false,
+          "items": [
+            {
+              "proto": "tcp",
+              "local_addr": "10.0.7.14",
+              "port": 22,
+              "scope": "private",
+              "process": "sshd",
+              "pid": 1188,
+              "unit": "sshd.service"
+            },
+            {
+              "proto": "tcp",
+              "local_addr": "10.0.7.14",
+              "port": 8443,
+              "scope": "private",
+              "process": "java",
+              "pid": 4412,
+              "unit": "app.service"
+            },
+            {
+              "proto": "tcp",
+              "local_addr": "127.0.0.1",
+              "port": 9090,
+              "scope": "loopback",
+              "process": "java",
+              "pid": 4412,
+              "unit": "app.service"
+            },
+            {
+              "proto": "udp",
+              "local_addr": "127.0.0.1",
+              "port": 323,
+              "scope": "loopback",
+              "process": "chronyd",
+              "pid": 902,
+              "unit": "chronyd.service"
+            }
+          ]
+        },
+        "process_info_available": true
+      }
+    },
+    "firewall": {
+      "status": "ok",
+      "duration_ms": 168,
+      "data": {
+        "backend": "firewalld",
+        "active": true,
+        "default_policy_input": "drop",
+        "rule_count": 34,
+        "firewalld": {
+          "default_zone": "internal",
+          "zones": [
+            {
+              "name": "internal",
+              "interfaces": [
+                "eno1"
+              ],
+              "services": [
+                "ssh"
+              ],
+              "ports": [
+                "8443/tcp"
+              ]
+            }
+          ]
+        }
+      }
+    },
+    "mac": {
+      "status": "ok",
+      "duration_ms": 92,
+      "data": {
+        "backend": "selinux",
+        "enforcing": true,
+        "selinux": {
+          "mode": "enforcing",
+          "config_mode": "enforcing",
+          "policy": "targeted",
+          "denials_24h": 14
+        }
+      }
+    },
+    "world_writable": {
+      "status": "ok",
+      "duration_ms": 2044,
+      "data": {
+        "paths": {
+          "total": 1,
+          "truncated": false,
+          "items": [
+            {
+              "path": "/opt/app/tmp",
+              "mode": "0777",
+              "owner": "appsvc",
+              "type": "dir"
+            }
+          ]
+        },
+        "searched_roots": [
+          "/etc",
+          "/opt",
+          "/srv",
+          "/usr/local",
+          "/home",
+          "/tmp",
+          "/var/tmp"
+        ],
+        "method": "find -xdev -maxdepth 6"
+      }
+    },
+    "certs": {
+      "status": "ok",
+      "duration_ms": 194,
+      "data": {
+        "items": {
+          "total": 1,
+          "truncated": false,
+          "items": [
+            {
+              "path": "/etc/pki/tls/certs/app-07.crt",
+              "subject_cn": "app-07.example.internal",
+              "issuer_cn": "Example Internal CA",
+              "not_after": "2027-03-04T00:00:00Z",
+              "days_remaining": 205,
+              "self_signed": false
+            }
+          ]
+        },
+        "searched_roots": [
+          "/etc/ssl",
+          "/etc/pki",
+          "/etc/letsencrypt"
+        ]
+      }
+    },
+    "time_sync": {
+      "status": "ok",
+      "duration_ms": 61,
+      "data": {
+        "service": "chrony",
+        "ntp_enabled": true,
+        "synchronized": true,
+        "timezone": "UTC",
+        "rtc_in_local_tz": false,
+        "offset_ms": 0.4,
+        "stratum": 3,
+        "last_sync_at": "2026-08-11T03:58:12Z"
+      }
+    },
+    "dns": {
+      "status": "ok",
+      "duration_ms": 14,
+      "data": {
+        "resolver": "static",
+        "nameservers": [
+          "10.0.0.10",
+          "10.0.0.11"
+        ],
+        "search": [
+          "example.internal"
+        ],
+        "options": [
+          "timeout:2",
+          "attempts:2"
+        ],
+        "resolv_conf_mode": "static",
+        "managed_by": "NetworkManager"
+      }
+    },
+    "logs": {
+      "status": "ok",
+      "duration_ms": 1988,
+      "data": {
+        "window": {
+          "mode": "cursor",
+          "from": "2026-08-10T04:00:14Z",
+          "to": "2026-08-11T04:00:11Z",
+          "cursor_end": "s=2b8e11d4470ca9f36d10ffab3c22e874;i=44c1a0;b=a41c77b29e0842d5b6ff1cd0e2a48371;m=99a2c1de44;t=658c7b04a1c07",
+          "lines_scanned": 31882,
+          "truncated": false,
+          "sources": [
+            "journald"
+          ]
+        },
+        "kernel_tainted": 0,
+        "signatures": {
+          "total": 12,
+          "truncated": true,
+          "items": [
+            {
+              "sig_hash": "sha256:e4471bb022ac9d18",
+              "signature": "setroubleshoot: SELinux is preventing <PATH> from <PATH> access on the file <PATH>",
+              "example": "setroubleshoot: SELinux is preventing /usr/bin/java from write access on the file /opt/app/tmp/cache.dat",
+              "count": 14,
+              "first_seen": "2026-08-10T09:14:02Z",
+              "last_seen": "2026-08-11T01:22:40Z",
+              "unit": "setroubleshootd.service",
+              "identifier": "setroubleshoot",
+              "priority_min": 3,
+              "priority_max": 3,
+              "matched_rule": null
+            },
+            {
+              "sig_hash": "sha256:a3f1c02d9e4b7188",
+              "signature": "sshd: Failed password for <U> from <IP> port <N> ssh2",
+              "example": "sshd[22104]: Failed password for admin from 10.0.9.44 port 51102 ssh2",
+              "count": 12,
+              "first_seen": "2026-08-10T08:02:19Z",
+              "last_seen": "2026-08-10T08:04:41Z",
+              "unit": "sshd.service",
+              "identifier": "sshd",
+              "priority_min": 4,
+              "priority_max": 4,
+              "matched_rule": "auth_bruteforce"
+            }
+          ]
+        },
+        "known": {
+          "oom_kill": 0,
+          "segfault": 0,
+          "io_error": 0,
+          "fs_error": 0,
+          "mce": 0,
+          "service_crash_loop": 0,
+          "auth_bruteforce": 12,
+          "disk_full": 0,
+          "kernel_taint": 0
+        }
+      }
+    },
+    "containers": {
+      "status": "unsupported",
+      "reason": "no container engine in use"
+    },
+    "backup": {
+      "status": "unsupported",
+      "reason": "no container engine in use"
+    }
+  }
+}

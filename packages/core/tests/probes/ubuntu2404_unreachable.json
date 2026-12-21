@@ -1,0 +1,18 @@
+{
+  "schema_version": 1,
+  "probe_version": null,
+  "probe_mode": "unreachable",
+  "host": "batch-11",
+  "collected_at": "2026-08-11T04:00:22Z",
+  "duration_ms": 30021,
+  "budget": {
+    "total_deadline_s": 120,
+    "exceeded": false
+  },
+  "error": {
+    "stage": "transport",
+    "kind": "ssh_timeout",
+    "reason": "ssh: connect to host batch-11.example.internal port 22: Connection timed out"
+  },
+  "probes": {}
+}

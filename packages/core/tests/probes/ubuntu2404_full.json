@@ -1,0 +1,603 @@
+{
+  "schema_version": 1,
+  "probe_version": "0.1.0",
+  "probe_mode": "full",
+  "host": "web-01",
+  "collected_at": "2026-08-11T04:00:07Z",
+  "duration_ms": 3412,
+  "budget": {
+    "total_deadline_s": 120,
+    "exceeded": false
+  },
+  "probes": {
+    "identity": {
+      "status": "ok",
+      "duration_ms": 62,
+      "data": {
+        "hostname": "web-01",
+        "fqdn": "web-01.example.internal",
+        "os": {
+          "id": "ubuntu",
+          "id_like": [
+            "debian"
+          ],
+          "family": "debian",
+          "version_id": "24.04",
+          "codename": "noble",
+          "pretty_name": "Ubuntu 24.04.1 LTS"
+        },
+        "kernel": {
+          "release": "6.8.0-45-generic",
+          "version": "#45-Ubuntu SMP PREEMPT_DYNAMIC Fri Jul 11 09:12:03 UTC 2026",
+          "arch": "x86_64"
+        },
+        "machine_id_hash": "sha256:4f9a2c1b7e3d8a05",
+        "product_uuid_hash": "sha256:8b1ee4470c93a1f2",
+        "boot_id": "1c4b9d2e-77a3-4f10-9e5c-2b8d41ff0a76",
+        "uptime_seconds": 1893442,
+        "booted_at": "2026-07-20T08:43:45Z",
+        "virtualization": {
+          "type": "kvm",
+          "role": "guest"
+        },
+        "cloud": {
+          "provider": "none"
+        },
+        "product": {
+          "vendor": "QEMU",
+          "name": "Standard PC (Q35 + ICH9, 2009)"
+        },
+        "lifecycle": {
+          "status": "supported",
+          "eol_date": "2029-05-31",
+          "days_to_eol": 1024,
+          "source": "distro-info"
+        }
+      }
+    },
+    "reboot": {
+      "status": "ok",
+      "duration_ms": 48,
+      "data": {
+        "required": false,
+        "reason": null,
+        "source": "reboot-required-file",
+        "running_kernel": "6.8.0-45-generic",
+        "newest_installed_kernel": "6.8.0-45-generic",
+        "pending_packages": {
+          "total": 0,
+          "truncated": false,
+          "items": []
+        }
+      }
+    },
+    "packages": {
+      "status": "ok",
+      "duration_ms": 1204,
+      "data": {
+        "manager": "apt",
+        "cache_only": true,
+        "metadata_age_hours": 6.4,
+        "updates": {
+          "security": 2,
+          "regular": 9,
+          "total": 11
+        },
+        "security_packages": {
+          "total": 2,
+          "truncated": false,
+          "items": [
+            {
+              "name": "libsystemd0",
+              "current_version": "255.4-1ubuntu8.16",
+              "new_version": "255.4-1ubuntu8.17",
+              "origin": "noble-security"
+            },
+            {
+              "name": "libudev1",
+              "current_version": "255.4-1ubuntu8.16",
+              "new_version": "255.4-1ubuntu8.17",
+              "origin": "noble-security"
+            }
+          ]
+        },
+        "held": {
+          "total": 0,
+          "truncated": false,
+          "items": []
+        },
+        "last_update_at": "2026-08-04T02:14:51Z",
+        "apt": {
+          "security_source": "inst-origin"
+        }
+      }
+    },
+    "update_automation": {
+      "status": "ok",
+      "duration_ms": 71,
+      "data": {
+        "enabled": true,
+        "mechanism": "unattended-upgrades",
+        "timer_state": "active",
+        "last_run_at": "2026-08-11T06:12:00Z",
+        "config": {
+          "download_only": false,
+          "security_only": true,
+          "auto_reboot": false
+        }
+      }
+    },
+    "services": {
+      "status": "ok",
+      "duration_ms": 188,
+      "data": {
+        "system_state": "running",
+        "total_units": 214,
+        "failed_units": {
+          "total": 0,
+          "truncated": false,
+          "items": []
+        },
+        "enabled_but_dead": {
+          "total": 0,
+          "truncated": false,
+          "items": []
+        },
+        "restart_loops": {
+          "total": 0,
+          "truncated": false,
+          "items": []
+        }
+      }
+    },
+    "filesystems": {
+      "status": "ok",
+      "duration_ms": 54,
+      "data": {
+        "items": {
+          "total": 2,
+          "truncated": false,
+          "items": [
+            {
+              "mount": "/",
+              "source": "/dev/vda2",
+              "fstype": "ext4",
+              "size_kb": 41922560,
+              "used_kb": 18104832,
+              "use_percent": 44,
+              "inodes_total": 2621440,
+              "inodes_used": 187442,
+              "inodes_percent": 8,
+              "readonly": false,
+              "flags": []
+            },
+            {
+              "mount": "/boot",
+              "source": "/dev/vda1",
+              "fstype": "ext4",
+              "size_kb": 1992552,
+              "used_kb": 412330,
+              "use_percent": 22,
+              "inodes_total": 131072,
+              "inodes_used": 322,
+              "inodes_percent": 1,
+              "readonly": false,
+              "flags": []
+            }
+          ]
+        },
+        "network_mounts": {
+          "total": 0,
+          "truncated": false,
+          "items": []
+        },
+        "excluded_fstypes": [
+          "tmpfs",
+          "devtmpfs",
+          "squashfs",
+          "overlay",
+          "fuse*",
+          "efivarfs"
+        ]
+      }
+    },
+    "memory": {
+      "status": "ok",
+      "duration_ms": 9,
+      "data": {
+        "total_kb": 8123456,
+        "available_kb": 5211008,
+        "used_percent": 36,
+        "swap_total_kb": 2097148,
+        "swap_used_kb": 0,
+        "swap_used_percent": 0,
+        "oom_kills_since_boot": 0
+      }
+    },
+    "load": {
+      "status": "ok",
+      "duration_ms": 122,
+      "data": {
+        "load1": 0.34,
+        "load5": 0.41,
+        "load15": 0.38,
+        "cpu_count": 4,
+        "load15_per_cpu": 0.1,
+        "pressure": {
+          "cpu_avg60": 0.2,
+          "io_avg60": 0.0,
+          "memory_avg60": 0.0
+        },
+        "top_processes": {
+          "total": 118,
+          "truncated": true,
+          "items": [
+            {
+              "comm": "nginx",
+              "cpu_percent": 4.1,
+              "rss_kb": 84212
+            },
+            {
+              "comm": "php-fpm",
+              "cpu_percent": 2.8,
+              "rss_kb": 212440
+            },
+            {
+              "comm": "systemd-journal",
+              "cpu_percent": 0.9,
+              "rss_kb": 18220
+            },
+            {
+              "comm": "sshd",
+              "cpu_percent": 0.1,
+              "rss_kb": 9012
+            },
+            {
+              "comm": "cron",
+              "cpu_percent": 0.0,
+              "rss_kb": 3120
+            }
+          ]
+        }
+      }
+    },
+    "disk_health": {
+      "status": "unsupported",
+      "duration_ms": 12,
+      "reason": "smartctl not installed"
+    },
+    "sshd": {
+      "status": "ok",
+      "duration_ms": 96,
+      "data": {
+        "permit_root_login": "prohibit-password",
+        "password_authentication": false,
+        "pubkey_authentication": true,
+        "permit_empty_passwords": false,
+        "kbd_interactive_authentication": false,
+        "x11_forwarding": false,
+        "allow_tcp_forwarding": "yes",
+        "max_auth_tries": 6,
+        "client_alive_interval": 300,
+        "use_dns": false,
+        "ports": [
+          22
+        ],
+        "listen_addresses": [
+          "0.0.0.0",
+          "::"
+        ],
+        "has_match_blocks": false
+      }
+    },
+    "sudo": {
+      "status": "ok",
+      "duration_ms": 77,
+      "data": {
+        "self_privileges": {
+          "total": 6,
+          "truncated": false,
+          "items": [
+            "/usr/sbin/sshd -T",
+            "/usr/sbin/nft list ruleset",
+            "/usr/sbin/smartctl -n standby -H -A *",
+            "/usr/bin/ss -tulpnH",
+            "/usr/bin/getent shadow",
+            "/usr/bin/cat /etc/sudoers.d/*"
+          ]
+        },
+        "nopasswd_all": {
+          "total": 0,
+          "truncated": false,
+          "items": []
+        },
+        "wildcard_entries": {
+          "total": 0,
+          "truncated": false,
+          "items": []
+        },
+        "groups_with_all": {
+          "total": 1,
+          "truncated": false,
+          "items": [
+            "%sudo"
+          ]
+        }
+      }
+    },
+    "accounts": {
+      "status": "ok",
+      "duration_ms": 41,
+      "data": {
+        "uid0_accounts": {
+          "total": 1,
+          "truncated": false,
+          "items": [
+            "root"
+          ]
+        },
+        "duplicate_uids": {
+          "total": 0,
+          "truncated": false,
+          "items": []
+        },
+        "system_accounts_with_shell": {
+          "total": 0,
+          "truncated": false,
+          "items": []
+        },
+        "empty_password": {
+          "total": 0,
+          "truncated": false,
+          "items": []
+        },
+        "password_never_expires": {
+          "total": 2,
+          "truncated": false,
+          "items": [
+            "root",
+            "deploy"
+          ]
+        },
+        "shadow_readable": true
+      }
+    },
+    "listening_sockets": {
+      "status": "ok",
+      "duration_ms": 63,
+      "data": {
+        "items": {
+          "total": 5,
+          "truncated": false,
+          "items": [
+            {
+              "proto": "tcp",
+              "local_addr": "0.0.0.0",
+              "port": 22,
+              "scope": "public",
+              "process": "sshd",
+              "pid": 1042,
+              "unit": "ssh.service"
+            },
+            {
+              "proto": "tcp",
+              "local_addr": "0.0.0.0",
+              "port": 80,
+              "scope": "public",
+              "process": "nginx",
+              "pid": 1188,
+              "unit": "nginx.service"
+            },
+            {
+              "proto": "tcp",
+              "local_addr": "0.0.0.0",
+              "port": 443,
+              "scope": "public",
+              "process": "nginx",
+              "pid": 1188,
+              "unit": "nginx.service"
+            },
+            {
+              "proto": "tcp",
+              "local_addr": "127.0.0.1",
+              "port": 9000,
+              "scope": "loopback",
+              "process": "php-fpm",
+              "pid": 1201,
+              "unit": "php8.3-fpm.service"
+            },
+            {
+              "proto": "udp",
+              "local_addr": "127.0.0.53",
+              "port": 53,
+              "scope": "loopback",
+              "process": "systemd-resolve",
+              "pid": 702,
+              "unit": "systemd-resolved.service"
+            }
+          ]
+        },
+        "process_info_available": true
+      }
+    },
+    "firewall": {
+      "status": "ok",
+      "duration_ms": 134,
+      "data": {
+        "backend": "ufw",
+        "active": true,
+        "default_policy_input": "deny",
+        "rule_count": 6,
+        "ufw": {
+          "default_incoming": "deny",
+          "default_outgoing": "allow",
+          "rules": [
+            "22/tcp ALLOW IN Anywhere",
+            "80/tcp ALLOW IN Anywhere",
+            "443/tcp ALLOW IN Anywhere"
+          ]
+        }
+      }
+    },
+    "mac": {
+      "status": "ok",
+      "duration_ms": 88,
+      "data": {
+        "backend": "apparmor",
+        "enforcing": true,
+        "apparmor": {
+          "profiles_enforce": 42,
+          "profiles_complain": 0,
+          "unconfined_procs": 0
+        }
+      }
+    },
+    "world_writable": {
+      "status": "ok",
+      "duration_ms": 1841,
+      "data": {
+        "paths": {
+          "total": 0,
+          "truncated": false,
+          "items": []
+        },
+        "searched_roots": [
+          "/etc",
+          "/opt",
+          "/srv",
+          "/usr/local",
+          "/home",
+          "/tmp",
+          "/var/tmp"
+        ],
+        "method": "find -xdev -maxdepth 6"
+      }
+    },
+    "certs": {
+      "status": "ok",
+      "duration_ms": 212,
+      "data": {
+        "items": {
+          "total": 1,
+          "truncated": false,
+          "items": [
+            {
+              "path": "/etc/letsencrypt/live/web-01.example.com/fullchain.pem",
+              "subject_cn": "web-01.example.com",
+              "issuer_cn": "R11",
+              "not_after": "2026-10-14T11:22:00Z",
+              "days_remaining": 64,
+              "self_signed": false
+            }
+          ]
+        },
+        "searched_roots": [
+          "/etc/ssl",
+          "/etc/pki",
+          "/etc/letsencrypt"
+        ]
+      }
+    },
+    "time_sync": {
+      "status": "ok",
+      "duration_ms": 57,
+      "data": {
+        "service": "systemd-timesyncd",
+        "ntp_enabled": true,
+        "synchronized": true,
+        "timezone": "UTC",
+        "rtc_in_local_tz": false,
+        "offset_ms": 1.8,
+        "last_sync_at": "2026-08-11T03:44:02Z"
+      }
+    },
+    "dns": {
+      "status": "ok",
+      "duration_ms": 18,
+      "data": {
+        "resolver": "systemd-resolved",
+        "nameservers": [
+          "10.0.0.10",
+          "10.0.0.11"
+        ],
+        "search": [
+          "example.internal"
+        ],
+        "options": [
+          "edns0"
+        ],
+        "resolv_conf_mode": "stub",
+        "managed_by": "systemd-resolved"
+      }
+    },
+    "logs": {
+      "status": "ok",
+      "duration_ms": 2104,
+      "data": {
+        "window": {
+          "mode": "cursor",
+          "from": "2026-08-10T04:00:11Z",
+          "to": "2026-08-11T04:00:07Z",
+          "cursor_end": "s=ee611aa133484708a7685b3e629e2773;i=901a9b;b=1c4b9d2e77a34f109e5c2b8d41ff0a76;m=1b4349ea74;t=658c7b03efd33",
+          "lines_scanned": 12044,
+          "truncated": false,
+          "sources": [
+            "journald"
+          ]
+        },
+        "kernel_tainted": 0,
+        "signatures": {
+          "total": 8,
+          "truncated": true,
+          "items": [
+            {
+              "sig_hash": "sha256:a3f1c02d9e4b7188",
+              "signature": "sshd: Failed password for <U> from <IP> port <N> ssh2",
+              "example": "sshd[4711]: Failed password for root from 203.0.113.9 port 51234 ssh2",
+              "count": 214,
+              "first_seen": "2026-08-10T04:12:44Z",
+              "last_seen": "2026-08-11T03:58:02Z",
+              "unit": "ssh.service",
+              "identifier": "sshd",
+              "priority_min": 4,
+              "priority_max": 4,
+              "matched_rule": "auth_bruteforce"
+            },
+            {
+              "sig_hash": "sha256:71b0e4cc8a2d5f39",
+              "signature": "nginx: <N> client intended to send too large body: <N> bytes",
+              "example": "nginx: 2026/08/10 19:02:11 [error] client intended to send too large body: 20971520 bytes",
+              "count": 37,
+              "first_seen": "2026-08-10T19:02:11Z",
+              "last_seen": "2026-08-11T02:41:09Z",
+              "unit": "nginx.service",
+              "identifier": "nginx",
+              "priority_min": 3,
+              "priority_max": 3,
+              "matched_rule": null
+            }
+          ]
+        },
+        "known": {
+          "oom_kill": 0,
+          "segfault": 0,
+          "io_error": 0,
+          "fs_error": 0,
+          "mce": 0,
+          "service_crash_loop": 0,
+          "auth_bruteforce": 214,
+          "disk_full": 0,
+          "kernel_taint": 0
+        }
+      }
+    },
+    "containers": {
+      "status": "unsupported",
+      "reason": "no container engine in use"
+    },
+    "backup": {
+      "status": "unsupported",
+      "reason": "no container engine in use"
+    }
+  }
+}

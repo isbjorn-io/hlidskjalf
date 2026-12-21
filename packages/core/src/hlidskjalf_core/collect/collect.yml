@@ -1,0 +1,56 @@
+# SPDX-License-Identifier: Apache-2.0
+# Runs the probe on every server and stores each answer as a local file.
+# Nothing here changes a server.
+- name: Collect
+  hosts: all
+  gather_facts: false # Ansible's own facts need a newer Python than old servers have
+  become: false
+  ignore_unreachable: true
+  strategy: free # a slow server must not hold up the others
+  vars:
+    # Set by runner.py for servers whose sudo password is known. Overrides the
+    # inventory, where "become" may be on without a password being available.
+    ansible_become: "{{ hlid_sudo | default(false) }}"
+    ansible_become_method: ansible.builtin.sudo
+    ansible_become_user: root
+    # No terminal: otherwise every query would show up as a login in `last`.
+    ansible_ssh_use_tty: false
+    # Only used together with sudo. The default folder would stay on the server.
+    ansible_remote_tmp: /tmp
+    hlid_arguments: >-
+      --skip {{ hlid_skip | quote }}
+      --backup-paths {{ hlid_backup_paths | default([]) | to_json | quote }}
+  tasks:
+    - name: Ask the server, without creating a file there
+      ansible.builtin.raw: "set -- {{ hlid_arguments }}\n{{ lookup('ansible.builtin.file', hlid_launcher) }}"
+      args:
+        executable: /bin/sh
+      register: hlid_direct
+      when: not (hlid_sudo | default(false))
+      changed_when: false
+      ignore_errors: true
+      timeout: "{{ hlid_timeout }}"
+
+    # As a temporary file, because sudo writes the whole command to the system
+    # log, and that would be the complete probe every time.
+    - name: Ask the server as root
+      ansible.builtin.script:
+        cmd: "{{ hlid_launcher }} {{ hlid_arguments }}"
+        executable: /bin/sh
+      register: hlid_root
+      when: hlid_sudo | default(false)
+      changed_when: false
+      ignore_errors: true
+      timeout: "{{ hlid_timeout }}"
+
+    - name: Store the answer on this computer
+      vars:
+        ansible_connection: ansible.builtin.local
+        ansible_become: false
+        ansible_python_interpreter: "{{ ansible_playbook_python }}"
+        ansible_remote_tmp: "{{ hlid_results }}/tmp"
+      ansible.builtin.copy:
+        content: "{{ (hlid_root if hlid_sudo | default(false) else hlid_direct) | to_json }}"
+        dest: "{{ hlid_results }}/{{ inventory_hostname | hash('sha256') }}.json"
+        mode: "0600"
+      delegate_to: localhost

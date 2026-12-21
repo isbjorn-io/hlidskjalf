@@ -61,7 +61,7 @@ def inventory(source: Path, *, cwd: Path, export: bool = False) -> dict[str, Any
         raise InventoryError("{path} cannot be read: {reason}", path=source, reason=exc) from exc
     if done.returncode != 0:
         raise InventoryError(
-            "Ansible cannot read {path}: {reason}", path=source, reason=_reason(done.stderr)
+            "Ansible cannot read {path}: {reason}", path=source, reason=reason(done.stderr)
         )
     try:
         return json.loads(done.stdout)
@@ -71,7 +71,7 @@ def inventory(source: Path, *, cwd: Path, export: bool = False) -> dict[str, Any
         ) from exc
 
 
-def _reason(stderr: str) -> str:
+def reason(stderr: str) -> str:
     """The part of Ansible's output that says what is wrong, and where."""
     lines = [re.sub(r"^\[\w+\]: ", "", line).strip() for line in stderr.splitlines()]
     lines = list(dict.fromkeys(line for line in lines if line and not line.startswith("<<<")))

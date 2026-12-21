@@ -12,6 +12,9 @@ from typing import Any
 
 from hlidskjalf_core.errors import StorageError
 
+# How long every single measurement is kept.
+DETAIL_DAYS = 7
+
 # Append only. A released entry is never changed, databases in the field depend on it.
 MIGRATIONS = (
     """
@@ -100,11 +103,33 @@ class Database:
         ).fetchone()
         return (dt.datetime.fromisoformat(row[0]), json.loads(row[1])) if row else None
 
+    def confirm_snapshot(self, host: str, kind: str, seen_at: dt.datetime, payload: Any) -> None:
+        """Like add_snapshot, but an unchanged value only gets the new time."""
+        latest = self.latest_snapshot(host, kind)
+        if latest is None or latest[1] != payload:
+            self.add_snapshot(host, kind, seen_at, payload)
+            return
+        self._connection.execute(
+            "UPDATE snapshots SET collected_at = ? WHERE host = ? AND kind = ? "
+            "AND collected_at = ?",
+            (_stamp(seen_at), host, kind, _stamp(latest[0])),
+        )
+
     def purge(self, retention_days: int, *, now: dt.datetime | None = None) -> int:
-        """Delete everything older than the retention period. Returns the number of rows."""
-        limit = (now or dt.datetime.now(dt.UTC)) - dt.timedelta(days=retention_days)
+        """Delete everything older than the retention period. Returns the number of rows.
+
+        After DETAIL_DAYS only the last value of each day is kept. Otherwise one
+        server would take up gigabytes per year.
+        """
+        now = now or dt.datetime.now(dt.UTC)
+        limit = _stamp(now - dt.timedelta(days=retention_days))
+        detail = _stamp(now - dt.timedelta(days=DETAIL_DAYS))
         return self._connection.execute(
-            "DELETE FROM snapshots WHERE collected_at < ?", (_stamp(limit),)
+            "DELETE FROM snapshots WHERE collected_at < ? OR (collected_at < ? AND EXISTS ("
+            "SELECT 1 FROM snapshots AS later WHERE later.host = snapshots.host "
+            "AND later.kind = snapshots.kind AND later.collected_at > snapshots.collected_at "
+            "AND substr(later.collected_at, 1, 10) = substr(snapshots.collected_at, 1, 10)))",
+            (limit, detail),
         ).rowcount
 
 

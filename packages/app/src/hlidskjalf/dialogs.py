@@ -4,12 +4,14 @@ from __future__ import annotations
 import re
 from pathlib import Path
 
+from hlidskjalf_core.credentials import KINDS, entry_name
 from hlidskjalf_core.inventory import Host, ImportResult
 from hlidskjalf_core.workspace import Workspace
-from PySide6.QtCore import Qt
+from PySide6.QtCore import Qt, Signal
 from PySide6.QtGui import QShowEvent
 from PySide6.QtWidgets import (
     QCheckBox,
+    QComboBox,
     QDialog,
     QDialogButtonBox,
     QFileDialog,
@@ -153,6 +155,96 @@ class SshImportDialog(_Dialog):
             if item.flags() & Qt.ItemFlag.ItemIsEnabled
             and item.checkState() == Qt.CheckState.Checked
         ]
+
+
+class CredentialsDialog(_Dialog):
+    """Passwords of a workspace. They are only ever entered here, never shown."""
+
+    save_requested = Signal(str, str)
+    remove_requested = Signal(str)
+
+    def __init__(self, hosts: list[Host], parent: QWidget | None = None) -> None:
+        super().__init__(tr("Credentials"), parent)
+        self.list = QListWidget()
+        self.remove = QPushButton(tr("Remove"))
+        self.remove.clicked.connect(
+            lambda: self.remove_requested.emit(
+                self.list.currentItem().data(Qt.ItemDataRole.UserRole)
+            )
+        )
+        self.kind = QComboBox()
+        for kind in KINDS:
+            self.kind.addItem(_kind_text(kind), kind)
+        self.scope = QComboBox()
+        self.scope.addItem(tr("All servers"), {})
+        for group in sorted({group for host in hosts for group in host.groups}):
+            self.scope.addItem(tr("Group {name}", name=group), {"group": group})
+        for host in hosts:
+            self.scope.addItem(tr("Server {name}", name=host.name), {"host": host.name})
+        self.password = QLineEdit()
+        self.password.setEchoMode(QLineEdit.EchoMode.Password)
+        self.save = QPushButton(tr("Save"))
+        self.save.clicked.connect(self._save)
+
+        self.body.addWidget(
+            plain_label(
+                tr(
+                    "Passwords are stored in the keyring of this computer. The workspace folder "
+                    "only contains the names of the entries. SSH keys need no entry here."
+                )
+            )
+        )
+        self.body.addWidget(self.list)
+        self.body.addWidget(self.remove)
+        form = QFormLayout()
+        form.addRow(tr("Type:"), self.kind)
+        form.addRow(tr("Applies to:"), self.scope)
+        form.addRow(tr("Password:"), self.password)
+        self.body.addLayout(form)
+        self.body.addWidget(self.save)
+        self.buttons.setStandardButtons(_Button.Close)
+        self.body.addWidget(self.buttons)
+        for button in (self.remove, self.save):
+            button.setAutoDefault(False)
+        self.password.textChanged.connect(self._update_buttons)
+        self.password.returnPressed.connect(self._save)
+        self.list.currentItemChanged.connect(self._update_buttons)
+        self._update_buttons()
+
+    def show_entries(self, names: list[str], absent: list[str]) -> None:
+        self.list.clear()
+        for name in names:
+            text = _entry_text(name)
+            if name in absent:
+                text += f" – {tr('missing on this computer')}"
+            QListWidgetItem(text, self.list).setData(Qt.ItemDataRole.UserRole, name)
+        self._update_buttons()
+
+    def _save(self) -> None:
+        if self.password.text():
+            name = entry_name(self.kind.currentData(), **self.scope.currentData())
+            self.save_requested.emit(name, self.password.text())
+            self.password.clear()
+
+    def _update_buttons(self) -> None:
+        self.remove.setEnabled(self.list.currentItem() is not None)
+        self.save.setEnabled(bool(self.password.text()))
+
+
+def _kind_text(kind: str) -> str:
+    return {"ssh": tr("SSH password"), "sudo": tr("sudo password")}.get(kind, kind)
+
+
+def _entry_text(name: str) -> str:
+    kind, _, scope = name.partition(":")
+    what, _, target = scope.partition(":")
+    if kind not in KINDS:
+        return name  # written by hand, or for a later version
+    if what == "group":
+        return f"{_kind_text(kind)}: {tr('Group {name}', name=target)}"
+    if what == "host":
+        return f"{_kind_text(kind)}: {tr('Server {name}', name=target)}"
+    return f"{_kind_text(kind)}: {tr('All servers')}"
 
 
 class DeleteWorkspaceDialog(_Dialog):

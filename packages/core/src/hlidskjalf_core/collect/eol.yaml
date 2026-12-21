@@ -1,0 +1,84 @@
+# SPDX-License-Identifier: Apache-2.0
+# Built-in end-of-life table.
+#
+# Fallback only. A host that knows its own support end (Fedora sets
+# SUPPORT_END= in os-release, Debian and Ubuntu ship distro-info-data) is
+# always believed over this file — the host is current, this file ages with
+# the installed version.
+#
+# Dates are the end of *server* support, i.e. the point after which no
+# security fixes arrive without an extra contract: Debian LTS rather than
+# regular EOL, Ubuntu's five-year LTS window rather than ESM.
+#
+# Rules for editing:
+#
+#   * A version this file does not list resolves to `unknown`. That is the
+#     intended outcome — never add a guessed date to avoid an empty field.
+#     "I do not know" is a usable report line; a wrong "supported" is not.
+#   * Bump `table_as_of` on every change. After 270 days the
+#     resolver marks answers derived from this file as `stale` and the report
+#     asks for an update.
+
+table_as_of: 2026-08-01
+
+distributions:
+  debian:
+    "10": 2024-06-30
+    "11": 2026-08-31
+    "12": 2028-06-30
+    "13": 2030-06-30
+
+  ubuntu:
+    "18.04": 2023-05-31
+    "20.04": 2025-05-31
+    "22.04": 2027-06-01
+    "24.04": 2029-05-31
+    "26.04": 2031-06-01
+    # Interim releases: nine months, and the reason a server on one is a
+    # finding in its own right.
+    "24.10": 2025-07-11
+    "25.04": 2026-01-15
+    "25.10": 2026-07-09
+
+  rhel:
+    "7": 2024-06-30
+    "8": 2029-05-31
+    "9": 2032-05-31
+    "10": 2035-05-31
+
+  # CentOS Linux, the rebuild that ended. Not CentOS Stream.
+  centos:
+    "7": 2024-06-30
+    "8": 2021-12-31
+
+  centos-stream:
+    "8": 2024-05-31
+    "9": 2027-05-31
+
+  rocky:
+    "8": 2029-05-31
+    "9": 2032-05-31
+    "10": 2035-05-31
+
+  almalinux:
+    "8": 2029-05-31
+    "9": 2032-05-31
+    "10": 2035-05-31
+
+  ol:
+    "7": 2024-12-31
+    "8": 2029-07-31
+    "9": 2032-06-30
+
+  # Roughly thirteen months per release. Fedora also sets SUPPORT_END in
+  # os-release, so these entries almost never get used.
+  fedora:
+    "40": 2025-05-13
+    "41": 2025-11-19
+    "42": 2026-05-13
+    "43": 2026-12-02
+    "44": 2027-05-19
+
+  opensuse-leap:
+    "15.5": 2024-12-31
+    "15.6": 2025-12-31

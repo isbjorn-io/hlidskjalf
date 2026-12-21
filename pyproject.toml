@@ -7,6 +7,14 @@ target-version = "py312"
 [tool.ruff.lint]
 select = ["E", "F", "W", "I", "B", "UP"]
 
+[tool.ruff.lint.per-file-ignores]
+# Runs on servers with Python 3.6, so nothing newer may be suggested here.
+"packages/core/src/hlidskjalf_core/collect/probe.py" = ["UP", "B905", "E501"]
+
+[tool.ruff.format]
+# The formatter would use the syntax of the target version above.
+exclude = ["packages/core/src/hlidskjalf_core/collect/probe.py"]
+
 [tool.pytest.ini_options]
 testpaths = ["packages/core/tests", "packages/app/tests"]
 addopts = "--import-mode=importlib"

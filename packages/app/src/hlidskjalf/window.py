@@ -7,18 +7,21 @@ from collections.abc import Callable
 from pathlib import Path
 from typing import Any
 
-from hlidskjalf_core import inventory, sshconfig, workspace
+from hlidskjalf_core import credentials, inventory, sshconfig, workspace
+from hlidskjalf_core.collect import service
 from hlidskjalf_core.errors import HlidError
 from hlidskjalf_core.registry import Registry
-from hlidskjalf_core.secrets import SecretServiceStore, SecretStore
+from hlidskjalf_core.secrets import SecretServiceStore, SecretStore, missing
 from hlidskjalf_core.workspace import Workspace
 from PySide6.QtCore import QFile, QFileSystemWatcher, Qt, QTimer
 from PySide6.QtGui import QCloseEvent
 from PySide6.QtWidgets import QFileDialog, QMainWindow, QMessageBox, QStackedWidget
 
 from hlidskjalf.background import Background
+from hlidskjalf.collector import Collector
 from hlidskjalf.dialogs import (
     AddHostDialog,
+    CredentialsDialog,
     DeleteWorkspaceDialog,
     NewWorkspaceDialog,
     SshImportDialog,
@@ -29,6 +32,7 @@ from hlidskjalf.pages import StartPage, WorkspacePage
 
 # Editors often write a file in several steps. Wait until they are finished.
 RELOAD_DELAY_MS = 300
+MINUTE_MS = 60_000
 
 
 class MainWindow(QMainWindow):
@@ -36,10 +40,15 @@ class MainWindow(QMainWindow):
         self, registry: Registry | None = None, secrets: SecretStore | None = None
     ) -> None:
         super().__init__()
-        self.registry = registry or Registry()
-        self.secrets = secrets or SecretServiceStore()
+        self.registry = Registry() if registry is None else registry
+        self.secrets = SecretServiceStore() if secrets is None else secrets
         self.workspace: Workspace | None = None
+        self._credentials_dialog: CredentialsDialog | None = None
         self.background = Background(self)
+        self.collector = Collector(self.registry, self.secrets, self)
+        self._minutes_left = 0
+        self._clock = QTimer(self, interval=MINUTE_MS)
+        self._clock.timeout.connect(self._minute_passed)
 
         self.start = StartPage()
         self.start.create_requested.connect(self._ask_create)
@@ -54,7 +63,13 @@ class MainWindow(QMainWindow):
         self.page.folder_import_requested.connect(self._ask_folder_import)
         self.page.remove_requested.connect(self._ask_remove)
         self.page.delete_requested.connect(self._ask_delete)
+        self.page.refresh_requested.connect(self.refresh)
+        self.page.cancel_requested.connect(self.collector.cancel)
+        self.page.credentials_requested.connect(self._ask_credentials)
         self.background.busy_changed.connect(self.page.set_busy)
+        self.collector.running_changed.connect(self.page.set_collecting)
+        self.collector.state_arrived.connect(self.page.show_state)
+        self.collector.failed.connect(self._refresh_failed)
         self.pages = QStackedWidget()
         self.pages.addWidget(self.start)
         self.pages.addWidget(self.page)
@@ -71,6 +86,8 @@ class MainWindow(QMainWindow):
     # --- opening and closing ------------------------------------------------
 
     def close_workspace(self) -> None:
+        self.collector.cancel()
+        self._clock.stop()
         self.workspace = None
         self._reload_timer.stop()
         self._watch()
@@ -97,11 +114,15 @@ class MainWindow(QMainWindow):
     def _enter(self, opened: Workspace) -> None:
         with self.registry.database(opened) as database:
             database.purge(opened.config.retention_days)
+        self.collector.cancel()
         self.workspace = opened
-        self.page.show_hosts([])
+        self.page.clear()
         self._show_workspace()
         self.pages.setCurrentWidget(self.page)
+        self._load_states()
         self._refresh_hosts()
+        self._clock.start()
+        self.refresh(automatic=True)
 
     def _show_workspace(self) -> None:
         name = self.workspace.config.name
@@ -115,6 +136,76 @@ class MainWindow(QMainWindow):
         except HlidError as exc:
             self.show_error(exc)
         self.close_workspace()
+
+    # --- querying servers ---------------------------------------------------
+
+    def refresh(self, *, automatic: bool = False) -> None:
+        """Ask all servers now. The next automatic round follows after the interval."""
+        self._minutes_left = self.workspace.config.interval_minutes
+        self.page.show_refresh_problem("")
+        self.collector.start(self.workspace, automatic=automatic)
+
+    def _minute_passed(self) -> None:
+        self._minutes_left -= 1
+        if self._minutes_left <= 0 and not self.collector.running:
+            self.refresh(automatic=True)
+
+    def _refresh_failed(self, error: Exception) -> None:
+        # No message box: this also happens while nobody is watching.
+        self.page.show_refresh_problem(
+            tr("The servers could not be queried.") + "\n" + explain(error)
+        )
+
+    def _load_states(self) -> None:
+        current = self.workspace
+
+        def work() -> dict[str, service.State]:
+            hosts = [host.name for host in inventory.read_hosts(current)]
+            with self.registry.database(current) as database:
+                return service.states(database, hosts)
+
+        # An unreadable inventory is already reported when the list is loaded.
+        self._run(work, self.page.show_older_states, lambda _: None)
+
+    # --- credentials --------------------------------------------------------
+
+    def _ask_credentials(self) -> None:
+        dialog = CredentialsDialog(self.page.hosts, self)
+        dialog.setAttribute(Qt.WidgetAttribute.WA_DeleteOnClose)
+        dialog.save_requested.connect(self.save_credential)
+        dialog.remove_requested.connect(self.remove_credential)
+        self._credentials_dialog = dialog
+        dialog.destroyed.connect(self._credentials_closed)
+        self._show_credentials()
+        dialog.open()
+
+    def _credentials_closed(self) -> None:
+        self._credentials_dialog = None
+
+    def _show_credentials(self) -> None:
+        current = self.workspace
+
+        def done(absent: list[str]) -> None:
+            if self._credentials_dialog:
+                self._credentials_dialog.show_entries(current.config.secrets, absent)
+
+        self._run(lambda: missing(current, self.secrets), done)
+
+    def save_credential(self, name: str, value: str) -> None:
+        current = self.workspace
+        self._run(
+            lambda: credentials.save(current, self.secrets, name, value), self._credentials_changed
+        )
+
+    def remove_credential(self, name: str) -> None:
+        current = self.workspace
+        self._run(
+            lambda: credentials.remove(current, self.secrets, name), self._credentials_changed
+        )
+
+    def _credentials_changed(self, changed: Workspace) -> None:
+        self.workspace = changed
+        self._show_credentials()
 
     # --- following changes made by hand -------------------------------------
 
@@ -203,6 +294,7 @@ class MainWindow(QMainWindow):
 
     def delete_workspace(self, *, trash_folder: bool) -> None:
         current = self.workspace
+        self.collector.stop()
 
         def done(problem: Exception | None) -> None:
             messages = []
@@ -301,4 +393,5 @@ class MainWindow(QMainWindow):
     def closeEvent(self, event: QCloseEvent) -> None:
         # A running import must not be cut off while it writes.
         self.background.wait()
+        self.collector.stop()
         super().closeEvent(event)

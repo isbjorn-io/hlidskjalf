@@ -53,6 +53,7 @@ Gleiche Ergebnisse heißen nicht, dass sie vollständig sind. Daraus folgen fest
    Entscheidung: Bei AlmaLinux und Rocky läuft ein zweiter Abgleich gegen die Red-Hat-Daten. Was nur dort auftaucht, steht getrennt als „laut Red Hat betroffen, noch kein Fix“ und gilt als Hinweis, weil beide eigene Pakete bauen.
 3. **Mehrere Kernel:** Trivy bewertet jeden installierten Kernel und jedes Kernel-Teilpaket einzeln. Gezählt wird nur der laufende Kernel laut `uname -r`, je CVE einmal. Im Ubuntu-Test werden so aus 30.713 Kernel-Zeilen 2.610. Ist ein neuerer Kernel installiert, aber nicht gestartet, meldet die App „Neustart nötig“.
 4. **RPM-Datenbank:** `rpmdb.sqlite` und `rpmdb.sqlite-wal` werden zusammen kopiert. Trivy wertet die zweite Datei nicht aus, sie muss vorher lokal eingearbeitet werden. 60 Kopien während einer laufenden Installation waren alle konsistent. Ohne die zweite Datei fehlten bis zu 68 von 458 Paketen.
+   Inzwischen überholt: Statt der Datenbank überträgt die App die Paketliste, die `rpm` auf dem Server ausgibt, gepackt etwa 8 statt 7.000 bis 11.000 KB. Als Stückliste (CycloneDX) an Trivy übergeben liefert sie dieselben Funde wie die Datenbank: AlmaLinux 9 (1.335), AlmaLinux 8 (83) und CentOS 7 (1.842), jeweils ohne Abweichung. Auf RPM-Systemen mit Modulen ist das noch nicht geprüft.
 5. **Trivy im Paket:** Mitgeliefert wird das statisch gebaute Trivy des Herstellers. Die Datenbank belegt entpackt 2 GB.
 
 Die Übertragung blieb mit 88 KB (Debian), 172 KB (Ubuntu) und 7 bis 11 MB (AlmaLinux) klein.
@@ -88,6 +89,19 @@ Fertig, wenn `ansible-inventory` das erzeugte Inventar unverändert liest, Komme
 Heimdalls Probe und Transport in den Kern übernehmen und um Container, Backup-Alter und Paketdatenbank ergänzen. Abfragen laufen im Hintergrund, begrenzt parallel und abbrechbar.
 
 Fertig, wenn Ubuntu, Debian und Alma auf Test-VMs vollständige Daten liefern und unerreichbare Server mit Grund erscheinen.
+
+Umgesetzt mit diesen Festlegungen:
+
+- Ohne sudo-Passwort läuft die Abfrage aus dem Arbeitsspeicher des Servers. Mit sudo-Passwort läuft sie als root und liegt kurz als Datei unter `/tmp`, weil sudo sonst bei jeder Abfrage das ganze Skript protokolliert.
+- Eine `become`-Einstellung im Inventar gilt für Abfragen nicht, solange kein sudo-Passwort hinterlegt ist.
+- Zugangsdaten gelten für einen Server, eine Gruppe oder alle. In `workspace.yaml` steht nur der Name, etwa `sudo:group:web`.
+- Nach abgelehnter Anmeldung oder falschem sudo-Passwort fragt die App den Server nur noch auf Knopfdruck ab, damit kein Konto und keine Adresse gesperrt wird.
+- Backup-Orte stehen im Inventar in der Variablen `hlid_backup_paths`. Bekannte Backup-Timer findet die App selbst.
+- Von Containern werden Umgebungsvariablen, Befehle und Ausgaben nicht abgefragt, weil dort oft Passwörter stehen. Container einzelner Benutzer (rootless Podman) fehlen.
+- Protokolle und weltweit beschreibbare Dateien fragt die App im 15-Minuten-Takt nicht ab, weil das teuer ist.
+- Einzelwerte bleiben sieben Tage, danach der letzte Wert jedes Tages bis zur Aufbewahrungsfrist.
+
+Nachweis auf den drei VMs, Dateilisten vor und nach Abfragen als einfacher Benutzer, mit freiem sudo und mit sudo-Passwort: Paketstand gleich, keine Konfiguration geändert. Es bleiben die Spuren einer normalen SSH-Anmeldung und von sudo (Protokolle, Zeitstempel), der letzte Zugriff auf Sperrdateien von `ufw` und `dnf` sowie auf die Begleitdateien der RPM-Datenbank. Die Zeitabfrage startet kurz den Dienst `systemd-timedated`.
 
 ### 4. CVE-Abgleich
 

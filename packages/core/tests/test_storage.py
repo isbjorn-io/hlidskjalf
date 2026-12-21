@@ -30,6 +30,31 @@ def test_purge(tmp_path):
         assert db.latest_snapshot("a", "health")[1] == 0
 
 
+def test_older_days_keep_only_their_last_value(tmp_path):
+    with Database(tmp_path / "data.sqlite") as db:
+        for hours in range(0, 24 * 20, 6):
+            db.add_snapshot("a", "host", NOW - dt.timedelta(hours=hours), hours)
+            db.add_snapshot("b", "host", NOW - dt.timedelta(hours=hours), hours)
+        db.purge(365, now=NOW)
+        rows = db._connection.execute(
+            "SELECT substr(collected_at, 1, 10), count(*), max(collected_at) FROM snapshots "
+            "WHERE host = 'a' GROUP BY 1 ORDER BY 1"
+        ).fetchall()
+        assert db.purge(365, now=NOW) == 0, "a second run finds nothing more"
+    assert len(rows) >= 20, "no day disappears"
+    assert all(count == 1 for _, count, _ in rows[:12])
+    assert all(count == 4 for _, count, _ in rows[-6:-1])
+
+
+def test_unchanged_values_are_stored_once(tmp_path):
+    with Database(tmp_path / "data.sqlite") as db:
+        for minutes, value in enumerate(["x", "x", "y", "y", "x"]):
+            db.confirm_snapshot("a", "packages", NOW + dt.timedelta(minutes=minutes), value)
+        count = db._connection.execute("SELECT count(*) FROM snapshots").fetchone()[0]
+        assert count == 3
+        assert db.latest_snapshot("a", "packages") == (NOW + dt.timedelta(minutes=4), "x")
+
+
 def test_only_the_user_can_read_it(tmp_path):
     with Database(tmp_path / "x" / "data.sqlite") as db:
         db.add_snapshot("a", "health", NOW, 1)

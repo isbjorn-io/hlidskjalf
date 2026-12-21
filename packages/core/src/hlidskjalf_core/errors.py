@@ -27,3 +27,7 @@ class SecretsUnavailable(HlidError):
 
 class StorageError(HlidError):
     """The local database cannot be used."""
+
+
+class CollectError(HlidError):
+    """Servers cannot be queried at all."""

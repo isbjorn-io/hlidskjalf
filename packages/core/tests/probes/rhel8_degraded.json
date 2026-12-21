@@ -1,0 +1,526 @@
+{
+  "schema_version": 1,
+  "probe_version": "0.1.0",
+  "probe_mode": "full",
+  "host": "legacy-03",
+  "collected_at": "2026-08-11T04:00:14Z",
+  "duration_ms": 6602,
+  "budget": {
+    "total_deadline_s": 120,
+    "exceeded": false
+  },
+  "probes": {
+    "identity": {
+      "status": "ok",
+      "duration_ms": 74,
+      "data": {
+        "hostname": "legacy-03",
+        "fqdn": "legacy-03.example.internal",
+        "os": {
+          "id": "rhel",
+          "id_like": [
+            "fedora"
+          ],
+          "family": "rhel",
+          "version_id": "8.9",
+          "codename": "Ootpa",
+          "pretty_name": "Red Hat Enterprise Linux 8.9 (Ootpa)"
+        },
+        "kernel": {
+          "release": "4.18.0-513.24.1.el8_9.x86_64",
+          "version": "#1 SMP Thu Mar 14 14:20:09 EDT 2024",
+          "arch": "x86_64"
+        },
+        "machine_id_hash": "sha256:9014ab73cc2ef185",
+        "boot_id": "5f21cc80-1a4e-4e02-9b77-0aa3e1188c04",
+        "uptime_seconds": 63158400,
+        "booted_at": "2024-08-11T04:00:14Z",
+        "virtualization": {
+          "type": "vmware",
+          "role": "guest"
+        },
+        "cloud": {
+          "provider": "none"
+        },
+        "product": {
+          "vendor": "VMware, Inc.",
+          "name": "VMware Virtual Platform"
+        },
+        "lifecycle": {
+          "status": "unknown",
+          "source": "none"
+        }
+      }
+    },
+    "reboot": {
+      "status": "ok",
+      "duration_ms": 96,
+      "data": {
+        "required": true,
+        "reason": "running kernel is older than newest installed kernel",
+        "source": "kernel-comparison",
+        "running_kernel": "4.18.0-513.24.1.el8_9.x86_64",
+        "newest_installed_kernel": "4.18.0-553.16.1.el8_10.x86_64",
+        "pending_packages": {
+          "total": 0,
+          "truncated": false,
+          "items": []
+        }
+      }
+    },
+    "packages": {
+      "status": "ok",
+      "duration_ms": 2418,
+      "data": {
+        "manager": "dnf",
+        "cache_only": true,
+        "metadata_age_hours": 4812.6,
+        "updates": {
+          "security": 212,
+          "regular": 604,
+          "total": 816
+        },
+        "security_packages": {
+          "total": 212,
+          "truncated": true,
+          "items": [
+            {
+              "name": "kernel-core",
+              "current_version": "4.18.0-513.24.1.el8_9",
+              "new_version": "4.18.0-553.16.1.el8_10",
+              "advisory": "RHSA-2026:2011",
+              "severity": "Important"
+            },
+            {
+              "name": "openssl",
+              "current_version": "1.1.1k-9.el8_7",
+              "new_version": "1.1.1k-14.el8_10",
+              "advisory": "RHSA-2026:1884",
+              "severity": "Critical"
+            },
+            {
+              "name": "glibc",
+              "current_version": "2.28-225.el8",
+              "new_version": "2.28-251.el8_10",
+              "advisory": "RHSA-2026:1502",
+              "severity": "Important"
+            }
+          ]
+        },
+        "held": {
+          "total": 0,
+          "truncated": false,
+          "items": []
+        },
+        "last_update_at": "2024-11-06T02:44:19Z",
+        "dnf": {
+          "advisories": [
+            {
+              "id": "RHSA-2026:1884",
+              "severity": "Critical",
+              "issued": "2026-05-19T04:11:00Z",
+              "packages": 4
+            },
+            {
+              "id": "RHSA-2026:2011",
+              "severity": "Important",
+              "issued": "2026-06-02T04:11:00Z",
+              "packages": 9
+            }
+          ]
+        }
+      }
+    },
+    "update_automation": {
+      "status": "ok",
+      "duration_ms": 58,
+      "data": {
+        "enabled": false,
+        "mechanism": "none",
+        "timer_state": null,
+        "last_run_at": null,
+        "config": {}
+      }
+    },
+    "services": {
+      "status": "ok",
+      "duration_ms": 192,
+      "data": {
+        "system_state": "degraded",
+        "total_units": 178,
+        "failed_units": {
+          "total": 2,
+          "truncated": false,
+          "items": [
+            {
+              "name": "rhsmcertd.service",
+              "load": "loaded",
+              "active": "failed",
+              "sub": "failed",
+              "n_restarts": 0
+            },
+            {
+              "name": "insights-client.service",
+              "load": "loaded",
+              "active": "failed",
+              "sub": "failed",
+              "n_restarts": 0
+            }
+          ]
+        },
+        "enabled_but_dead": {
+          "total": 0,
+          "truncated": false,
+          "items": []
+        },
+        "restart_loops": {
+          "total": 0,
+          "truncated": false,
+          "items": []
+        }
+      }
+    },
+    "filesystems": {
+      "status": "ok",
+      "duration_ms": 62,
+      "data": {
+        "items": {
+          "total": 2,
+          "truncated": false,
+          "items": [
+            {
+              "mount": "/",
+              "source": "/dev/mapper/rhel-root",
+              "fstype": "xfs",
+              "size_kb": 52428800,
+              "used_kb": 24117248,
+              "use_percent": 46,
+              "inodes_total": 26214400,
+              "inodes_used": 302144,
+              "inodes_percent": 2,
+              "readonly": false,
+              "flags": []
+            },
+            {
+              "mount": "/boot",
+              "source": "/dev/sda1",
+              "fstype": "xfs",
+              "size_kb": 1038336,
+              "used_kb": 986112,
+              "use_percent": 95,
+              "inodes_total": 524288,
+              "inodes_used": 148,
+              "inodes_percent": 1,
+              "readonly": false,
+              "flags": []
+            }
+          ]
+        },
+        "network_mounts": {
+          "total": 0,
+          "truncated": false,
+          "items": []
+        },
+        "excluded_fstypes": [
+          "tmpfs",
+          "devtmpfs",
+          "squashfs",
+          "overlay",
+          "fuse*",
+          "efivarfs"
+        ]
+      }
+    },
+    "memory": {
+      "status": "ok",
+      "duration_ms": 9,
+      "data": {
+        "total_kb": 8123456,
+        "available_kb": 4102144,
+        "used_percent": 49,
+        "swap_total_kb": 4194300,
+        "swap_used_kb": 204800,
+        "swap_used_percent": 5,
+        "oom_kills_since_boot": 0
+      }
+    },
+    "load": {
+      "status": "ok",
+      "duration_ms": 108,
+      "data": {
+        "load1": 0.88,
+        "load5": 0.91,
+        "load15": 0.84,
+        "cpu_count": 4,
+        "load15_per_cpu": 0.21,
+        "top_processes": {
+          "total": 204,
+          "truncated": true,
+          "items": [
+            {
+              "comm": "httpd",
+              "cpu_percent": 12.4,
+              "rss_kb": 204800
+            },
+            {
+              "comm": "mysqld",
+              "cpu_percent": 8.1,
+              "rss_kb": 1048576
+            },
+            {
+              "comm": "systemd-journal",
+              "cpu_percent": 0.6,
+              "rss_kb": 20480
+            },
+            {
+              "comm": "sshd",
+              "cpu_percent": 0.1,
+              "rss_kb": 8192
+            },
+            {
+              "comm": "crond",
+              "cpu_percent": 0.0,
+              "rss_kb": 3072
+            }
+          ]
+        }
+      }
+    },
+    "disk_health": {
+      "status": "unsupported",
+      "duration_ms": 31,
+      "reason": "smartctl requires root",
+      "missing_privilege": "sudo:/usr/sbin/smartctl"
+    },
+    "sshd": {
+      "status": "unsupported",
+      "duration_ms": 28,
+      "reason": "sshd -T requires root",
+      "missing_privilege": "sudo:/usr/sbin/sshd -T"
+    },
+    "sudo": {
+      "status": "degraded",
+      "duration_ms": 66,
+      "reason": "sudoers not readable",
+      "missing_privilege": "sudo:/usr/bin/cat /etc/sudoers.d/*",
+      "data": {
+        "self_privileges": {
+          "total": 0,
+          "truncated": false,
+          "items": []
+        }
+      }
+    },
+    "accounts": {
+      "status": "degraded",
+      "duration_ms": 47,
+      "reason": "shadow not readable, password status unavailable",
+      "missing_privilege": "sudo:/usr/bin/getent shadow",
+      "data": {
+        "uid0_accounts": {
+          "total": 1,
+          "truncated": false,
+          "items": [
+            "root"
+          ]
+        },
+        "duplicate_uids": {
+          "total": 0,
+          "truncated": false,
+          "items": []
+        },
+        "system_accounts_with_shell": {
+          "total": 3,
+          "truncated": false,
+          "items": [
+            "news:/bin/sh",
+            "operator:/bin/bash",
+            "games:/bin/bash"
+          ]
+        },
+        "shadow_readable": false
+      }
+    },
+    "listening_sockets": {
+      "status": "degraded",
+      "duration_ms": 71,
+      "reason": "process information requires root",
+      "missing_privilege": "sudo:/usr/sbin/ss -tulpnH",
+      "data": {
+        "items": {
+          "total": 5,
+          "truncated": false,
+          "items": [
+            {
+              "proto": "tcp",
+              "local_addr": "0.0.0.0",
+              "port": 22,
+              "scope": "public",
+              "process": null,
+              "pid": null,
+              "unit": null
+            },
+            {
+              "proto": "tcp",
+              "local_addr": "0.0.0.0",
+              "port": 80,
+              "scope": "public",
+              "process": null,
+              "pid": null,
+              "unit": null
+            },
+            {
+              "proto": "tcp",
+              "local_addr": "0.0.0.0",
+              "port": 3306,
+              "scope": "public",
+              "process": null,
+              "pid": null,
+              "unit": null
+            },
+            {
+              "proto": "tcp",
+              "local_addr": "0.0.0.0",
+              "port": 111,
+              "scope": "public",
+              "process": null,
+              "pid": null,
+              "unit": null
+            },
+            {
+              "proto": "udp",
+              "local_addr": "0.0.0.0",
+              "port": 111,
+              "scope": "public",
+              "process": null,
+              "pid": null,
+              "unit": null
+            }
+          ]
+        },
+        "process_info_available": false
+      }
+    },
+    "firewall": {
+      "status": "degraded",
+      "duration_ms": 122,
+      "reason": "rule set requires root",
+      "missing_privilege": "sudo:/usr/sbin/nft list ruleset",
+      "data": {
+        "backend": "firewalld",
+        "active": true,
+        "default_policy_input": null,
+        "rule_count": null
+      }
+    },
+    "mac": {
+      "status": "ok",
+      "duration_ms": 79,
+      "data": {
+        "backend": "selinux",
+        "enforcing": false,
+        "selinux": {
+          "mode": "permissive",
+          "config_mode": "enforcing",
+          "policy": "targeted",
+          "denials_24h": null
+        }
+      }
+    },
+    "world_writable": {
+      "status": "ok",
+      "duration_ms": 1904,
+      "data": {
+        "paths": {
+          "total": 2,
+          "truncated": false,
+          "items": [
+            {
+              "path": "/var/tmp/shared",
+              "mode": "0777",
+              "owner": "root",
+              "type": "dir"
+            },
+            {
+              "path": "/usr/local/bin/backup.sh",
+              "mode": "0777",
+              "owner": "root",
+              "type": "file"
+            }
+          ]
+        },
+        "searched_roots": [
+          "/etc",
+          "/opt",
+          "/srv",
+          "/usr/local",
+          "/home",
+          "/tmp",
+          "/var/tmp"
+        ],
+        "method": "find -xdev -maxdepth 6"
+      }
+    },
+    "certs": {
+      "status": "ok",
+      "duration_ms": 166,
+      "data": {
+        "items": {
+          "total": 0,
+          "truncated": false,
+          "items": []
+        },
+        "searched_roots": [
+          "/etc/ssl",
+          "/etc/pki",
+          "/etc/letsencrypt"
+        ]
+      }
+    },
+    "time_sync": {
+      "status": "ok",
+      "duration_ms": 55,
+      "data": {
+        "service": "chrony",
+        "ntp_enabled": true,
+        "synchronized": false,
+        "timezone": "Europe/Berlin",
+        "rtc_in_local_tz": true,
+        "offset_ms": 4821.7,
+        "stratum": 16,
+        "last_sync_at": "2026-06-14T02:11:40Z"
+      }
+    },
+    "dns": {
+      "status": "ok",
+      "duration_ms": 12,
+      "data": {
+        "resolver": "static",
+        "nameservers": [
+          "10.0.0.10",
+          "8.8.8.8"
+        ],
+        "search": [
+          "example.internal"
+        ],
+        "options": [],
+        "resolv_conf_mode": "static",
+        "managed_by": "NetworkManager"
+      }
+    },
+    "logs": {
+      "status": "unsupported",
+      "duration_ms": 204,
+      "reason": "system journal not readable by the scan user",
+      "missing_privilege": "group:systemd-journal"
+    },
+    "containers": {
+      "status": "unsupported",
+      "reason": "no container engine in use"
+    },
+    "backup": {
+      "status": "unsupported",
+      "reason": "no container engine in use"
+    }
+  }
+}

@@ -21,7 +21,7 @@ def test_main_shows_the_window_and_exits_when_it_is_closed(app, keep_sigint):
     seen = []
 
     def inspect_and_close():
-        windows = [w for w in app.topLevelWidgets() if isinstance(w, MainWindow)]
+        windows = [w for w in app.topLevelWidgets() if isinstance(w, MainWindow) and w.isVisible()]
         seen.extend((w.isVisible(), w.windowTitle()) for w in windows)
         for window in windows:
             window.close()

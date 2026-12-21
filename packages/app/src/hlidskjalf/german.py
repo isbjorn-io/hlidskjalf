@@ -41,6 +41,58 @@ GERMAN = {
     "Remove {host} from the inventory? The server itself is not changed.": (
         "{host} aus dem Inventar entfernen? Am Server selbst ändert sich nichts."
     ),
+    # Queries
+    "Query now": "Jetzt abfragen",
+    "Stop query": "Abfrage abbrechen",
+    "Querying servers…": "Server werden abgefragt…",
+    "State": "Zustand",
+    "Queried": "Abgefragt",
+    "The servers could not be queried.": "Die Server konnten nicht abgefragt werden.",
+    "not queried yet": "noch nicht abgefragt",
+    "no data": "keine Daten",
+    "reachable": "erreichbar",
+    "reachable, incomplete: {count}": "erreichbar, unvollständig: {count}",
+    "reachable, basic data only: no usable Python": (
+        "erreichbar, nur Grunddaten: kein nutzbares Python"
+    ),
+    "no answer": "keine Antwort",
+    "connection refused": "Verbindung abgelehnt",
+    "login rejected, asked again only on request": (
+        "Anmeldung abgelehnt, nächster Versuch nur auf Knopfdruck"
+    ),
+    "host key unknown or changed, please connect once with ssh": (
+        "Host-Schlüssel unbekannt oder geändert, bitte einmal mit ssh verbinden"
+    ),
+    "sudo password rejected, asked again only on request": (
+        "sudo-Passwort abgelehnt, nächster Versuch nur auf Knopfdruck"
+    ),
+    "name cannot be resolved": "Name lässt sich nicht auflösen",
+    "no route to the server": "kein Netzwerkweg zum Server",
+    "the query took too long": "die Abfrage hat zu lange gedauert",
+    "the query failed on the server": "die Abfrage ist auf dem Server fehlgeschlagen",
+    "the answer is unreadable": "die Antwort ist nicht lesbar",
+    "Ansible failed": "Ansible ist fehlgeschlagen",
+    "unknown reason": "unbekannter Grund",
+    "Ansible cannot be started: {reason}": "Ansible kann nicht gestartet werden: {reason}",
+    # Credentials
+    "Credentials…": "Zugangsdaten…",
+    "Credentials": "Zugangsdaten",
+    "Passwords are stored in the keyring of this computer. The workspace folder only contains "
+    "the names of the entries. SSH keys need no entry here.": (
+        "Passwörter liegen im Schlüsselbund dieses Rechners. Im Ordner des Arbeitsbereichs "
+        "stehen nur die Namen der Einträge. SSH-Schlüssel brauchen hier keinen Eintrag."
+    ),
+    "Remove": "Entfernen",
+    "Save": "Speichern",
+    "Type:": "Art:",
+    "Applies to:": "Gilt für:",
+    "Password:": "Passwort:",
+    "All servers": "Alle Server",
+    "Group {name}": "Gruppe {name}",
+    "Server {name}": "Server {name}",
+    "SSH password": "SSH-Passwort",
+    "sudo password": "sudo-Passwort",
+    "missing on this computer": "fehlt auf diesem Rechner",
     # Add server
     "Add server": "Server hinzufügen",
     "Default": "Standard",

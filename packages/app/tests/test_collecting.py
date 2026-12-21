@@ -1,0 +1,183 @@
+# SPDX-License-Identifier: GPL-3.0-only
+"""Queries and credentials in the window. Only the servers and the keyring are replaced."""
+
+import threading
+import time
+
+import pytest
+from hlidskjalf.dialogs import CredentialsDialog
+from hlidskjalf.states import describe
+from hlidskjalf.window import MainWindow
+from hlidskjalf_core.collect import runner
+from hlidskjalf_core.errors import SecretsUnavailable
+from hlidskjalf_core.inventory import Host
+from hlidskjalf_core.registry import Registry
+
+
+class Store(dict):
+    broken = False
+
+    def names(self, workspace_id):
+        return {name for owner, name in self if owner == workspace_id}
+
+    def get(self, workspace_id, name):
+        if self.broken:
+            raise SecretsUnavailable("The desktop keyring is locked.")
+        return super().get((workspace_id, name))
+
+    def set(self, workspace_id, name, value):
+        self[workspace_id, name] = value
+
+    def delete(self, workspace_id, name):
+        self.pop((workspace_id, name), None)
+
+
+class Servers:
+    """Answers like runner.collect. `hold` keeps a round running until it is cancelled."""
+
+    def __init__(self):
+        self.rounds, self.hold = [], False
+
+    def __call__(self, workspace, hosts, on_result, *, credentials, cancel):
+        self.rounds.append((list(hosts), credentials))
+        for host in hosts:
+            if host.startswith("bad"):
+                on_result(runner.unreachable(host, "ssh_refused", "<b>refused</b>"))
+            else:
+                on_result(
+                    runner.Result(host, {"schema_version": 1, "probe_mode": "full", "probes": {}})
+                )
+        if self.hold:
+            assert cancel.wait(20)
+            on_result(runner.unreachable(hosts[0], "dns", "too late"))
+
+
+def until(app, condition, seconds=20):
+    end = time.monotonic() + seconds
+    while not condition():
+        assert time.monotonic() < end, "timed out"
+        app.processEvents()
+        time.sleep(0.005)
+
+
+@pytest.fixture
+def servers(monkeypatch):
+    servers = Servers()
+    monkeypatch.setattr(runner, "collect", servers)
+    return servers
+
+
+@pytest.fixture
+def window(app, tmp_path, servers):
+    registry = Registry(tmp_path / "data")
+    root = tmp_path / "ws"
+    registry.create(root, "Beispiel", production=False).hosts_file.write_text(
+        "all:\n  hosts:\n    bad1:\n    web1:\n"
+    )
+    window = MainWindow(registry, Store())
+    window.show_message = lambda *args, **_: pytest.fail(str(args))
+    window.open_workspace(root)
+    yield window
+    window.close()
+
+
+def idle(window):
+    return not window.background.busy and not window.collector.running
+
+
+def cell(window, row, column):
+    return window.page.table.item(row, column).text()
+
+
+def test_opening_queries_the_servers_and_shows_the_reason(app, window, servers):
+    until(app, lambda: servers.rounds and idle(window))
+    assert cell(window, 0, 1) == "no data: connection refused" and cell(window, 0, 2)
+    assert window.page.table.item(0, 1).toolTip() == "&lt;b&gt;refused&lt;/b&gt;"
+    assert cell(window, 1, 1).startswith("reachable, incomplete")
+    assert "bad1" not in window.page.table.item(1, 1).toolTip()
+
+
+def test_the_last_state_is_shown_after_reopening(app, window, servers, monkeypatch):
+    until(app, lambda: servers.rounds and idle(window))
+    monkeypatch.setattr(runner, "collect", lambda *_, **__: None)
+    window.close_workspace()
+    window.open_workspace(window.registry.entries()[0].root)
+    until(app, lambda: idle(window))
+    assert "connection refused" in cell(window, 0, 1)
+
+
+def test_queries_repeat_after_the_interval(app, window, servers):
+    until(app, lambda: servers.rounds and idle(window))
+    for _ in range(14):
+        window._minute_passed()
+    assert not window.collector.running
+    window._minute_passed()
+    until(app, lambda: len(servers.rounds) == 2 and idle(window))
+
+
+def test_a_running_query_can_be_stopped_and_does_not_block_anything(app, window, servers):
+    until(app, lambda: servers.rounds and idle(window))
+    servers.hold = True
+    window.page.refresh.click()
+    until(app, lambda: len(servers.rounds) == 2)
+    assert window.page.cancel.isEnabled() and not window.page.refresh.isEnabled()
+    window.add_host(Host("new"))
+    until(app, lambda: len(window.page.hosts) == 3)
+    window.page.cancel.click()
+    until(app, lambda: idle(window))
+    assert "refused" in cell(window, 0, 1), "nothing from after the cancellation"
+    assert window.page.refresh.isEnabled()
+
+
+def test_closing_a_workspace_stops_its_query(app, window, servers):
+    until(app, lambda: servers.rounds and idle(window))
+    servers.hold = True
+    window.refresh()
+    until(app, lambda: len(servers.rounds) == 2)
+    window.close_workspace()
+    until(app, lambda: not window.collector.running)
+    assert threading.active_count() < 10 and not window._clock.isActive()
+
+
+def test_passwords_go_to_the_keyring_and_to_the_query(app, window, servers):
+    until(app, lambda: servers.rounds and idle(window))
+    window._ask_credentials()
+    dialog = window._credentials_dialog
+    assert not dialog.save.isEnabled()
+    dialog.kind.setCurrentIndex(1)
+    dialog.scope.setCurrentIndex(dialog.scope.findText("Server web1"))
+    dialog.password.setText("streng-geheim")
+    dialog.save.click()
+    assert dialog.password.text() == ""
+    until(app, lambda: dialog.list.count() == 1)
+    assert dialog.list.item(0).text() == "sudo password: Server web1"
+    assert list(window.secrets.values()) == ["streng-geheim"]
+    until(app, lambda: idle(window))
+
+    window.refresh()
+    until(app, lambda: len(servers.rounds) == 2 and idle(window))
+    assert servers.rounds[1][1]["web1"].sudo == "streng-geheim"
+
+    window.secrets.broken = True
+    window.refresh()
+    until(app, lambda: not window.page.refresh_problem.isHidden())
+    assert "keyring is locked" in window.page.refresh_problem.text()
+    window.secrets.broken = False
+
+    dialog.list.setCurrentRow(0)
+    dialog.remove.click()
+    until(app, lambda: dialog.list.count() == 0)
+    assert not window.secrets and window.workspace.config.secrets == []
+
+
+def test_entries_missing_on_this_computer_are_marked(app):
+    dialog = CredentialsDialog([Host("web1", groups=("web",))])
+    dialog.show_entries(["ssh:group:web", "ssh:all", "registry"], ["ssh:all"])
+    texts = [dialog.list.item(row).text() for row in range(3)]
+    assert texts[0] == "SSH password: Group web"
+    assert texts[1] == "SSH password: All servers – missing on this computer"
+    assert texts[2] == "registry"
+
+
+def test_never_queried():
+    assert describe(None) == ("not queried yet", "")

@@ -5,10 +5,11 @@ from __future__ import annotations
 
 from pathlib import Path
 
+from hlidskjalf_core.collect.service import State
 from hlidskjalf_core.inventory import Host
 from hlidskjalf_core.registry import Entry
 from hlidskjalf_core.workspace import Workspace
-from PySide6.QtCore import Qt, Signal
+from PySide6.QtCore import QDateTime, QLocale, Qt, Signal
 from PySide6.QtWidgets import (
     QAbstractItemView,
     QHBoxLayout,
@@ -26,6 +27,7 @@ from PySide6.QtWidgets import (
 
 from hlidskjalf.dialogs import plain_label
 from hlidskjalf.i18n import explain, tr
+from hlidskjalf.states import describe
 
 PRODUCTION_STYLE = "background: #b3261e; color: white; font-weight: bold; padding: 4px 10px;"
 WARNING_STYLE = "background: #fff3cd; color: #4d3800; padding: 6px 10px;"
@@ -106,10 +108,14 @@ class WorkspacePage(QWidget):
     folder_import_requested = Signal()
     remove_requested = Signal(str)
     delete_requested = Signal()
+    refresh_requested = Signal()
+    cancel_requested = Signal()
+    credentials_requested = Signal()
 
     def __init__(self) -> None:
         super().__init__()
         self.hosts: list[Host] = []
+        self.states: dict[str, State] = {}
         self.name = plain_label("")
         self.name.setStyleSheet("font-size: 18pt;")
         self.production = QLabel(tr("PRODUCTION"))
@@ -117,6 +123,8 @@ class WorkspacePage(QWidget):
         self.path = plain_label("")
         self.problem = plain_label("")
         self.problem.setStyleSheet(WARNING_STYLE)
+        self.refresh_problem = plain_label("")
+        self.refresh_problem.setStyleSheet(WARNING_STYLE)
         self.status = plain_label("")
 
         back = QPushButton(tr("All workspaces"))
@@ -131,12 +139,26 @@ class WorkspacePage(QWidget):
         self.imports.setMenu(menu)
         self.remove = QPushButton(tr("Remove server"))
         self.remove.clicked.connect(lambda: self.remove_requested.emit(self.selected()))
+        self.refresh = QPushButton(tr("Query now"))
+        self.refresh.clicked.connect(self.refresh_requested)
+        self.cancel = QPushButton(tr("Stop query"))
+        self.cancel.clicked.connect(self.cancel_requested)
+        self.credentials = QPushButton(tr("Credentials…"))
+        self.credentials.clicked.connect(self.credentials_requested)
         self.delete = QPushButton(tr("Delete workspace…"))
         self.delete.clicked.connect(self.delete_requested)
 
-        self.table = QTableWidget(0, 5)
+        self.table = QTableWidget(0, 7)
         self.table.setHorizontalHeaderLabels(
-            [tr("Server"), tr("Address"), tr("User"), tr("Port"), tr("Groups")]
+            [
+                tr("Server"),
+                tr("State"),
+                tr("Queried"),
+                tr("Address"),
+                tr("User"),
+                tr("Port"),
+                tr("Groups"),
+            ]
         )
         self.table.horizontalHeader().setSectionResizeMode(QHeaderView.ResizeMode.Stretch)
         self.table.verticalHeader().hide()
@@ -145,13 +167,21 @@ class WorkspacePage(QWidget):
         self.table.setSelectionMode(QAbstractItemView.SelectionMode.SingleSelection)
         self.table.itemSelectionChanged.connect(self._update_buttons)
         self._busy = False
+        self._collecting = False
 
         head = QHBoxLayout()
         head.addWidget(self.name, 1)
         head.addWidget(self.production)
         head.addWidget(back)
         tools = QHBoxLayout()
-        for button in (self.add, self.imports, self.remove):
+        for button in (
+            self.refresh,
+            self.cancel,
+            self.add,
+            self.imports,
+            self.remove,
+            self.credentials,
+        ):
             tools.addWidget(button)
         tools.addStretch()
         tools.addWidget(self.delete)
@@ -159,6 +189,7 @@ class WorkspacePage(QWidget):
         layout.addLayout(head)
         layout.addWidget(self.path)
         layout.addWidget(self.problem)
+        layout.addWidget(self.refresh_problem)
         layout.addLayout(tools)
         layout.addWidget(self.table)
         layout.addWidget(self.status)
@@ -168,6 +199,11 @@ class WorkspacePage(QWidget):
         self.path.setText(str(workspace.root))
         self.production.setVisible(workspace.config.production)
 
+    def clear(self) -> None:
+        self.states = {}
+        self.show_hosts([])
+        self.show_refresh_problem("")
+
     def show_hosts(self, hosts: list[Host]) -> None:
         selected = self.selected()
         self.hosts = hosts
@@ -175,9 +211,10 @@ class WorkspacePage(QWidget):
         self.table.setRowCount(len(hosts))
         for row, host in enumerate(hosts):
             port = str(host.port) if host.port else ""
-            texts = (host.name, host.address, host.user, port, ", ".join(host.groups))
+            texts = (host.name, "", "", host.address, host.user, port, ", ".join(host.groups))
             for column, text in enumerate(texts):
                 self.table.setItem(row, column, QTableWidgetItem(text))
+            self._fill_state(row)
         self.table.clearSelection()
         for row, host in enumerate(hosts):
             if host.name == selected:
@@ -189,6 +226,37 @@ class WorkspacePage(QWidget):
         self.problem.setText(text)
         self.problem.setVisible(bool(text))
 
+    def show_refresh_problem(self, text: str) -> None:
+        self.refresh_problem.setText(text)
+        self.refresh_problem.setVisible(bool(text))
+
+    def show_older_states(self, states: dict[str, State]) -> None:
+        """States from the database. A running query may already have newer ones."""
+        self.states = states | self.states
+        for row in range(len(self.hosts)):
+            self._fill_state(row)
+
+    def show_state(self, state: State) -> None:
+        self.states[state.host] = state
+        for row, host in enumerate(self.hosts):
+            if host.name == state.host:
+                self._fill_state(row)
+
+    def _fill_state(self, row: int) -> None:
+        state = self.states.get(self.hosts[row].name)
+        text, details = describe(state)
+        self.table.item(row, 1).setText(text)
+        self.table.item(row, 1).setToolTip(details)
+        if state:
+            moment = QDateTime.fromSecsSinceEpoch(int(state.collected_at.timestamp()))
+            shown = QLocale().toString(moment, QLocale.FormatType.ShortFormat)
+            self.table.item(row, 2).setText(shown)
+
+    def set_collecting(self, collecting: bool) -> None:
+        self._collecting = collecting
+        self._update_buttons()
+        self._update_status()
+
     def set_busy(self, busy: bool) -> None:
         self._busy = busy
         self._update_buttons()
@@ -199,13 +267,17 @@ class WorkspacePage(QWidget):
         return self.table.item(rows[0].row(), 0).text() if rows else ""
 
     def _update_buttons(self) -> None:
-        for button in (self.add, self.imports, self.delete):
+        self.refresh.setEnabled(not self._collecting and bool(self.hosts))
+        self.cancel.setEnabled(self._collecting)
+        for button in (self.add, self.imports, self.credentials, self.delete):
             button.setEnabled(not self._busy)
         self.remove.setEnabled(not self._busy and bool(self.selected()))
 
     def _update_status(self) -> None:
-        self.status.setText(
-            tr("Reading inventory…")
-            if self._busy
-            else tr("Servers: {count}", count=len(self.hosts))
-        )
+        if self._busy:
+            text = tr("Reading inventory…")
+        else:
+            text = tr("Servers: {count}", count=len(self.hosts))
+        if self._collecting:
+            text += "  " + tr("Querying servers…")
+        self.status.setText(text)

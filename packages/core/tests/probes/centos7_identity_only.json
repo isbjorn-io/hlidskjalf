@@ -1,0 +1,130 @@
+{
+  "schema_version": 1,
+  "probe_version": "0.1.0",
+  "probe_mode": "identity_only",
+  "host": "fileserver-old",
+  "collected_at": "2026-08-11T04:00:19Z",
+  "duration_ms": 412,
+  "budget": {
+    "total_deadline_s": 120,
+    "exceeded": false
+  },
+  "probes": {
+    "identity": {
+      "status": "ok",
+      "duration_ms": 388,
+      "data": {
+        "hostname": "fileserver-old",
+        "fqdn": "fileserver-old.example.internal",
+        "os": {
+          "id": "centos",
+          "id_like": [
+            "rhel",
+            "fedora"
+          ],
+          "family": "rhel",
+          "version_id": "7",
+          "codename": "Core",
+          "pretty_name": "CentOS Linux 7 (Core)"
+        },
+        "kernel": {
+          "release": "3.10.0-1160.108.1.el7.x86_64",
+          "version": "#1 SMP Thu Jan 25 16:17:31 UTC 2024",
+          "arch": "x86_64"
+        },
+        "machine_id_hash": "sha256:d4402ee71b8ca093",
+        "boot_id": "7c9a1180-44f2-4d3b-9a08-e2117cc4b901",
+        "uptime_seconds": 84067200,
+        "booted_at": "2023-12-11T04:00:19Z",
+        "lifecycle": {
+          "status": "unknown",
+          "source": "none"
+        }
+      }
+    },
+    "reboot": {
+      "status": "unsupported",
+      "reason": "identity_only mode: no python3 interpreter found"
+    },
+    "packages": {
+      "status": "unsupported",
+      "reason": "identity_only mode: no python3 interpreter found"
+    },
+    "update_automation": {
+      "status": "unsupported",
+      "reason": "identity_only mode: no python3 interpreter found"
+    },
+    "services": {
+      "status": "unsupported",
+      "reason": "identity_only mode: no python3 interpreter found"
+    },
+    "filesystems": {
+      "status": "unsupported",
+      "reason": "identity_only mode: no python3 interpreter found"
+    },
+    "memory": {
+      "status": "unsupported",
+      "reason": "identity_only mode: no python3 interpreter found"
+    },
+    "load": {
+      "status": "unsupported",
+      "reason": "identity_only mode: no python3 interpreter found"
+    },
+    "disk_health": {
+      "status": "unsupported",
+      "reason": "identity_only mode: no python3 interpreter found"
+    },
+    "sshd": {
+      "status": "unsupported",
+      "reason": "identity_only mode: no python3 interpreter found"
+    },
+    "sudo": {
+      "status": "unsupported",
+      "reason": "identity_only mode: no python3 interpreter found"
+    },
+    "accounts": {
+      "status": "unsupported",
+      "reason": "identity_only mode: no python3 interpreter found"
+    },
+    "listening_sockets": {
+      "status": "unsupported",
+      "reason": "identity_only mode: no python3 interpreter found"
+    },
+    "firewall": {
+      "status": "unsupported",
+      "reason": "identity_only mode: no python3 interpreter found"
+    },
+    "mac": {
+      "status": "unsupported",
+      "reason": "identity_only mode: no python3 interpreter found"
+    },
+    "world_writable": {
+      "status": "unsupported",
+      "reason": "identity_only mode: no python3 interpreter found"
+    },
+    "certs": {
+      "status": "unsupported",
+      "reason": "identity_only mode: no python3 interpreter found"
+    },
+    "time_sync": {
+      "status": "unsupported",
+      "reason": "identity_only mode: no python3 interpreter found"
+    },
+    "dns": {
+      "status": "unsupported",
+      "reason": "identity_only mode: no python3 interpreter found"
+    },
+    "logs": {
+      "status": "unsupported",
+      "reason": "identity_only mode: no python3 interpreter found"
+    },
+    "containers": {
+      "status": "unsupported",
+      "reason": "identity_only mode: no python3 interpreter found"
+    },
+    "backup": {
+      "status": "unsupported",
+      "reason": "identity_only mode: no python3 interpreter found"
+    }
+  }
+}

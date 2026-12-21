@@ -1,0 +1,781 @@
+{
+  "schema_version": 1,
+  "probe_version": "0.1.0",
+  "probe_mode": "full",
+  "host": "db-02",
+  "collected_at": "2026-08-11T04:00:09Z",
+  "duration_ms": 8821,
+  "budget": {
+    "total_deadline_s": 120,
+    "exceeded": false
+  },
+  "probes": {
+    "identity": {
+      "status": "ok",
+      "duration_ms": 58,
+      "data": {
+        "hostname": "db-02",
+        "fqdn": "db-02.example.internal",
+        "os": {
+          "id": "debian",
+          "id_like": [],
+          "family": "debian",
+          "version_id": "12",
+          "codename": "bookworm",
+          "pretty_name": "Debian GNU/Linux 12 (bookworm)"
+        },
+        "kernel": {
+          "release": "6.1.0-21-amd64",
+          "version": "#1 SMP PREEMPT_DYNAMIC Debian 6.1.90-1",
+          "arch": "x86_64"
+        },
+        "machine_id_hash": "sha256:c73d0e19ab448f26",
+        "product_uuid_hash": "sha256:11aa93cc7e0b4d58",
+        "boot_id": "88f2a1c0-3d4e-4b91-a0f7-6c2e91b3de44",
+        "uptime_seconds": 27201884,
+        "booted_at": "2025-10-02T11:16:05Z",
+        "virtualization": {
+          "type": "vmware",
+          "role": "guest"
+        },
+        "cloud": {
+          "provider": "none"
+        },
+        "product": {
+          "vendor": "VMware, Inc.",
+          "name": "VMware Virtual Platform"
+        },
+        "lifecycle": {
+          "status": "supported",
+          "eol_date": "2028-06-30",
+          "days_to_eol": 688,
+          "source": "distro-info",
+          "note": "regular support ended 2026-07-11; covered by LTS until 2028-06-30"
+        }
+      }
+    },
+    "reboot": {
+      "status": "ok",
+      "duration_ms": 44,
+      "data": {
+        "required": true,
+        "reason": "packages flagged reboot-required",
+        "source": "reboot-required-file",
+        "running_kernel": "6.1.0-21-amd64",
+        "newest_installed_kernel": "6.1.0-23-amd64",
+        "pending_packages": {
+          "total": 4,
+          "truncated": false,
+          "items": [
+            "linux-image-6.1.0-23-amd64",
+            "libssl3",
+            "dbus",
+            "systemd"
+          ]
+        }
+      }
+    },
+    "packages": {
+      "status": "ok",
+      "duration_ms": 1602,
+      "data": {
+        "manager": "apt",
+        "cache_only": true,
+        "metadata_age_hours": 961.2,
+        "updates": {
+          "security": 34,
+          "regular": 118,
+          "total": 152
+        },
+        "security_packages": {
+          "total": 34,
+          "truncated": true,
+          "items": [
+            {
+              "name": "libssl3",
+              "current_version": "3.0.11-1~deb12u2",
+              "new_version": "3.0.15-1~deb12u1",
+              "origin": "bookworm-security"
+            },
+            {
+              "name": "openssh-server",
+              "current_version": "1:9.2p1-2+deb12u2",
+              "new_version": "1:9.2p1-2+deb12u3",
+              "origin": "bookworm-security"
+            },
+            {
+              "name": "linux-image-amd64",
+              "current_version": "6.1.90-1",
+              "new_version": "6.1.99-1",
+              "origin": "bookworm-security"
+            }
+          ]
+        },
+        "held": {
+          "total": 2,
+          "truncated": false,
+          "items": [
+            "postgresql-15",
+            "postgresql-client-15"
+          ]
+        },
+        "last_update_at": "2025-12-18T21:04:12Z",
+        "apt": {
+          "security_source": "inst-origin"
+        }
+      }
+    },
+    "update_automation": {
+      "status": "ok",
+      "duration_ms": 66,
+      "data": {
+        "enabled": false,
+        "mechanism": "none",
+        "timer_state": null,
+        "last_run_at": null,
+        "config": {}
+      }
+    },
+    "services": {
+      "status": "ok",
+      "duration_ms": 201,
+      "data": {
+        "system_state": "degraded",
+        "total_units": 189,
+        "failed_units": {
+          "total": 3,
+          "truncated": false,
+          "items": [
+            {
+              "name": "pgbackrest-backup.service",
+              "load": "loaded",
+              "active": "failed",
+              "sub": "failed",
+              "n_restarts": 0
+            },
+            {
+              "name": "prometheus-node-exporter.service",
+              "load": "loaded",
+              "active": "failed",
+              "sub": "failed",
+              "n_restarts": 0
+            },
+            {
+              "name": "logrotate.service",
+              "load": "loaded",
+              "active": "failed",
+              "sub": "failed",
+              "n_restarts": 0
+            }
+          ]
+        },
+        "enabled_but_dead": {
+          "total": 1,
+          "truncated": false,
+          "items": [
+            {
+              "name": "chrony.service"
+            }
+          ]
+        },
+        "restart_loops": {
+          "total": 1,
+          "truncated": false,
+          "items": [
+            {
+              "name": "app-worker.service",
+              "n_restarts": 47,
+              "since": "2026-08-10T22:14:00Z"
+            }
+          ]
+        }
+      }
+    },
+    "filesystems": {
+      "status": "ok",
+      "duration_ms": 61,
+      "data": {
+        "items": {
+          "total": 3,
+          "truncated": false,
+          "items": [
+            {
+              "mount": "/var",
+              "source": "/dev/mapper/vg0-var",
+              "fstype": "ext4",
+              "size_kb": 104857600,
+              "used_kb": 98566144,
+              "use_percent": 94,
+              "inodes_total": 6553600,
+              "inodes_used": 6488204,
+              "inodes_percent": 99,
+              "readonly": false,
+              "flags": []
+            },
+            {
+              "mount": "/",
+              "source": "/dev/mapper/vg0-root",
+              "fstype": "ext4",
+              "size_kb": 20961280,
+              "used_kb": 9012448,
+              "use_percent": 43,
+              "inodes_total": 1310720,
+              "inodes_used": 92104,
+              "inodes_percent": 8,
+              "readonly": false,
+              "flags": []
+            },
+            {
+              "mount": "/mnt/archive",
+              "source": "/dev/sdb1",
+              "fstype": "ext4",
+              "size_kb": 419430400,
+              "used_kb": 210114560,
+              "use_percent": 51,
+              "inodes_total": 26214400,
+              "inodes_used": 1044211,
+              "inodes_percent": 4,
+              "readonly": true,
+              "flags": [
+                "ro"
+              ]
+            }
+          ]
+        },
+        "network_mounts": {
+          "total": 1,
+          "truncated": false,
+          "items": [
+            {
+              "mount": "/srv/shared",
+              "fstype": "nfs4"
+            }
+          ]
+        },
+        "excluded_fstypes": [
+          "tmpfs",
+          "devtmpfs",
+          "squashfs",
+          "overlay",
+          "fuse*",
+          "efivarfs"
+        ]
+      }
+    },
+    "memory": {
+      "status": "ok",
+      "duration_ms": 8,
+      "data": {
+        "total_kb": 16384000,
+        "available_kb": 902144,
+        "used_percent": 94,
+        "swap_total_kb": 4194300,
+        "swap_used_kb": 3981204,
+        "swap_used_percent": 94,
+        "oom_kills_since_boot": 7
+      }
+    },
+    "load": {
+      "status": "ok",
+      "duration_ms": 118,
+      "data": {
+        "load1": 14.82,
+        "load5": 12.41,
+        "load15": 11.07,
+        "cpu_count": 4,
+        "load15_per_cpu": 2.77,
+        "pressure": {
+          "cpu_avg60": 62.4,
+          "io_avg60": 48.1,
+          "memory_avg60": 31.7
+        },
+        "top_processes": {
+          "total": 402,
+          "truncated": true,
+          "items": [
+            {
+              "comm": "postgres",
+              "cpu_percent": 188.4,
+              "rss_kb": 6291456
+            },
+            {
+              "comm": "app-worker",
+              "cpu_percent": 41.2,
+              "rss_kb": 2097152
+            },
+            {
+              "comm": "kswapd0",
+              "cpu_percent": 22.9,
+              "rss_kb": 0
+            },
+            {
+              "comm": "pgbackrest",
+              "cpu_percent": 8.1,
+              "rss_kb": 512000
+            },
+            {
+              "comm": "systemd-journal",
+              "cpu_percent": 3.4,
+              "rss_kb": 41220
+            }
+          ]
+        }
+      }
+    },
+    "disk_health": {
+      "status": "ok",
+      "duration_ms": 4118,
+      "data": {
+        "devices": {
+          "total": 2,
+          "truncated": false,
+          "items": [
+            {
+              "name": "sda",
+              "type": "sat",
+              "smart_status": "PASSED",
+              "temperature_c": 36,
+              "power_on_hours": 41022,
+              "reallocated_sectors": 0,
+              "wear_percent": null
+            },
+            {
+              "name": "sdb",
+              "type": "sat",
+              "smart_status": "FAILED",
+              "temperature_c": 48,
+              "power_on_hours": 62114,
+              "reallocated_sectors": 1184,
+              "wear_percent": null
+            }
+          ]
+        }
+      }
+    },
+    "sshd": {
+      "status": "ok",
+      "duration_ms": 91,
+      "data": {
+        "permit_root_login": "yes",
+        "password_authentication": true,
+        "pubkey_authentication": true,
+        "permit_empty_passwords": false,
+        "kbd_interactive_authentication": true,
+        "x11_forwarding": true,
+        "allow_tcp_forwarding": "yes",
+        "max_auth_tries": 6,
+        "client_alive_interval": 0,
+        "use_dns": false,
+        "ports": [
+          22
+        ],
+        "listen_addresses": [
+          "0.0.0.0",
+          "::"
+        ],
+        "has_match_blocks": true
+      }
+    },
+    "sudo": {
+      "status": "ok",
+      "duration_ms": 74,
+      "data": {
+        "self_privileges": {
+          "total": 6,
+          "truncated": false,
+          "items": [
+            "/usr/sbin/sshd -T",
+            "/usr/sbin/nft list ruleset",
+            "/usr/sbin/smartctl -n standby -H -A *",
+            "/usr/bin/ss -tulpnH",
+            "/usr/bin/getent shadow",
+            "/usr/bin/cat /etc/sudoers.d/*"
+          ]
+        },
+        "nopasswd_all": {
+          "total": 2,
+          "truncated": false,
+          "items": [
+            "jenkins ALL=(ALL) NOPASSWD: ALL",
+            "monitoring ALL=(ALL) NOPASSWD: ALL"
+          ]
+        },
+        "wildcard_entries": {
+          "total": 1,
+          "truncated": false,
+          "items": [
+            "deploy ALL=(root) NOPASSWD: /opt/deploy/*"
+          ]
+        },
+        "groups_with_all": {
+          "total": 1,
+          "truncated": false,
+          "items": [
+            "%sudo"
+          ]
+        }
+      }
+    },
+    "accounts": {
+      "status": "ok",
+      "duration_ms": 39,
+      "data": {
+        "uid0_accounts": {
+          "total": 2,
+          "truncated": false,
+          "items": [
+            "root",
+            "toor"
+          ]
+        },
+        "duplicate_uids": {
+          "total": 1,
+          "truncated": false,
+          "items": [
+            "uid 0: root, toor"
+          ]
+        },
+        "system_accounts_with_shell": {
+          "total": 2,
+          "truncated": false,
+          "items": [
+            "news:/bin/sh",
+            "backup:/bin/bash"
+          ]
+        },
+        "empty_password": {
+          "total": 1,
+          "truncated": false,
+          "items": [
+            "testuser"
+          ]
+        },
+        "password_never_expires": {
+          "total": 6,
+          "truncated": false,
+          "items": [
+            "root",
+            "toor",
+            "jenkins",
+            "monitoring",
+            "backup",
+            "testuser"
+          ]
+        },
+        "shadow_readable": true
+      }
+    },
+    "listening_sockets": {
+      "status": "ok",
+      "duration_ms": 68,
+      "data": {
+        "items": {
+          "total": 6,
+          "truncated": false,
+          "items": [
+            {
+              "proto": "tcp",
+              "local_addr": "0.0.0.0",
+              "port": 5432,
+              "scope": "public",
+              "process": "postgres",
+              "pid": 1442,
+              "unit": "postgresql@15-main.service"
+            },
+            {
+              "proto": "tcp",
+              "local_addr": "0.0.0.0",
+              "port": 22,
+              "scope": "public",
+              "process": "sshd",
+              "pid": 988,
+              "unit": "ssh.service"
+            },
+            {
+              "proto": "tcp",
+              "local_addr": "0.0.0.0",
+              "port": 9100,
+              "scope": "public",
+              "process": "node_exporter",
+              "pid": 1610,
+              "unit": "prometheus-node-exporter.service"
+            },
+            {
+              "proto": "tcp",
+              "local_addr": "0.0.0.0",
+              "port": 6379,
+              "scope": "public",
+              "process": "redis-server",
+              "pid": 1702,
+              "unit": "redis-server.service"
+            },
+            {
+              "proto": "tcp",
+              "local_addr": "127.0.0.1",
+              "port": 8125,
+              "scope": "loopback",
+              "process": "app-worker",
+              "pid": 2044,
+              "unit": "app-worker.service"
+            },
+            {
+              "proto": "udp",
+              "local_addr": "10.0.4.22",
+              "port": 123,
+              "scope": "private",
+              "process": "chronyd",
+              "pid": 0,
+              "unit": null
+            }
+          ]
+        },
+        "process_info_available": true
+      }
+    },
+    "firewall": {
+      "status": "ok",
+      "duration_ms": 142,
+      "data": {
+        "backend": "nftables",
+        "active": false,
+        "default_policy_input": "accept",
+        "rule_count": 0,
+        "nftables": {
+          "tables": [],
+          "chains": []
+        }
+      }
+    },
+    "mac": {
+      "status": "ok",
+      "duration_ms": 84,
+      "data": {
+        "backend": "apparmor",
+        "enforcing": false,
+        "apparmor": {
+          "profiles_enforce": 0,
+          "profiles_complain": 14,
+          "unconfined_procs": 9
+        }
+      }
+    },
+    "world_writable": {
+      "status": "degraded",
+      "duration_ms": 15002,
+      "reason": "deadline exceeded, partial result",
+      "data": {
+        "paths": {
+          "total": 4,
+          "truncated": false,
+          "items": [
+            {
+              "path": "/opt/app/config",
+              "mode": "0777",
+              "owner": "root",
+              "type": "dir"
+            },
+            {
+              "path": "/opt/app/config/database.yml",
+              "mode": "0666",
+              "owner": "root",
+              "type": "file"
+            },
+            {
+              "path": "/srv/upload",
+              "mode": "0777",
+              "owner": "www-data",
+              "type": "dir"
+            },
+            {
+              "path": "/usr/local/bin/deploy.sh",
+              "mode": "0777",
+              "owner": "root",
+              "type": "file"
+            }
+          ]
+        },
+        "searched_roots": [
+          "/etc",
+          "/opt",
+          "/srv",
+          "/usr/local",
+          "/home",
+          "/tmp",
+          "/var/tmp"
+        ],
+        "method": "find -xdev -maxdepth 6"
+      }
+    },
+    "certs": {
+      "status": "ok",
+      "duration_ms": 188,
+      "data": {
+        "items": {
+          "total": 2,
+          "truncated": false,
+          "items": [
+            {
+              "path": "/etc/ssl/private/db-02.pem",
+              "subject_cn": "db-02.example.internal",
+              "issuer_cn": "Example Internal CA",
+              "not_after": "2026-08-19T00:00:00Z",
+              "days_remaining": 7,
+              "self_signed": false
+            },
+            {
+              "path": "/etc/ssl/certs/legacy-api.pem",
+              "subject_cn": "legacy-api.example.internal",
+              "issuer_cn": "legacy-api.example.internal",
+              "not_after": "2025-11-30T00:00:00Z",
+              "days_remaining": -254,
+              "self_signed": true
+            }
+          ]
+        },
+        "searched_roots": [
+          "/etc/ssl",
+          "/etc/pki",
+          "/etc/letsencrypt"
+        ]
+      }
+    },
+    "time_sync": {
+      "status": "ok",
+      "duration_ms": 52,
+      "data": {
+        "service": "none",
+        "ntp_enabled": false,
+        "synchronized": false,
+        "timezone": "Europe/Berlin",
+        "rtc_in_local_tz": true,
+        "offset_ms": null,
+        "last_sync_at": null
+      }
+    },
+    "dns": {
+      "status": "ok",
+      "duration_ms": 15,
+      "data": {
+        "resolver": "static",
+        "nameservers": [
+          "10.0.0.10"
+        ],
+        "search": [
+          "example.internal"
+        ],
+        "options": [],
+        "resolv_conf_mode": "static",
+        "managed_by": "unknown"
+      }
+    },
+    "logs": {
+      "status": "ok",
+      "duration_ms": 12881,
+      "data": {
+        "window": {
+          "mode": "cursor",
+          "from": "2026-08-10T04:00:12Z",
+          "to": "2026-08-11T04:00:09Z",
+          "cursor_end": "s=c73d0e19ab448f2611aa93cc7e0b4d58;i=1f8c22;b=88f2a1c03d4e4b91a0f76c2e91b3de44;m=4c1188aa02;t=658c7b0410ff2",
+          "lines_scanned": 200000,
+          "truncated": true,
+          "sources": [
+            "journald",
+            "/var/log/dpkg.log"
+          ]
+        },
+        "kernel_tainted": 4096,
+        "signatures": {
+          "total": 63,
+          "truncated": true,
+          "items": [
+            {
+              "sig_hash": "sha256:5d2e7a4409bb13cf",
+              "signature": "kernel: Out of memory: Killed process <N> (<PATH>) total-vm:<N>kB",
+              "example": "kernel: Out of memory: Killed process 2044 (app-worker) total-vm:2402144kB, anon-rss:2097152kB",
+              "count": 7,
+              "first_seen": "2026-08-10T22:11:41Z",
+              "last_seen": "2026-08-11T03:12:08Z",
+              "unit": "kernel",
+              "identifier": "kernel",
+              "priority_min": 3,
+              "priority_max": 3,
+              "matched_rule": "oom_kill"
+            },
+            {
+              "sig_hash": "sha256:9c22ab7e10d4f085",
+              "signature": "kernel: blk_update_request: I/O error, dev <PATH>, sector <N>",
+              "example": "kernel: blk_update_request: I/O error, dev sdb, sector 1904821760 op 0x0:(READ)",
+              "count": 1184,
+              "first_seen": "2026-08-10T05:40:02Z",
+              "last_seen": "2026-08-11T03:59:51Z",
+              "unit": "kernel",
+              "identifier": "kernel",
+              "priority_min": 3,
+              "priority_max": 3,
+              "matched_rule": "io_error"
+            },
+            {
+              "sig_hash": "sha256:0ab41f7c22e9d310",
+              "signature": "kernel: EXT4-fs error (device <PATH>): ext4_find_entry:<N>: inode #<N>: comm <PATH>: reading directory lblock <N>",
+              "example": "kernel: EXT4-fs error (device sdb1): ext4_find_entry:1683: inode #2: comm pgbackrest: reading directory lblock 0",
+              "count": 94,
+              "first_seen": "2026-08-10T05:41:11Z",
+              "last_seen": "2026-08-11T03:44:20Z",
+              "unit": "kernel",
+              "identifier": "kernel",
+              "priority_min": 3,
+              "priority_max": 3,
+              "matched_rule": "fs_error"
+            },
+            {
+              "sig_hash": "sha256:a3f1c02d9e4b7188",
+              "signature": "sshd: Failed password for <U> from <IP> port <N> ssh2",
+              "example": "sshd[8812]: Failed password for root from 198.51.100.77 port 44122 ssh2",
+              "count": 18422,
+              "first_seen": "2026-08-10T04:00:31Z",
+              "last_seen": "2026-08-11T03:59:58Z",
+              "unit": "ssh.service",
+              "identifier": "sshd",
+              "priority_min": 4,
+              "priority_max": 4,
+              "matched_rule": "auth_bruteforce"
+            },
+            {
+              "sig_hash": "sha256:3e70c1d88b4a2205",
+              "signature": "app-worker: DATABASE_URL=[REDACTED] connect failed after <N> retries",
+              "example": "app-worker: DATABASE_URL=[REDACTED] connect failed after 5 retries",
+              "count": 412,
+              "first_seen": "2026-08-10T22:12:03Z",
+              "last_seen": "2026-08-11T03:58:44Z",
+              "unit": "app-worker.service",
+              "identifier": "app-worker",
+              "priority_min": 3,
+              "priority_max": 3,
+              "matched_rule": null
+            }
+          ]
+        },
+        "known": {
+          "oom_kill": 7,
+          "segfault": 0,
+          "io_error": 1184,
+          "fs_error": 94,
+          "mce": 0,
+          "service_crash_loop": 47,
+          "auth_bruteforce": 18422,
+          "disk_full": 22,
+          "kernel_taint": 1
+        }
+      }
+    },
+    "containers": {
+      "status": "unsupported",
+      "reason": "no container engine in use"
+    },
+    "backup": {
+      "status": "unsupported",
+      "reason": "no container engine in use"
+    }
+  }
+}
