@@ -181,13 +181,39 @@ Geprüft am 2026-12-21 auf VMs in einem produktiven Arbeitsbereich:
 - App während des Updates auf Fedora geschlossen: Das Update lief zu Ende, sein Ergebnis kam später ins Protokoll. AlmaLinux 8 blieb unverändert.
 - Alle Updates auf Ubuntu und AlmaLinux 9 nacheinander: beide Server wurden wie geplant aktualisiert.
 
-Die Nachprüfung kommt mit Paket 5 hinzu. Bis dahin beginnt der nächste Server, sobald das Update des vorigen ohne Fehler beendet ist. Gestartet werden kann ein Ablauf bis Paket 7 nur aus Tests.
+Gestartet werden kann ein Ablauf bis Paket 7 nur aus Tests.
 
 ### 5. Nachprüfung und Neustart
 
 Eine volle Abfrage vor und nach der Änderung, verglichen werden Paketversionen, Dienste, offene Ports, Container und Ampel. Neu Fehlerhaftes gilt als Fehler und hält den Ablauf an. Beim Neustart wartet die App auf eine neue Boot-Kennung und prüft den laufenden Kernel.
 
 Fertig, wenn ein nach dem Update ausgefallener Dienst erkannt wird und ein Server, der nicht zurückkommt, den Ablauf anhält.
+
+Umgesetzt mit diesen Festlegungen:
+
+- Der Stand davor stammt aus der Vorprüfung direkt vor dem Update und steht im Protokoll. Der Stand danach wird frühestens 20 Sekunden nach dem Ende abgefragt. Stimmt etwas nicht, fragt die App bis zu zwei Minuten lang nach, nach einem Neustart bis zu fünf.
+- Es zählt nur, was neu ist. Ein Dienst, der schon vorher fehlgeschlagen war, hält nichts auf.
+- Angehalten wird, wenn ein Dienst fehlgeschlagen ist, nicht mehr läuft oder sich mindestens zweimal von selbst neu gestartet hat, ein TCP-Port geschlossen ist, ein Container nicht mehr läuft, Pakete nicht dem Plan entsprechen oder Speicher und Dateisysteme neu rot sind.
+- Nur als Hinweis erscheinen nicht mehr aktive Timer, neue offene Ports, geschlossene UDP-Ports, Dienste, die nur bei Bedarf laufen, sonstige Verschlechterungen der Ampel und CVEs, die trotz Update offen sind. Ports ab 32768 werden nicht verglichen, sie werden zufällig vergeben.
+- Lassen sich Erreichbarkeit, Pakete, Neustart oder Dienste nicht prüfen, hält der Ablauf ebenfalls an. Bei den übrigen Punkten steht „nicht prüfbar“ im Protokoll.
+- Unter `/etc` abgelegte neue oder ersetzte Konfigurationsdateien werden genannt. Andere Ordner durchsucht die App nicht.
+- Der Neustart wird pro Server mit der Freigabe erlaubt. Direkt davor prüft die App Sperren und Wartungsfenster noch einmal, denn das Update kann länger dauern als das Fenster. Ist es zu, bleibt der Neustart aus und der Ablauf hält an.
+- Auf den Neustart wartet die App 15 Minuten. Läuft danach noch der alte Kernel, gilt das als Fehler.
+- Nach einem fehlgeschlagenen Update wird nachgeprüft, aber nicht neu gestartet.
+- Wird die App dazwischen geschlossen, holt sie die Nachprüfung beim nächsten Start nach. Ein freigegebener Neustart, der noch nicht begonnen hat, wird nicht nachgeholt.
+
+Nicht möglich ist bisher ein Neustart ohne Update, etwa wenn ein neuer Kernel schon länger installiert ist.
+
+Geprüft am 2026-12-21 auf VMs:
+
+- Volle Updates mit Neustart auf Ubuntu, Debian, AlmaLinux 8 und 9 und Fedora: alle liefen mit dem neuen Kernel weiter und bestanden die Nachprüfung. Die behobenen CVEs entsprachen dem Plan. Auf Fedora ließen sie sich nicht vergleichen, weil `dnf` dort vor dem ersten Auffrischen keine Sicherheitsupdates genannt hatte.
+- Ein Paket auf Ubuntu, dessen Dienst drei Sekunden nach dem Start ausfällt: Dienst und geschlossener Port wurden erkannt, AlmaLinux 9 blieb unberührt. Die eigene Konfigurationsdatei blieb erhalten, die neue Fassung daneben wurde genannt.
+- AlmaLinux 9 beim Neustart ausgeschaltet: Der Ablauf hielt an, AlmaLinux 8 blieb unberührt. Dafür war die Wartezeit auf eine Minute verkürzt.
+- App während des Neustarts von Fedora geschlossen: Nach dem nächsten Start wurde die Nachprüfung nachgeholt.
+
+Container sind nur mit Unit-Tests geprüft, nicht auf einer VM.
+
+Der erste Lauf auf Debian ergab einen Fehlalarm: Ein Timer hatte sich nach getaner Arbeit selbst abgeschaltet, und ein von systemd erzeugter Socket fehlte nach dem Neustart. Beides ist seitdem nur ein Hinweis.
 
 ### 6. Workarounds
 

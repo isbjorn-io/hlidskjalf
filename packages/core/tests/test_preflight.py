@@ -5,7 +5,7 @@ import subprocess
 import sys
 
 import pytest
-from hlidskjalf_core.change import approval, jobs, plan, policies, preflight, worker
+from hlidskjalf_core.change import approval, jobs, observe, plan, policies, preflight, worker
 from hlidskjalf_core.change.models import CHECKS, Change, Plan, Result, Skipped
 from hlidskjalf_core.change.policies import HostPolicies
 from hlidskjalf_core.collect import runner
@@ -34,6 +34,8 @@ def disk(device="/dev/a", free=20 * GIB, inodes=10**6, readonly=False):
 def answer(**more):
     space = dict.fromkeys(("/", "/usr", "/var", "/boot"), disk())
     values = {"state": "checked", "systemd": True, "jobs": [], "busy": [], "space": space}
+    running = {"boot": "b1", "system": "running", "units": {"a.service": {}}, "config_files": {}}
+    values["running"] = running
     return values | {"broken": "", "conflicts": "", "unchecked": ""} | more
 
 
@@ -173,6 +175,7 @@ CASES = [
         {"state": server(backup=block(paths=[{"path": "/b", "exists": False}]))},
         "/b is missing",
     ),
+    ("services", "unknown", {"asked": answer(running=None)}, "nothing can be compared"),
     ("backup", "unknown", {"state": server(backup=block("unsupported"))}, "hlid_backup_paths"),
     (
         "automation",
@@ -304,7 +307,7 @@ def test_a_locked_server_cannot_be_updated(workspace, tmp_path, monkeypatch):
         on_result(runner.Result("a", host("debian", "13", **state)))
 
     monkeypatch.setattr(jobs, "_ask", ask)
-    monkeypatch.setattr(preflight.runner, "collect", collect)
+    monkeypatch.setattr(observe.runner, "collect", collect)
     given = make("curl")
     with Database(tmp_path / "test.sqlite") as database:
         database.add_plan(given.id, "a", given.created_at, given.model_dump(mode="json"))

@@ -135,6 +135,83 @@ GERMAN = {
     "Another update is running in this workspace.": (
         "In diesem Arbeitsbereich läuft bereits ein Update."
     ),
+    "The services cannot be listed, so nothing can be compared after the update.": (
+        "Die Dienste lassen sich nicht auflisten, nach dem Update ist kein Vergleich möglich."
+    ),
+    "This could not be compared with the state before the update.": (
+        "Das ließ sich nicht mit dem Stand vor dem Update vergleichen."
+    ),
+    "The package list is missing.": ("Die Paketliste fehlt."),
+    "These packages are not as planned: {names}": ("Diese Pakete sind nicht wie geplant: {names}"),
+    "All packages are as planned: {count}": ("Alle Pakete sind wie geplant: {count}"),
+    "The server was restarted and runs kernel {name}.": (
+        "Der Server wurde neu gestartet und läuft mit Kernel {name}."
+    ),
+    "The services could not be listed.": ("Die Dienste ließen sich nicht auflisten."),
+    "Failed or constantly restarting since the update: {names}": (
+        "Seit dem Update fehlgeschlagen oder ständig neu gestartet: {names}"
+    ),
+    "No longer running since the update: {names}": ("Läuft seit dem Update nicht mehr: {names}"),
+    "Restarted by themselves since the update: {names}": (
+        "Seit dem Update von selbst neu gestartet: {names}"
+    ),
+    "Not running at the moment, only started when needed: {names}": (
+        "Läuft gerade nicht und startet nur bei Bedarf: {names}"
+    ),
+    "No longer active, which can be intended: {names}": (
+        "Nicht mehr aktiv, möglicherweise gewollt: {names}"
+    ),
+    "All services that ran before are running.": ("Alle Dienste laufen, die vorher liefen."),
+    "The open ports could not be listed.": ("Die offenen Ports ließen sich nicht auflisten."),
+    "Not all open ports were listed.": ("Es wurden nicht alle offenen Ports aufgelistet."),
+    "Closed since the update: {names}": ("Seit dem Update geschlossen: {names}"),
+    "Open since the update: {names}": ("Seit dem Update offen: {names}"),
+    "The same ports are open.": ("Es sind dieselben Ports offen."),
+    "The containers could not be listed.": ("Die Container ließen sich nicht auflisten."),
+    "Not all containers were listed.": ("Es wurden nicht alle Container aufgelistet."),
+    "{name} has not finished starting.": ("{name} ist noch nicht fertig gestartet."),
+    "Containers that no longer run: {names}": ("Container, die nicht mehr laufen: {names}"),
+    "Containers that are unhealthy now: {names}": (
+        "Container, die jetzt als fehlerhaft gelten: {names}"
+    ),
+    "Containers that no longer exist: {names}": ("Container, die es nicht mehr gibt: {names}"),
+    "All containers that ran before are running.": ("Alle Container laufen, die vorher liefen."),
+    "The configuration files could not be compared.": (
+        "Die Konfigurationsdateien ließen sich nicht vergleichen."
+    ),
+    "Own configuration files were replaced, copies: {names}": (
+        "Eigene Konfigurationsdateien wurden ersetzt, Kopien: {names}"
+    ),
+    "Own configuration files were kept, new versions are next to them: {names}": (
+        "Eigene Konfigurationsdateien blieben erhalten, neue Fassungen liegen daneben: {names}"
+    ),
+    "No configuration file needs attention.": ("Keine Konfigurationsdatei braucht Aufmerksamkeit."),
+    "The rating of the server did not get worse.": (
+        "Die Ampel des Servers wurde nicht schlechter."
+    ),
+    "Still open, although the update should fix them: {names}": (
+        "Weiter offen, obwohl das Update sie beheben sollte: {names}"
+    ),
+    "Vulnerabilities fixed as planned: {count}": ("Wie geplant behobene Schwachstellen: {count}"),
+    "After the update of {host} not everything is fine: {reason}": (
+        "Nach dem Update von {host} ist nicht alles in Ordnung: {reason}"
+    ),
+    "{host} cannot be restarted, its state is unknown.": (
+        "{host} lässt sich nicht neu starten, sein Zustand ist unbekannt."
+    ),
+    "{host} was updated but not restarted, changes are not allowed there any more.": (
+        "{host} wurde aktualisiert, aber nicht neu gestartet. "
+        "Änderungen sind dort nicht mehr erlaubt."
+    ),
+    "{host} was updated but could not be restarted: {reason}": (
+        "{host} wurde aktualisiert, ließ sich aber nicht neu starten: {reason}"
+    ),
+    "The server did not restart within {minutes} minutes.": (
+        "Der Server hat nicht innerhalb von {minutes} Minuten neu gestartet."
+    ),
+    "The server did not come back within {minutes} minutes: {reason}": (
+        "Der Server kam nicht innerhalb von {minutes} Minuten zurück: {reason}"
+    ),
     "The update of {host} is not cleared by the checks.": (
         "Die Vorprüfung gibt das Update von {host} nicht frei."
     ),

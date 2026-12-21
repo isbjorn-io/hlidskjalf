@@ -76,6 +76,9 @@ MIGRATIONS = (
 )
 # Entries of the protocol that are written together with the job.
 START, RESULT = "start", "result"
+# And the others.
+APPROVAL, BEGIN, PREFLIGHT, END = "approval", "begin", "preflight", "end"
+REBOOT, REBOOTED, FOLLOW_UP = "reboot", "rebooted", "followup"
 
 
 class Database:

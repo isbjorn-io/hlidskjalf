@@ -16,10 +16,8 @@ from collections.abc import Collection, Mapping, Sequence
 from hlidskjalf_core import workspace as workspaces
 from hlidskjalf_core.change.models import Approval, ApprovedPlan, Plan, Preflight
 from hlidskjalf_core.errors import ChangeError
-from hlidskjalf_core.storage import Database
+from hlidskjalf_core.storage import APPROVAL, Database
 from hlidskjalf_core.workspace import Workspace
-
-APPROVAL = "approval"
 
 
 def approve(
@@ -29,11 +27,12 @@ def approve(
     *,
     typed_name: str = "",
     removals: Mapping[str, Collection[str]] | None = None,
+    reboots: Collection[str] = (),
 ) -> Approval:
     """Record that the user approves these plans, to be carried out in this order.
 
     `preflights` are the ones the user was shown, `removals` the packages whose
-    removal was confirmed for each server.
+    removal was confirmed for each server, `reboots` the servers to restart afterwards.
     """
     # Read again: the workspace may have become productive since it was opened.
     config = workspaces.load(workspace.root).config
@@ -56,7 +55,11 @@ def approve(
                 host=host,
                 names=", ".join(missing),
             )
-        items.append(ApprovedPlan(plan=plan.id, host=host, preflight=preflight))
+        items.append(
+            ApprovedPlan(plan=plan.id, host=host, preflight=preflight, reboot=host in reboots)
+        )
+    if unknown := set(reboots) - {item.host for item in items}:
+        raise ChangeError("The plan for {host} does not exist.", host=min(unknown))
     if config.production and typed_name.strip() != config.name:
         raise ChangeError(
             "For a production workspace its name has to be typed: {name}", name=config.name

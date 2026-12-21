@@ -8,10 +8,19 @@ from dataclasses import dataclass, field
 from typing import Any
 
 from hlidskjalf_core.change import plan as plans
-from hlidskjalf_core.change.approval import APPROVAL
-from hlidskjalf_core.change.models import Approval, End, Plan, Preflight
-from hlidskjalf_core.change.rollout import BEGIN, END, PREFLIGHT
-from hlidskjalf_core.storage import RESULT, START, Database
+from hlidskjalf_core.change.models import Approval, End, FollowUp, Plan, Preflight
+from hlidskjalf_core.storage import (
+    APPROVAL,
+    BEGIN,
+    END,
+    FOLLOW_UP,
+    PREFLIGHT,
+    REBOOT,
+    REBOOTED,
+    RESULT,
+    START,
+    Database,
+)
 
 
 @dataclass
@@ -28,6 +37,18 @@ class ServerRecord:
     state: str = "untouched"
     reason: str = ""
     exit_code: int | None = None
+    # Whether a restart was approved, when it was started, and when the server was back.
+    reboot: bool = False
+    reboot_at: dt.datetime | None = None
+    rebooted_at: dt.datetime | None = None
+    # The boot that the restart was to end.
+    boot: str = ""
+    follow_up: FollowUp | None = None
+
+    @property
+    def unfinished(self) -> bool:
+        """Something ran there, and nobody has looked at the server since."""
+        return self.state in ("done", "failed", "interrupted") and self.follow_up is None
 
     def load_plan(self, database: Database) -> Plan | None:
         return plans.load(database, self.plan)
@@ -58,7 +79,10 @@ def record(database: Database, name: str) -> Record | None:
     for kind, host, moment, payload in database.entries(name):
         if kind == APPROVAL:
             approval = Approval.model_validate(payload)
-            servers = {i.host: ServerRecord(i.host, i.plan, i.preflight) for i in approval.items}
+            servers = {
+                i.host: ServerRecord(i.host, i.plan, i.preflight, reboot=i.reboot)
+                for i in approval.items
+            }
             result = Record(approval, servers=list(servers.values()))
         elif result is None:
             return None
@@ -79,3 +103,9 @@ def _add(server: ServerRecord, kind: str, moment: dt.datetime, payload: dict[str
     elif kind == RESULT:
         server.finished_at, server.state = moment, payload["state"]
         server.reason, server.exit_code = payload["reason"], payload["exit_code"]
+    elif kind == REBOOT:
+        server.reboot_at, server.boot = moment, payload["boot"]
+    elif kind == REBOOTED:
+        server.rebooted_at = moment
+    elif kind == FOLLOW_UP:
+        server.follow_up = FollowUp.model_validate(payload)

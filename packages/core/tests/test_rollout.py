@@ -11,7 +11,16 @@ import pytest
 from hlidskjalf_core import redact
 from hlidskjalf_core import workspace as workspaces
 from hlidskjalf_core.change import approval, jobs, plan, protocol, rollout
-from hlidskjalf_core.change.models import CHECKS, Change, Check, End, Result
+from hlidskjalf_core.change.models import (
+    CHECKS,
+    FOLLOW_UPS,
+    Change,
+    Check,
+    End,
+    FollowUp,
+    Look,
+    Result,
+)
 from hlidskjalf_core.credentials import Credentials
 from hlidskjalf_core.errors import ChangeError, CollectError
 from hlidskjalf_core.storage import Database
@@ -21,6 +30,15 @@ from test_change import approved, cleared, database, direct, make_plan, server
 __all__ = ["database", "direct", "server"]  # fixtures
 
 SECRET = "Kn4rz-blau!"
+
+
+def fine(given, rebooted=False, **results):
+    checks = [
+        Check(name=name, result=results.get(name, Result.PASSED), text=Text(f"{name}…"))
+        for name in FOLLOW_UPS
+    ]
+    values = {"plan": given.id, "host": given.host, "checked_at": dt.datetime.now(dt.UTC)}
+    return FollowUp(**values, rebooted=rebooted, checks=checks)
 
 
 def plan_of(host, number=None, **more):
@@ -39,6 +57,7 @@ def servers(workspace, database, direct, monkeypatch):
     class Servers:
         def __init__(self):
             self.broken, self.asked, self.checks, self.folder = set(), [], {}, direct
+            self.follow_ups = {}
 
         def started(self):
             return [host for host, command in self.asked if command == "start"]
@@ -59,7 +78,13 @@ def servers(workspace, database, direct, monkeypatch):
         return servers.checks.get(given.host) or cleared(given)
 
     monkeypatch.setattr(jobs, "_ask", ask)
+
+    def look(workspace, database, given, before, *, rebooted=False, **_):
+        servers.asked.append((given.host, "follow up"))
+        return servers.follow_ups.get(given.host) or fine(given, rebooted=rebooted)
+
     monkeypatch.setattr(rollout.preflight, "check", check)
+    monkeypatch.setattr(rollout.followup, "check", look)
     return servers
 
 
@@ -79,7 +104,8 @@ def test_one_server_after_the_other(workspace, database, servers):
     name, seen = approved(workspace, database, B, A), []
     assert carry_out(workspace, database, name, seen).state == "done"
     order = [(p.host, p.phase) for p in seen if p.phase != "updating"]
-    assert order == [("b", "checking"), ("b", "checked"), ("a", "checking"), ("a", "checked")]
+    phases = ("checking", "checked", "following_up", "followed_up")
+    assert order == [(host, phase) for host in "ba" for phase in phases]
     assert servers.started() == ["b", "a"], "in the order of the approval"
     assert states(database, name) == ["done", "done"]
 
@@ -140,6 +166,7 @@ def test_closing_the_app_leaves_the_job_alone(workspace, database, servers):
         carry_out(workspace, database, other)
     (servers.folder / "wait").unlink()
     jobs.resume(workspace, database, lambda _: None)
+    assert protocol.record(database, name).servers[0].unfinished, "nobody has looked yet"
     assert states(database, name) == ["done", "untouched"], "resuming completes the protocol"
     assert servers.started() == ["a"], "but never goes on with the next server"
     assert carry_out(workspace, database, other).state == "done"
@@ -193,6 +220,165 @@ def test_only_one_rollout_at_a_time(workspace, database, servers):
     assert refused == ["Another update is running in this workspace."]
     assert not rollout.running(database)
     assert carry_out(workspace, database, second).state == "done", "it was not used up"
+
+
+# --- the check afterwards, and restarting --------------------------------------
+
+
+def test_a_failed_follow_up_stops(workspace, database, servers):
+    servers.follow_ups["a"] = fine(A, services=Result.FAILED, ports=Result.WARNING)
+    name = approved(workspace, database, A, B)
+    end = carry_out(workspace, database, name)
+    assert (end.state, end.host) == ("failed", "a") and "not everything is fine: services…" in str(
+        end.reason
+    )
+    assert servers.started() == ["a"] and states(database, name) == ["done", "untouched"]
+    assert not protocol.record(database, name).servers[0].follow_up.passed
+
+
+@pytest.mark.parametrize(
+    ("results", "passed"),
+    [
+        ({}, True),
+        ({"services": Result.UNKNOWN}, False),
+        ({"packages": Result.UNKNOWN}, False),
+        ({"containers": Result.UNKNOWN, "cves": Result.UNKNOWN, "ports": Result.WARNING}, True),
+        ({"ports": Result.FAILED}, False),
+    ],
+)
+def test_when_the_next_server_may_start(results, passed):
+    found = fine(A, **results)
+    assert found.passed is passed
+    found.checks.pop()
+    assert not found.passed, "incomplete"
+
+
+def test_a_failed_update_is_looked_at_but_not_restarted(workspace, database, servers):
+    servers.broken = {"a"}
+    name = approved(workspace, database, A, reboots=["a"])
+    assert "failed" in str(carry_out(workspace, database, name).reason)
+    assert ("a", "follow up") in servers.asked and ("a", "reboot") not in servers.asked
+
+
+BEFORE = Look(at=dt.datetime.now(dt.UTC), boot="old")
+
+
+@pytest.fixture
+def boots(servers, monkeypatch):
+    """What the servers answer when they are told to restart, or asked whether they did."""
+    real, answers = jobs._ask, []
+
+    def ask(workspace, host, request, credentials, **options):
+        if request["command"] not in ("reboot", "check"):
+            return real(workspace, host, request, credentials, **options)
+        servers.asked.append((host, request["command"]))
+        return answers.pop(0) if len(answers) > 1 else answers[0]
+
+    monkeypatch.setattr(jobs, "_ask", ask)
+    monkeypatch.setattr(rollout, "BOOT_POLL_SECONDS", 0)
+    for given in (A, B):
+        servers.checks[given.host] = cleared(given, before=BEFORE)
+    return answers
+
+
+GONE = {"state": "unreachable", "reason": "timeout"}
+
+
+def test_restarting(workspace, database, servers, boots):
+    boots += [{"state": "rebooting"}, GONE, GONE, {"state": "rebooted", "boot": "new"}]
+    name = approved(workspace, database, A, B, reboots=["a"])
+    assert carry_out(workspace, database, name).state == "done"
+    first, second = protocol.record(database, name).servers
+    assert first.finished_at <= first.reboot_at <= first.rebooted_at and first.follow_up.rebooted
+    assert second.reboot_at is None and not second.follow_up.rebooted
+    assert [host for host, command in servers.asked if command == "reboot"] == ["a"] * 4
+
+
+@pytest.mark.parametrize(
+    ("answers", "reason"),
+    [
+        (
+            [{"state": "rebooting"}, GONE],
+            "fine: The server did not come back within 0.0 minutes: timeout",
+        ),
+        ([{"state": "rebooting"}], "fine: The server did not restart within 0.0 minutes."),
+    ],
+)
+def test_a_server_that_does_not_come_back(
+    workspace, database, servers, boots, monkeypatch, answers, reason
+):
+    monkeypatch.setattr(rollout, "BOOT_SECONDS", 0.3)
+    boots += answers
+    name = approved(workspace, database, A, B, reboots=["a"])
+    end = carry_out(workspace, database, name)
+    assert (end.state, end.host) == ("failed", "a") and reason in str(end.reason)
+    assert states(database, name) == ["done", "untouched"] and servers.started() == ["a"]
+
+
+def test_a_refused_restart(workspace, database, servers, boots):
+    boots.append({"state": "busy", "reason": "apt"})
+    name = approved(workspace, database, A, B, reboots=["a"])
+    assert "could not be restarted: apt" in str(carry_out(workspace, database, name).reason)
+    record = protocol.record(database, name).servers[0]
+    assert record.follow_up and not record.follow_up.rebooted and not record.rebooted_at
+
+
+def test_no_restart_after_the_maintenance_window(workspace, database, servers, boots):
+    def close(progress):
+        if progress.phase == "updating":
+            (workspace.root / "policies.yaml").write_text(
+                "version: 1\nlocks: [{hosts: [a], reason: Betrieb}]\n"
+            )
+
+    name = approved(workspace, database, A, reboots=["a"])
+    end = rollout.run(workspace, database, name, close)
+    assert "not restarted" in str(end.reason) and ("a", "reboot") not in servers.asked
+    assert protocol.record(database, name).servers[0].follow_up, "still looked at"
+
+
+def test_restarts_need_their_own_approval(workspace, database, servers, boots):
+    with pytest.raises(ChangeError, match="b does not exist"):
+        approved(workspace, database, A, reboots=["b"])
+    assert carry_out(workspace, database, approved(workspace, database, A)).state == "done"
+    assert ("a", "reboot") not in servers.asked
+
+
+def test_closing_the_app_during_a_restart(workspace, database, servers, boots):
+    boots += [{"state": "rebooting"}, {"state": "checked", "running": {"boot": "old"}}]
+    name, control = approved(workspace, database, A, B, reboots=["a"]), rollout.Control()
+
+    def close(progress):
+        if progress.phase == "rebooting":
+            control.close()
+
+    assert rollout.run(workspace, database, name, close, control=control).state == "left"
+    assert protocol.record(database, name).servers[0].unfinished
+    boots.append({"state": "checked", "running": {"boot": "new"}})
+    count = len(servers.asked)
+    rollout.resume(workspace, database, lambda _: None)
+    first, second = protocol.record(database, name).servers
+    assert first.rebooted_at and first.follow_up.rebooted and second.state == "untouched"
+    assert "reboot" not in [command for _, command in servers.asked[count:]], "only looked"
+    count = len(servers.asked)
+    rollout.resume(workspace, database, lambda _: None)
+    assert len(servers.asked) == count, "nothing is left to do"
+
+
+def test_an_approved_restart_does_not_start_later(workspace, database, servers, boots):
+    boots.append(GONE)
+    (servers.folder / "wait").touch()
+    name, control = approved(workspace, database, A, reboots=["a"]), rollout.Control()
+
+    def close(progress):
+        if progress.phase == "updating":
+            control.close()
+
+    assert rollout.run(workspace, database, name, close, control=control).state == "left"
+    (servers.folder / "wait").unlink()
+    rollout.resume(workspace, database, lambda _: None)
+    record = protocol.record(database, name).servers[0]
+    assert record.state == "done" and record.follow_up and not record.reboot_at
+    assert "reboot" not in [command for _, command in servers.asked]
 
 
 # --- nothing without a valid approval -----------------------------------------
@@ -395,6 +581,7 @@ def test_no_secret_reaches_the_database(workspace, database, server, monkeypatch
     )
     apt.write_text(apt.read_text().replace('echo "Setting up ü"', noise + 'echo "Setting up ü"'))
     monkeypatch.setattr(rollout.preflight, "check", lambda w, d, given, **_: cleared(given))
+    monkeypatch.setattr(rollout.followup, "check", lambda w, d, given, *_, **__: fine(given))
     known = {"a": Credentials(ssh=SECRET)}
     seen = []
     name = approved(workspace, database, A)

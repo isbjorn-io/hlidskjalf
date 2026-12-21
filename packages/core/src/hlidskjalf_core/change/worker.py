@@ -44,6 +44,11 @@ REFRESH_SECONDS = 240
 PREVIEW_SECONDS = 180
 SCOPES = ("security", "all", "packages")
 
+_LEFT_BEHIND = (
+    *(".rpmnew", ".rpmsave", ".dpkg-dist", ".dpkg-new", ".dpkg-old"),
+    *(".ucf-dist", ".ucf-new", ".ucf-old"),
+)
+_BOOT = re.compile(r"[0-9a-f-]{36}\Z")
 _ID = re.compile(r"[0-9a-f]{32}\Z")
 _NAME = re.compile(r"[A-Za-z0-9][A-Za-z0-9+._-]*\Z")
 _PATTERN = re.compile(r"[A-Za-z0-9*?][A-Za-z0-9+._*?-]*\Z")
@@ -76,6 +81,7 @@ def answer(request):
         command = {
             "plan": plan,
             "check": inspect,
+            "reboot": reboot,
             "start": start,
             "status": status,
             "list": listing,
@@ -164,12 +170,106 @@ def inspect(request):
         "broken": "",
         "conflicts": "",
         "unchecked": "",
+        "running": {
+            "boot": _boot(),
+            "system": _systemctl("is-system-running").strip(),
+            "units": _units(),
+            "config_files": _config_files(),
+        },
     }
     if not busy and not jobs:  # half of an installation looks broken
         try:
             found.update((_apt_broken if request["manager"] == "apt" else _dnf_broken)())
         except Impossible as exc:
             found["unchecked"] = str(exc)[-500:]
+    return found
+
+
+def reboot(request):
+    """Restart the server, unless it was restarted since `boot`. Can be asked repeatedly."""
+    if request.get("manager") not in MANAGERS or not _BOOT.match(str(request.get("boot"))):
+        raise Refused("invalid", "invalid request")
+    with Lock():
+        if _boot() != request["boot"]:
+            return {"state": "rebooted", "boot": _boot()}
+        if any(_status(name, None)["state"] not in FINAL for name in _jobs()):
+            raise Refused("busy", "another job is running")
+        busy = _apt_busy() if request["manager"] == "apt" else _dnf_busy()
+        if busy:
+            raise Refused("busy", "the package manager is busy: %s" % ", ".join(busy[:5]))
+        if not os.path.isdir(SYSTEMD):
+            raise Refused("unsupported", "systemd is not running")
+        # A moment later, so that this answer still arrives.
+        unit = "hlidskjalf-reboot-%s" % request["boot"][:8]
+        done = subprocess.run(
+            [
+                *("systemd-run", "--quiet", "--collect", "--unit", unit),
+                "--description=Hlidskjalf: restart approved in the app",
+                *("--on-active=2", "--timer-property=AccuracySec=100ms"),
+                *("systemctl", "--no-block", "reboot"),
+            ],
+            stdin=subprocess.DEVNULL,
+            stdout=subprocess.PIPE,
+            stderr=subprocess.STDOUT,
+        )
+        text = done.stdout.decode("utf-8", "replace").strip()
+        # It is already there if this was asked twice, or the shutdown has begun.
+        if done.returncode != 0 and not re.search("already|shutting down|destructive", text):
+            raise Refused("unsupported", text[-500:])
+        return {"state": "rebooting"}
+
+
+def _systemctl(*arguments):
+    """What systemctl prints, whatever its exit code. Empty if it does not answer."""
+    try:
+        done = subprocess.run(
+            ["systemctl", "--no-pager"] + list(arguments),
+            env=ENVIRONMENT,
+            stdin=subprocess.DEVNULL,
+            stdout=subprocess.PIPE,
+            stderr=subprocess.DEVNULL,
+            timeout=60,
+        )
+    except (OSError, subprocess.TimeoutExpired):
+        return ""
+    return done.stdout.decode("utf-8", "replace")
+
+
+def _units():
+    """Active services, sockets and timers, and all units that are broken. None if unknown."""
+    properties = "Id,ActiveState,SubState,UnitFileState,NRestarts,TriggeredBy"
+    found = {}
+    for block in _systemctl("show", "*", "-p", properties).split("\n\n"):
+        unit = dict(line.partition("=")[::2] for line in block.splitlines())
+        name, active, sub = (unit.get(key, "") for key in ("Id", "ActiveState", "SubState"))
+        kind = name.rpartition(".")[2]
+        broken = active == "failed" or sub == "auto-restart"
+        running = active == "active" and (
+            kind in ("socket", "timer") or (kind == "service" and sub == "running")
+        )
+        # Sessions of users and our own jobs come and go.
+        if not (broken or running) or name.startswith(("user@", "user-runtime-dir@", "hlidskj")):
+            continue
+        found[name] = {
+            "broken": broken,
+            "file": unit.get("UnitFileState", ""),
+            "restarts": int(unit.get("NRestarts") or 0),
+            "triggers": unit.get("TriggeredBy", "").split(),
+        }
+    return found or None
+
+
+def _config_files():
+    """New or replaced versions of configuration files that a package manager left behind."""
+    found = {}
+    for folder, _, files in os.walk("/etc"):
+        for name in files:
+            if name.endswith(_LEFT_BEHIND):
+                path = os.path.join(folder, name)
+                try:
+                    found[path] = int(os.lstat(path).st_ctime)
+                except OSError:
+                    continue
     return found
 
 

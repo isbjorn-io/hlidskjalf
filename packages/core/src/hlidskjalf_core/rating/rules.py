@@ -20,6 +20,7 @@ from hlidskjalf_core.collect.models import (
     LifecycleStatus,
     ProbeMode,
     ProbeStatus,
+    RebootBlock,
 )
 from hlidskjalf_core.collect.service import State
 from hlidskjalf_core.cve.models import Report
@@ -261,12 +262,10 @@ def _services(c: Context) -> Found:
     yield from _incomplete(block)
 
 
-@rule("reboot")
-def _reboot(c: Context) -> Found:
-    block = c.snapshot.reboot
+def pending_reboot(block: RebootBlock) -> tuple[bool | None, Text]:
+    """Whether the server needs a reboot, None if that is unknown, and why."""
     if not block.usable:
-        yield _unusable(block)
-        return
+        return None, _unusable(block).text
     running, newest = (
         value.removesuffix(".x86_64").removesuffix(".aarch64")
         for value in (block.running_kernel, block.newest_installed_kernel)
@@ -274,20 +273,33 @@ def _reboot(c: Context) -> Found:
     # Debian only creates its marker file with some packages installed, so the
     # kernels are compared as well.
     if newest and running and newest != running:
-        text = Text(
+        return True, Text(
             "Kernel {newest} is installed, but {running} is running.",
             newest=newest,
             running=running,
         )
-    elif block.required:
-        text = Text("Updates need a reboot: {names}", names=_names(block.pending_packages.items))
-        if not block.pending_packages.items:
-            text = Text("Updates need a reboot.")
-    elif block.required is None:
-        yield _unknown(Text("It is unknown whether a reboot is needed."))
+    if block.required and block.pending_packages.items:
+        names = _names(block.pending_packages.items)
+        return True, Text("Updates need a reboot: {names}", names=names)
+    if block.required:
+        return True, Text("Updates need a reboot.")
+    if block.required is None:
+        return None, Text("It is unknown whether a reboot is needed.")
+    return False, Text("No reboot is needed.")
+
+
+@rule("reboot")
+def _reboot(c: Context) -> Found:
+    block = c.snapshot.reboot
+    if not block.usable:
+        yield _unusable(block)
         return
-    else:
-        yield Reason(Level.GREEN, Text("No reboot is needed."))
+    needed, text = pending_reboot(block)
+    if needed is None:
+        yield _unknown(text)
+        return
+    if not needed:
+        yield Reason(Level.GREEN, text)
         yield from _incomplete(block)
         return
     yield _by(c.limits.reboot_days, c.snapshot.identity.uptime_seconds / 86400, text)

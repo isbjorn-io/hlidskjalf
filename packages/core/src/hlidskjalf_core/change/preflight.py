@@ -10,14 +10,12 @@ from __future__ import annotations
 import datetime as dt
 import threading
 from collections.abc import Iterator
-from concurrent.futures import ThreadPoolExecutor
 from typing import Any
 
-from hlidskjalf_core.change import jobs, policies
-from hlidskjalf_core.change.models import CHECKS, Check, Plan, Preflight, Result
+from hlidskjalf_core.change import observe, policies
+from hlidskjalf_core.change.models import CHECKS, Check, Look, Plan, Preflight, Result
 from hlidskjalf_core.change.policies import HostPolicies
-from hlidskjalf_core.collect import runner, service
-from hlidskjalf_core.collect.service import HOST, PACKAGES, State
+from hlidskjalf_core.collect.service import State
 from hlidskjalf_core.credentials import Credentials
 from hlidskjalf_core.errors import HlidError
 from hlidskjalf_core.rating.rules import evaluate
@@ -26,7 +24,6 @@ from hlidskjalf_core.storage import Database
 from hlidskjalf_core.text import Text
 from hlidskjalf_core.workspace import Workspace
 
-CHECK_SECONDS = 300
 MIB = 1024**2
 # Space for a new kernel and what is built from it, which can reach 150 MB.
 KERNEL_BYTES = 200 * MIB
@@ -54,34 +51,15 @@ def check(
     update can be compared with.
     """
     host = plan.host
-    states: list[State] = []
-
-    def save(result: runner.Result) -> None:
-        now = dt.datetime.now(dt.UTC)
-        database.add_snapshot(result.host, HOST, now, result.document)
-        if result.packages:
-            database.confirm_snapshot(result.host, PACKAGES, now, result.packages)
-        states.extend(service.states(database, [result.host]).values())
-
-    with ThreadPoolExecutor(1) as pool:
-        asked = pool.submit(
-            jobs._ask,
-            workspace,
-            host,
-            {"command": "check", "manager": plan.manager},
-            credentials,
-            seconds=CHECK_SECONDS,
-            cancel=cancel,
-        )
-        known = {host: credentials} if credentials else None
-        runner.collect(workspace, [host], save, credentials=known, cancel=cancel)
-        answer = asked.result()
+    answer, state = observe.ask(
+        workspace, database, host, plan.manager, credentials=credentials, cancel=cancel
+    )
     now = dt.datetime.now(dt.UTC)
     try:
         rules: HostPolicies | HlidError = policies.for_host(workspace, host, now)
     except HlidError as exc:
         rules = exc
-    return judge(workspace, plan, answer, states[0] if states else None, rules, now)
+    return judge(workspace, plan, answer, state, rules, now)
 
 
 def judge(
@@ -93,6 +71,7 @@ def judge(
     now: dt.datetime,
 ) -> Preflight:
     checked = answer["state"] == "checked"
+    before = observe.look(workspace, answer, state, now)
     if state and not state.snapshot.reachable:
         state = None
     ratings = {
@@ -109,7 +88,7 @@ def judge(
         "busy": _busy(answer) if checked else _not_asked(),
         "packages": _packages(answer) if checked else _not_asked(),
         "space": _space(plan, answer["space"]) if checked else _not_asked(),
-        "services": _services(state, ratings["services"]) if state else _not_asked(),
+        "services": _services(state, ratings["services"], before) if state else _not_asked(),
         "backup": _rated(ratings["backup"]) if state else _not_asked(),
         "automation": _automation(state) if state else _not_asked(),
     }
@@ -119,7 +98,7 @@ def judge(
         if results[0][0] is not _PASSED:
             results = [entry for entry in results if entry[0] is not _PASSED]
         checks += [Check(name=name, result=result, text=text) for result, text in results]
-    return Preflight(plan=plan.id, host=plan.host, checked_at=now, checks=checks)
+    return Preflight(plan=plan.id, host=plan.host, checked_at=now, checks=checks, before=before)
 
 
 def _not_asked() -> Found:
@@ -163,7 +142,7 @@ def _plan(plan: Plan) -> Found:
         yield _BLOCKED, Text("The plan contains no changes.")
         return
     if plan.removed:
-        names = _names(change.name for change in plan.removed)
+        names = observe.names(change.name for change in plan.removed)
         yield _WARNING, Text("The update removes packages: {names}", names=names)
     if not plan.problem and not plan.compared:
         yield _UNKNOWN, Text("The effect on vulnerabilities is unknown.")
@@ -195,7 +174,7 @@ def _lock(rules: HostPolicies | HlidError) -> Found:
             ),
         )
     if rules.unknown:
-        names = _names(rules.unknown)
+        names = observe.names(rules.unknown)
         yield (
             _WARNING,
             Text("policies.yaml names unknown servers or groups: {names}", names=names),
@@ -208,7 +187,7 @@ def _window(rules: HostPolicies | HlidError, now: dt.datetime) -> Found:
         yield _UNKNOWN, Text("policies.yaml cannot be read.")
     elif not rules.windows:
         yield _PASSED, Text("There is no maintenance window for this server.")
-    elif any(window.contains(now.astimezone()) for window in rules.windows):
+    elif rules.open_at(now):
         yield _PASSED, Text("The maintenance window is open.")
     else:
         names = "; ".join(str(window) for window in rules.windows)
@@ -231,9 +210,12 @@ def _held(plan: Plan, rules: HostPolicies | HlidError) -> Found:
             )
     left = [entry.name for entry in plan.skipped if entry.reason in ("held", "excluded")]
     if left:
-        yield _WARNING, Text("Updates are left out for held packages: {names}", names=_names(left))
+        yield (
+            _WARNING,
+            Text("Updates are left out for held packages: {names}", names=observe.names(left)),
+        )
     if plan.held:
-        names = _names(plan.held)
+        names = observe.names(plan.held)
         yield _WARNING, Text("Packages are held on the server itself: {names}", names=names)
     yield _PASSED, Text("The plan changes no held package.")
 
@@ -258,7 +240,10 @@ def _busy(answer: dict[str, Any]) -> Found:
     if answer["jobs"]:
         yield _BLOCKED, Text("Another update started by Hlidskjalf is still running.")
     elif answer["busy"]:
-        yield _BLOCKED, Text("The package manager is busy: {names}", names=_names(answer["busy"]))
+        yield (
+            _BLOCKED,
+            Text("The package manager is busy: {names}", names=observe.names(answer["busy"])),
+        )
     else:
         yield _PASSED, Text("The package manager is free.")
 
@@ -270,13 +255,16 @@ def _packages(answer: dict[str, Any]) -> Found:
     if answer["broken"]:
         yield (
             _BLOCKED,
-            Text("The installed packages are damaged: {reason}", reason=_short(answer["broken"])),
+            Text(
+                "The installed packages are damaged: {reason}",
+                reason=observe.short(answer["broken"]),
+            ),
         )
     if answer["conflicts"]:
-        reason = _short(answer["conflicts"])
+        reason = observe.short(answer["conflicts"])
         yield _WARNING, Text("Installed packages do not fit together: {reason}", reason=reason)
     if answer["unchecked"]:
-        reason = _short(answer["unchecked"])
+        reason = observe.short(answer["unchecked"])
         yield _UNKNOWN, Text("Could not be checked: {reason}", reason=reason)
     yield _PASSED, Text("The installed packages are complete.")
 
@@ -333,7 +321,12 @@ def _space(plan: Plan, space: dict[str, dict[str, Any] | None]) -> Found:
     yield _PASSED, Text("There is enough space for the update.")
 
 
-def _services(state: State, rating: Any) -> Found:
+def _services(state: State, rating: Any, before: Look | None) -> Found:
+    if before is None or before.units is None:
+        yield (
+            _UNKNOWN,
+            Text("The services cannot be listed, so nothing can be compared after the update."),
+        )
     system = state.snapshot.services.system_state
     if system in ("initializing", "starting", "stopping", "maintenance"):
         yield (
@@ -370,15 +363,6 @@ def _automation(state: State) -> Found:
 
 
 # --- helpers ------------------------------------------------------------------
-
-
-def _names(names: Any) -> str:
-    listed = list(names)
-    return ", ".join(listed[:10]) + (", …" if len(listed) > 10 else "")
-
-
-def _short(text: str) -> str:
-    return " ".join(text.split())[:300]
 
 
 def _plain(params: dict[str, Any]) -> dict[str, str]:

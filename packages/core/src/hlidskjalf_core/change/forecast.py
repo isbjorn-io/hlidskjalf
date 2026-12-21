@@ -29,6 +29,18 @@ def outdated(listed: Mapping[str, Any], changes: Iterable[Change]) -> list[str]:
     ]
 
 
+def missing(listed: Mapping[str, Any], changes: Iterable[Change]) -> list[str]:
+    """Packages that are not in the version they should have after the update."""
+    installed = _installed(listed)
+    wrong = []
+    for change in changes:
+        versions = installed.get(_key(change), ())
+        fine = change.new in versions if change.new else change.old not in versions
+        if not fine:
+            wrong.append(change.name)
+    return wrong
+
+
 def after(
     snapshot: HostSnapshot, listed: Mapping[str, Any], changes: list[Change]
 ) -> tuple[HostSnapshot, dict[str, Any]]:

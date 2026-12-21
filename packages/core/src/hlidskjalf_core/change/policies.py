@@ -109,6 +109,10 @@ class HostPolicies:
     # Names in the file that are neither a server nor a group, for example after a typo.
     unknown: tuple[str, ...] = ()
 
+    def open_at(self, moment: dt.datetime) -> bool:
+        """Whether changes are allowed at this time. Without a window they always are."""
+        return not self.windows or any(w.contains(moment.astimezone()) for w in self.windows)
+
     def held_packages(self) -> list[str]:
         return sorted({pattern for hold in self.holds for pattern in hold.packages})
 

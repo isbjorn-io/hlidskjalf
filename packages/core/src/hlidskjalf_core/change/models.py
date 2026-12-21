@@ -8,6 +8,7 @@ from typing import Any, Literal
 from pydantic import BaseModel, ConfigDict, Field
 
 from hlidskjalf_core.cve.models import Gap
+from hlidskjalf_core.rating.thresholds import Level
 from hlidskjalf_core.text import Text
 
 # In the order they are shown.
@@ -27,6 +28,20 @@ CHECKS = (
     "automation",
 )
 PREFLIGHT_AGE = dt.timedelta(minutes=15)
+# What is compared after an update, in the order it is shown.
+FOLLOW_UPS = (
+    "reachable",
+    "packages",
+    "reboot",
+    "services",
+    "ports",
+    "containers",
+    "config_files",
+    "rating",
+    "cves",
+)
+# Without these nobody knows whether the server is fine, so the next one has to wait.
+NEEDED = ("reachable", "packages", "reboot", "services")
 APPROVAL_AGE = dt.timedelta(hours=24)
 
 Scope = Literal["security", "all", "packages"]
@@ -139,14 +154,50 @@ class Result(StrEnum):
     WARNING = "warning"
     BLOCKED = "blocked"
     UNKNOWN = "unknown"
+    # Only after an update: something is wrong since then.
+    FAILED = "failed"
 
 
 class Check(BaseModel):
-    """One thing that was looked at before an update."""
+    """One thing that was looked at before or after an update."""
 
     name: str
     result: Result
     text: Text
+
+
+class Unit(BaseModel):
+    """A service, socket or timer that is active, or any unit that is broken."""
+
+    broken: bool = False
+    # "enabled", "static" and so on, as systemd calls it.
+    file: str = ""
+    # How often systemd restarted it without being asked to.
+    restarts: int = 0
+    # Sockets and timers that start it.
+    triggers: list[str] = Field(default_factory=list)
+
+
+class ContainerLook(BaseModel):
+    state: str
+    health: str = ""
+    policy: str = ""
+
+
+class Look(BaseModel):
+    """The state of a server at one moment, as far as it is compared. None: not known."""
+
+    at: dt.datetime
+    boot: str
+    system: str = ""
+    units: dict[str, Unit] | None = None
+    # New or replaced versions of configuration files, with the time they were put there.
+    config_files: dict[str, int] | None = None
+    ports: list[str] | None = None
+    ports_complete: bool = True
+    containers: dict[str, ContainerLook] | None = None
+    containers_complete: bool = True
+    levels: dict[str, Level] = Field(default_factory=dict)
 
 
 class Preflight(BaseModel):
@@ -156,6 +207,8 @@ class Preflight(BaseModel):
     host: str
     checked_at: dt.datetime
     checks: list[Check]
+    # What the state after the update is compared with.
+    before: Look | None = None
 
     @property
     def blocked(self) -> list[Check]:
@@ -192,6 +245,32 @@ class ApprovedPlan(BaseModel):
     host: str
     # What the user was shown.
     preflight: Preflight
+    # Restart the server after the update.
+    reboot: bool = False
+
+
+class FollowUp(BaseModel):
+    """What became of a server after an update."""
+
+    plan: str
+    host: str
+    checked_at: dt.datetime
+    rebooted: bool
+    checks: list[Check]
+
+    @property
+    def problems(self) -> list[Check]:
+        """Why the next server must not start."""
+        return [
+            check
+            for check in self.checks
+            if check.result is Result.FAILED
+            or (check.result is Result.UNKNOWN and check.name in NEEDED)
+        ]
+
+    @property
+    def passed(self) -> bool:
+        return not self.problems and {check.name for check in self.checks} == set(FOLLOW_UPS)
 
 
 class Approval(BaseModel):
@@ -215,7 +294,7 @@ class End(BaseModel):
     done: every server is finished.
     failed: stopped at `host`, the ones after it were not touched.
     cancelled: by the user, before anything happened on `host`.
-    left: the app was closed while `host` was being updated.
+    left: the app was closed while `host` was being updated or checked.
     """
 
     state: Literal["done", "failed", "cancelled", "left"]
