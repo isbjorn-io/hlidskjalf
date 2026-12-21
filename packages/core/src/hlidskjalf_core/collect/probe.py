@@ -35,6 +35,7 @@ import errno
 import glob
 import gzip
 import hashlib
+import io
 import json
 import os
 import re
@@ -2730,7 +2731,47 @@ def package_list(ctx):
         return {"error": "the package list is empty"}
     if len(raw) > MAX_PACKAGE_LIST_BYTES:
         return {"error": "the package list is too large"}
-    return {"format": kind, "gzip": base64.b64encode(gzip.compress(raw)).decode("ascii")}
+    # mtime=0: the same packages must give the same text every time.
+    packed = io.BytesIO()
+    with gzip.GzipFile(fileobj=packed, mode="wb", mtime=0) as handle:
+        handle.write(raw)
+    out = {"format": kind, "gzip": base64.b64encode(packed.getvalue()).decode("ascii")}
+    if ctx.platform.id == "fedora":
+        out["advisories"] = _fedora_advisories(ctx)
+    return out
+
+
+def _fedora_advisories(ctx):
+    """Security updates that are waiting, with their CVEs. None if dnf cannot tell.
+
+    There is no public list of all vulnerabilities in Fedora packages, so this
+    is the only source, and it only knows those that are fixed already.
+    """
+    with _Dnf(ctx, "dnf") as dnf:
+        listing = dnf.run(["updateinfo", "list", "--security"], 30)
+        details = dnf.run(["advisory", "info", "--security", "--json"], 30)
+    try:
+        known = json.loads(details.out or "null")
+    except ValueError:
+        known = None
+    if not listing.ok or not details.ok or not isinstance(known, list):
+        return None
+    packages = {}
+    for line in listing.lines():
+        match = _ADVISORY.match(line)
+        if match:
+            packages.setdefault(match.group(1), []).append(match.group(4))
+    found = []
+    for entry in known:
+        text = json.dumps([entry.get(key) for key in ("Title", "Description", "references")])
+        found.append({
+            "id": entry.get("Name"),
+            "title": (entry.get("Title") or "")[:200],
+            "severity": entry.get("Severity"),
+            "cves": sorted(set(re.findall(r"CVE-\d{4}-\d{4,}", text))),
+            "packages": sorted(packages.get(entry.get("Name"), [])),
+        })
+    return sorted(found, key=lambda item: item["id"] or "")
 
 
 # ============================================================================

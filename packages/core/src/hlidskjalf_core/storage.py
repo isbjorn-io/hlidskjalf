@@ -15,6 +15,8 @@ from hlidskjalf_core.errors import StorageError
 # How long every single measurement is kept.
 DETAIL_DAYS = 7
 
+_REACHABLE = "json_extract(payload, '$.probe_mode') IS NOT 'unreachable'"
+
 # Append only. A released entry is never changed, databases in the field depend on it.
 MIGRATIONS = (
     """
@@ -95,10 +97,27 @@ class Database:
             (host, kind, _stamp(collected_at), json.dumps(payload)),
         )
 
-    def latest_snapshot(self, host: str, kind: str) -> tuple[dt.datetime, Any] | None:
+    def replace_snapshot(self, host: str, kind: str, moment: dt.datetime, payload: Any) -> None:
+        """For large values of which only the latest matters."""
+        self._connection.execute("BEGIN IMMEDIATE")
+        try:
+            self._connection.execute(
+                "DELETE FROM snapshots WHERE host = ? AND kind = ?", (host, kind)
+            )
+            self.add_snapshot(host, kind, moment, payload)
+            self._connection.execute("COMMIT")
+        except BaseException:
+            self._connection.execute("ROLLBACK")
+            raise
+
+    def latest_snapshot(
+        self, host: str, kind: str, *, answered: bool = False
+    ) -> tuple[dt.datetime, Any] | None:
+        """The latest value, or with `answered` the latest one from a server that was reachable."""
+        reachable = f"AND {_REACHABLE} " if answered else ""
         row = self._connection.execute(
             "SELECT collected_at, payload FROM snapshots WHERE host = ? AND kind = ? "
-            "ORDER BY collected_at DESC, id DESC LIMIT 1",
+            f"{reachable}ORDER BY collected_at DESC, id DESC LIMIT 1",
             (host, kind),
         ).fetchone()
         return (dt.datetime.fromisoformat(row[0]), json.loads(row[1])) if row else None
@@ -119,7 +138,8 @@ class Database:
         """Delete everything older than the retention period. Returns the number of rows.
 
         After DETAIL_DAYS only the last value of each day is kept. Otherwise one
-        server would take up gigabytes per year.
+        server would take up gigabytes per year. The last answer of a server
+        that is unreachable since then is kept, too.
         """
         now = now or dt.datetime.now(dt.UTC)
         limit = _stamp(now - dt.timedelta(days=retention_days))
@@ -128,7 +148,9 @@ class Database:
             "DELETE FROM snapshots WHERE collected_at < ? OR (collected_at < ? AND EXISTS ("
             "SELECT 1 FROM snapshots AS later WHERE later.host = snapshots.host "
             "AND later.kind = snapshots.kind AND later.collected_at > snapshots.collected_at "
-            "AND substr(later.collected_at, 1, 10) = substr(snapshots.collected_at, 1, 10)))",
+            "AND substr(later.collected_at, 1, 10) = substr(snapshots.collected_at, 1, 10)) "
+            "AND id NOT IN (SELECT id FROM (SELECT id, max(collected_at) FROM snapshots "
+            f"WHERE {_REACHABLE} GROUP BY host, kind)))",
             (limit, detail),
         ).rowcount
 

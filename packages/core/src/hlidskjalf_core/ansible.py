@@ -6,23 +6,18 @@ from __future__ import annotations
 import json
 import os
 import re
-import shutil
 import subprocess
-import sys
 from pathlib import Path
 from typing import Any
 
+from hlidskjalf_core import programs
 from hlidskjalf_core.errors import InventoryError
 
 TIMEOUT_SECONDS = 60
 
 
 def find_program(name: str) -> str:
-    """Prefer the version next to our own Python, which is the one packages ship."""
-    bundled = Path(sys.executable).parent / name
-    if os.access(bundled, os.X_OK):
-        return str(bundled)
-    found = shutil.which(name)
+    found = programs.find(name)
     if not found:
         raise InventoryError("{program} was not found. Is Ansible installed?", program=name)
     return found

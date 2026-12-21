@@ -29,5 +29,9 @@ class StorageError(HlidError):
     """The local database cannot be used."""
 
 
+class CveError(HlidError):
+    """Vulnerabilities cannot be determined."""
+
+
 class CollectError(HlidError):
     """Servers cannot be queried at all."""

@@ -43,8 +43,8 @@ GERMAN = {
     ),
     # Queries
     "Query now": "Jetzt abfragen",
-    "Stop query": "Abfrage abbrechen",
-    "Querying servers…": "Server werden abgefragt…",
+    "Stop": "Abbrechen",
+    "Working in the background…": "Arbeitet im Hintergrund…",
     "State": "Zustand",
     "Queried": "Abgefragt",
     "The servers could not be queried.": "Die Server konnten nicht abgefragt werden.",
@@ -74,6 +74,89 @@ GERMAN = {
     "Ansible failed": "Ansible ist fehlgeschlagen",
     "unknown reason": "unbekannter Grund",
     "Ansible cannot be started: {reason}": "Ansible kann nicht gestartet werden: {reason}",
+    # Vulnerabilities
+    "CVEs": "CVEs",
+    "Check CVEs": "CVEs prüfen",
+    "Compares the last known packages and images with current vulnerability data. The first "
+    "time this downloads about 2 GB. Images are examined on this computer.": (
+        "Vergleicht die zuletzt bekannten Pakete und Images mit aktuellen Schwachstellendaten. "
+        "Beim ersten Mal werden Daten geladen, die etwa 2 GB belegen. Images werden auf "
+        "diesem Rechner untersucht."
+    ),
+    "Vulnerabilities could not be checked.": "Die Schwachstellen konnten nicht geprüft werden.",
+    "not checked yet": "noch nicht geprüft",
+    "critical {count}": "kritisch {count}",
+    "high {count}": "hoch {count}",
+    "exploited {count}": "ausgenutzt {count}",
+    "not checked {count}": "nicht geprüft {count}",
+    "Not checked": "Nicht geprüft",
+    "fixed after a reboot": "nach einem Neustart behoben",
+    "no update yet": "noch kein Update",
+    "Affected according to Red Hat, to be verified: {count}": (
+        "Laut Red Hat betroffen, zu prüfen: {count}"
+    ),
+    "Trivy was not found.": "Trivy wurde nicht gefunden.",
+    "Trivy failed: {reason}": "Trivy ist fehlgeschlagen: {reason}",
+    "Trivy was stopped after {seconds} seconds.": "Trivy wurde nach {seconds} Sekunden beendet.",
+    "Trivy did not recognise the packages.": "Trivy hat die Pakete nicht erkannt.",
+    "Trivy only read {seen} of {count} packages.": (
+        "Trivy hat nur {seen} von {count} Paketen gelesen."
+    ),
+    "The package list is empty.": "Die Paketliste ist leer.",
+    "There is no vulnerability data for {system}.": (
+        "Für {system} gibt es keine Schwachstellendaten."
+    ),
+    "The comparison with Red Hat's data failed: {reason}": (
+        "Der Abgleich mit den Daten von Red Hat ist fehlgeschlagen: {reason}"
+    ),
+    "This version is no longer supported, new vulnerabilities are missing.": (
+        "Diese Version wird nicht mehr unterstützt, neue Schwachstellen fehlen."
+    ),
+    "No known packages were found in the image {image}.": (
+        "Im Image {image} wurden keine bekannten Pakete gefunden."
+    ),
+    "The kernel belongs to the host of this container.": (
+        "Der Kernel gehört zum Host dieses Containers."
+    ),
+    "The running kernel {release} is not from an installed package.": (
+        "Der laufende Kernel {release} stammt nicht aus einem installierten Paket."
+    ),
+    "On Fedora only vulnerabilities with an available update are known.": (
+        "Bei Fedora sind nur Schwachstellen bekannt, für die es schon ein Update gibt."
+    ),
+    "dnf on the server could not list its security updates.": (
+        "dnf konnte auf dem Server keine Sicherheitsupdates auflisten."
+    ),
+    "The package data on the server is {hours} hours old.": (
+        "Die Paketdaten auf dem Server sind {hours} Stunden alt."
+    ),
+    "The age of the package data on the server is unknown.": (
+        "Das Alter der Paketdaten auf dem Server ist unbekannt."
+    ),
+    "The containers are not visible: {reason}": "Die Container sind nicht sichtbar: {reason}",
+    "Some containers are not visible: {reason}": ("Einige Container sind nicht sichtbar: {reason}"),
+    "The image {image} was built on the server and is not checked.": (
+        "Das Image {image} wurde auf dem Server gebaut und wird nicht geprüft."
+    ),
+    "The image {image} was not examined yet.": "Das Image {image} wurde noch nicht untersucht.",
+    "The image {image} could not be examined: {reason}": (
+        "Das Image {image} konnte nicht untersucht werden: {reason}"
+    ),
+    "The vulnerability data is {days} days old.": "Die Schwachstellendaten sind {days} Tage alt.",
+    "The vulnerability data could not be updated: {reason}": (
+        "Die Schwachstellendaten konnten nicht aktualisiert werden: {reason}"
+    ),
+    "There is no data from this server yet.": "Von diesem Server gibt es noch keine Daten.",
+    "The installed packages are unknown: {reason}": (
+        "Die installierten Pakete sind unbekannt: {reason}"
+    ),
+    "The installed packages could not be checked: {reason}": (
+        "Die installierten Pakete konnten nicht geprüft werden: {reason}"
+    ),
+    "The list {name} is missing, so it does not affect the order: {reason}": (
+        "Die Liste {name} fehlt und fließt nicht in die Reihenfolge ein: {reason}"
+    ),
+    "The list {name} is {days} days old.": "Die Liste {name} ist {days} Tage alt.",
     # Credentials
     "Credentials…": "Zugangsdaten…",
     "Credentials": "Zugangsdaten",

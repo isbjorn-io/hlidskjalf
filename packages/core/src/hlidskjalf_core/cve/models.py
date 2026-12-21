@@ -1,0 +1,87 @@
+# SPDX-License-Identifier: Apache-2.0
+from __future__ import annotations
+
+import datetime as dt
+from typing import Any
+
+from pydantic import BaseModel, ConfigDict, Field
+
+SEVERITIES = ("CRITICAL", "HIGH", "MEDIUM", "LOW", "UNKNOWN")
+
+
+class Gap(BaseModel):
+    """Something that was not checked. Template and parameters stay separate for translation."""
+
+    template: str
+    params: dict[str, Any] = Field(default_factory=dict)
+
+    def __init__(self, template: str, **params: Any) -> None:
+        # Also called by pydantic with the stored form.
+        super().__init__(template=template, params=params.pop("params", None) or params)
+
+    def __str__(self) -> str:
+        return self.template.format(**self.params)
+
+
+class Finding(BaseModel):
+    """One vulnerability in one package, or in one image."""
+
+    model_config = ConfigDict(extra="ignore")
+
+    id: str
+    package: str
+    installed: str
+    # Empty if there is no update yet.
+    fixed: str = ""
+    severity: str = "UNKNOWN"
+    # What the distribution says, for example "affected" or "will_not_fix".
+    status: str = ""
+    cvss: float = 0.0
+    title: str = ""
+    url: str = ""
+    # The affected binary packages.
+    packages: list[str] = Field(default_factory=list)
+    # The image, or empty for packages of the server itself.
+    image: str = ""
+    # The fix is installed, but the server still runs the old kernel.
+    needs_reboot: bool = False
+    # Only another distribution says so, and this one builds its own packages.
+    hint_from: str = ""
+    # Version with the fix in that other distribution.
+    hint_fixed: str = ""
+    # Known to be exploited, according to CISA.
+    exploited: bool = False
+    # Probability of exploitation in the next 30 days, 0 to 1. None if unknown.
+    epss: float | None = None
+
+
+class Report(BaseModel):
+    """The vulnerabilities of one server, and what could not be checked."""
+
+    findings: list[Finding] = Field(default_factory=list)
+    gaps: list[Gap] = Field(default_factory=list)
+    # State of the vulnerability database and age of the package list.
+    database_at: dt.datetime | None = None
+    packages_at: dt.datetime | None = None
+    # Identifies the inputs. The same key means the same result.
+    key: str = ""
+
+    def count(self, severity: str) -> int:
+        """Different vulnerabilities, without hints: one CVE in five packages counts once."""
+        return len({f.id for f in self.findings if f.severity == severity and not f.hint_from})
+
+
+def ranking(finding: Finding) -> tuple:
+    """Sort key: exploited first, then severity, available fix and likelihood."""
+    severity = finding.severity if finding.severity in SEVERITIES else "UNKNOWN"
+    return (
+        bool(finding.hint_from),
+        not finding.exploited,
+        SEVERITIES.index(severity),
+        not (finding.fixed or finding.needs_reboot),
+        -(finding.epss or 0.0),
+        -finding.cvss,
+        finding.id,
+        finding.package,
+        finding.image,
+    )

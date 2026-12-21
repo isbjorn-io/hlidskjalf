@@ -85,3 +85,23 @@ def test_refuses_newer_and_foreign_files(tmp_path):
     (tmp_path / "text.sqlite").write_text("not a database, but long enough to be noticed" * 5)
     with pytest.raises(StorageError):
         Database(tmp_path / "text.sqlite")
+
+
+def test_the_last_answer_survives_a_long_outage(tmp_path):
+    with Database(tmp_path / "data.sqlite") as db:
+        start = NOW - dt.timedelta(days=30)
+        db.add_snapshot("a", "host", start, {"probe_mode": "full"})
+        for hours in range(1, 24 * 20, 6):
+            moment = start + dt.timedelta(hours=hours)
+            db.add_snapshot("a", "host", moment, {"probe_mode": "unreachable"})
+        db.purge(365, now=NOW)
+        assert db.latest_snapshot("a", "host")[1] == {"probe_mode": "unreachable"}
+        assert db.latest_snapshot("a", "host", answered=True)[0] == start
+
+
+def test_replacing_keeps_one_value(tmp_path):
+    with Database(tmp_path / "data.sqlite") as db:
+        for value in (1, 2):
+            db.replace_snapshot("a", "cves", NOW, value)
+        assert db.latest_snapshot("a", "cves")[1] == 2
+        assert db._connection.execute("SELECT count(*) FROM snapshots").fetchone()[0] == 1

@@ -1,13 +1,18 @@
 # SPDX-License-Identifier: GPL-3.0-only
-"""Queries servers in the background, one round at a time."""
+"""Queries servers and matches vulnerabilities in the background, one round at a time."""
 
 from __future__ import annotations
 
 import threading
+from collections.abc import Callable
 
+from hlidskjalf_core import inventory
 from hlidskjalf_core.collect import service
+from hlidskjalf_core.cve import service as cve
+from hlidskjalf_core.cve.models import Report
 from hlidskjalf_core.registry import Registry
 from hlidskjalf_core.secrets import SecretStore
+from hlidskjalf_core.storage import Database
 from hlidskjalf_core.workspace import Workspace
 from PySide6.QtCore import QObject, Signal, Slot
 
@@ -16,9 +21,14 @@ from hlidskjalf.background import Background
 
 class Collector(QObject):
     state_arrived = Signal(object)
+    report_arrived = Signal(str, object)
     failed = Signal(object)
+    # Matching vulnerabilities failed. The state of the servers is still valid.
+    check_failed = Signal(object)
     running_changed = Signal(bool)
     _from_thread = Signal(object, object)
+    _report_from_thread = Signal(object, str, object)
+    _problem_from_thread = Signal(object, object)
 
     def __init__(self, registry: Registry, secrets: SecretStore, parent: QObject) -> None:
         super().__init__(parent)
@@ -29,38 +39,85 @@ class Collector(QObject):
         self._background.busy_changed.connect(self.running_changed)
         # Emitted in the working thread, received in this object's thread.
         self._from_thread.connect(self._arrived)
+        self._report_from_thread.connect(self._report_arrived)
+        self._problem_from_thread.connect(self._check_failed)
 
     @property
     def running(self) -> bool:
         return self._background.busy
 
     def start(self, workspace: Workspace, *, automatic: bool) -> None:
+        """Ask the servers, then match the answers with the vulnerability data at hand."""
+
+        def work(database: Database, cancel: threading.Event) -> None:
+            service.refresh(
+                workspace,
+                database,
+                self._secrets,
+                lambda state: self._from_thread.emit(cancel, state),
+                automatic=automatic,
+                cancel=cancel,
+            )
+            if not cancel.is_set():
+                self._check(workspace, database, cancel, download=False)
+
+        self._start(workspace, work)
+
+    def check(self, workspace: Workspace) -> None:
+        """Match vulnerabilities, with downloads. The servers are not contacted."""
+        self._start(
+            workspace,
+            lambda database, cancel: self._check(workspace, database, cancel, download=True),
+        )
+
+    def _check(
+        self, workspace: Workspace, database: Database, cancel: threading.Event, *, download: bool
+    ) -> None:
+        try:
+            cve.check(
+                database,
+                [host.name for host in inventory.read_hosts(workspace)],
+                cache=self._registry.cache,
+                files=self._registry.files(workspace),
+                on_report=lambda host, report: self._report_from_thread.emit(cancel, host, report),
+                download=download,
+                cancel=cancel,
+            )
+        except Exception as exc:  # handed over to the user interface
+            self._problem_from_thread.emit(cancel, exc)
+
+    def _start(
+        self, workspace: Workspace, work: Callable[[Database, threading.Event], None]
+    ) -> None:
         if self.running and not self._cancel.is_set():
             return
         cancel = self._cancel = threading.Event()
 
-        def work() -> None:
+        def run() -> None:
             with self._registry.database(workspace) as database:
-                service.refresh(
-                    workspace,
-                    database,
-                    self._secrets,
-                    lambda state: self._from_thread.emit(cancel, state),
-                    automatic=automatic,
-                    cancel=cancel,
-                )
+                work(database, cancel)
 
         def failed(error: Exception) -> None:
             if not cancel.is_set():
                 self.failed.emit(error)
 
-        self._background.run(work, lambda _: None, failed)
+        self._background.run(run, lambda _: None, failed)
 
     @Slot(object, object)
     def _arrived(self, cancel: threading.Event, state: service.State) -> None:
         # Answers of a cancelled round may belong to a workspace that is closed by now.
         if not cancel.is_set():
             self.state_arrived.emit(state)
+
+    @Slot(object, str, object)
+    def _report_arrived(self, cancel: threading.Event, host: str, report: Report) -> None:
+        if not cancel.is_set():
+            self.report_arrived.emit(host, report)
+
+    @Slot(object, object)
+    def _check_failed(self, cancel: threading.Event, error: Exception) -> None:
+        if not cancel.is_set():
+            self.check_failed.emit(error)
 
     def cancel(self) -> None:
         self._cancel.set()

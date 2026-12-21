@@ -109,6 +109,29 @@ Trivy mit eigenem Datenbank-Cache, Fedora über `dnf updateinfo`, Images per Dig
 
 Fertig, wenn der Abgleich auf jeder Test-VM mindestens die Funde eines Scans direkt auf ihr liefert, die Vorgaben aus dem Vorabtest als Tests hinterlegt sind (vor allem der Debian-Kernel) und jede Lücke mit Grund aufgeführt ist.
 
+Umgesetzt mit diesen Festlegungen:
+
+- „CVEs prüfen“ lädt die Trivy-Datenbank, KEV, EPSS und die Inhalte der verwendeten Images. Nach jeder Abfrage gleicht die App selbst ab, sobald die Datenbank einmal da ist. Dann hält sie Datenbank und Listen täglich aktuell, lädt aber keine Images.
+- Images untersucht der eigene Rechner, nicht der Server. Die App merkt sich je Digest eine Stückliste und prüft später nur noch diese. Für private Images gilt die Anmeldung aus `~/.docker/config.json`.
+- Trivy läuft ohne Telemetrie und Versionsprüfung und ohne die persönlichen Trivy-Einstellungen des Nutzers. An fremde Dienste gehen keine Serverdaten. Registries erfahren, welche Images abgerufen werden.
+- Ist ein Server nicht erreichbar, zählt sein letzter bekannter Stand.
+- Rangfolge: bekannte Ausnutzung (KEV), Schweregrad, verfügbares Update, EPSS, CVSS. Hinweise nach den Daten von Red Hat stehen am Ende und zählen nicht mit.
+- Ein Eintrag steht für eine CVE je Quellpaket. Beim Kernel zählt nur der laufende, ein bereits installierter Fix erscheint als „nach einem Neustart behoben“.
+- Als Lücke gemeldet werden unter anderem fehlende Paketlisten, nicht unterstützte Systeme (auch CentOS Stream), abgelaufene Versionen, selbst gebaute Kernel und Images, nicht abrufbare Images, unsichtbare Container und veraltete Daten.
+- Ergebnisse werden nur in der letzten Fassung gespeichert.
+
+Vergleich vom 2026-12-21 mit einem Trivy-Lauf direkt auf den VMs, gezählt als Paare aus CVE und Paket:
+
+| System | Auf der VM | In der App | Nur auf der VM | Nur in der App |
+|---|---|---|---|---|
+| Ubuntu 24.04 | 18.717 | 3.057 | 15.660 | 0 |
+| Debian 13 | 1.053 | 1.455 | 0 | 402 |
+| AlmaLinux 9 | 1.335 | 313 | 1.022 | 0 |
+
+„Nur auf der VM“ sind ausschließlich Kernel-Teilpakete wie Header und Werkzeuge. Jede dieser CVEs steht in der App einmal beim laufenden Kernel, es fehlt also keine. Die 402 bei Debian sind die Kernel-Lücken, die Trivy dort sonst nicht findet. CVE-2026-145930 erscheint auf Ubuntu als betroffen und auf AlmaLinux als Hinweis nach den Daten von Red Hat.
+
+Noch nicht geprüft: RPM-Systeme mit Modulen, Oracle Linux, ein echtes Rocky Linux und private Images mit Anmeldung.
+
 ### 5. Bewertung
 
 Regeln für alle Werte aus dem Konzept, jeweils mit Grund und Schwelle. Schwellen sind pro Arbeitsbereich einstellbar.

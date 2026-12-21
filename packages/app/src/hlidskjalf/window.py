@@ -9,6 +9,8 @@ from typing import Any
 
 from hlidskjalf_core import credentials, inventory, sshconfig, workspace
 from hlidskjalf_core.collect import service
+from hlidskjalf_core.cve import service as cve
+from hlidskjalf_core.cve.models import Report
 from hlidskjalf_core.errors import HlidError
 from hlidskjalf_core.registry import Registry
 from hlidskjalf_core.secrets import SecretServiceStore, SecretStore, missing
@@ -70,6 +72,9 @@ class MainWindow(QMainWindow):
         self.collector.running_changed.connect(self.page.set_collecting)
         self.collector.state_arrived.connect(self.page.show_state)
         self.collector.failed.connect(self._refresh_failed)
+        self.collector.report_arrived.connect(self.page.show_report)
+        self.collector.check_failed.connect(self._check_failed)
+        self.page.check_requested.connect(self.check)
         self.pages = QStackedWidget()
         self.pages.addWidget(self.start)
         self.pages.addWidget(self.page)
@@ -145,6 +150,16 @@ class MainWindow(QMainWindow):
         self.page.show_refresh_problem("")
         self.collector.start(self.workspace, automatic=automatic)
 
+    def check(self) -> None:
+        """Match vulnerabilities now. This may download data and images."""
+        self.page.show_refresh_problem("")
+        self.collector.check(self.workspace)
+
+    def _check_failed(self, error: Exception) -> None:
+        self.page.show_refresh_problem(
+            tr("Vulnerabilities could not be checked.") + "\n" + explain(error)
+        )
+
     def _minute_passed(self) -> None:
         self._minutes_left -= 1
         if self._minutes_left <= 0 and not self.collector.running:
@@ -159,13 +174,13 @@ class MainWindow(QMainWindow):
     def _load_states(self) -> None:
         current = self.workspace
 
-        def work() -> dict[str, service.State]:
+        def work() -> tuple[dict[str, service.State], dict[str, Report]]:
             hosts = [host.name for host in inventory.read_hosts(current)]
             with self.registry.database(current) as database:
-                return service.states(database, hosts)
+                return service.states(database, hosts), cve.reports(database, hosts)
 
         # An unreadable inventory is already reported when the list is loaded.
-        self._run(work, self.page.show_older_states, lambda _: None)
+        self._run(work, lambda known: self.page.show_older(*known), lambda _: None)
 
     # --- credentials --------------------------------------------------------
 

@@ -9,7 +9,9 @@ from hlidskjalf.dialogs import CredentialsDialog
 from hlidskjalf.states import describe
 from hlidskjalf.window import MainWindow
 from hlidskjalf_core.collect import runner
-from hlidskjalf_core.errors import SecretsUnavailable
+from hlidskjalf_core.cve import service as cve
+from hlidskjalf_core.cve.models import Finding, Gap, Report
+from hlidskjalf_core.errors import CveError, SecretsUnavailable
 from hlidskjalf_core.inventory import Host
 from hlidskjalf_core.registry import Registry
 
@@ -91,7 +93,7 @@ def cell(window, row, column):
 
 def test_opening_queries_the_servers_and_shows_the_reason(app, window, servers):
     until(app, lambda: servers.rounds and idle(window))
-    assert cell(window, 0, 1) == "no data: connection refused" and cell(window, 0, 2)
+    assert cell(window, 0, 1) == "no data: connection refused" and cell(window, 0, 3)
     assert window.page.table.item(0, 1).toolTip() == "&lt;b&gt;refused&lt;/b&gt;"
     assert cell(window, 1, 1).startswith("reachable, incomplete")
     assert "bad1" not in window.page.table.item(1, 1).toolTip()
@@ -181,3 +183,37 @@ def test_entries_missing_on_this_computer_are_marked(app):
 
 def test_never_queried():
     assert describe(None) == ("not queried yet", "")
+
+
+def test_vulnerabilities_follow_every_query_and_download_only_on_request(
+    app, window, servers, monkeypatch
+):
+    until(app, lambda: servers.rounds and idle(window))
+    checks = []
+
+    def check(database, hosts, *, on_report, download, **_):
+        checks.append(download)
+        finding = {"id": "CVE-1", "package": "<b>", "installed": "1", "severity": "CRITICAL"}
+        gap = Gap("The image {image} was not examined yet.", image="x")
+        on_report("web1", Report(findings=[Finding(**finding)], gaps=[gap]))
+
+    monkeypatch.setattr(cve, "check", check)
+    window.refresh()
+    until(app, lambda: len(checks) == 1 and idle(window))
+    assert cell(window, 1, 2) == "critical 1, high 0, not checked 1"
+    assert cell(window, 0, 2) == "not checked yet"
+    details = window.page.table.item(1, 2).toolTip()
+    assert "CVE-1 &lt;b&gt;: no update yet" in details
+    assert "Not checked: The image x was not examined yet." in details
+    window.page.check.click()
+    until(app, lambda: len(checks) == 2 and idle(window))
+    assert checks == [False, True] and len(servers.rounds) == 2
+
+    def broken(*_, **__):
+        raise CveError("Trivy was not found.")
+
+    monkeypatch.setattr(cve, "check", broken)
+    window.refresh()
+    until(app, lambda: not window.page.refresh_problem.isHidden())
+    assert "Trivy was not found." in window.page.refresh_problem.text()
+    assert "refused" in cell(window, 0, 1), "the state of the servers is still shown"

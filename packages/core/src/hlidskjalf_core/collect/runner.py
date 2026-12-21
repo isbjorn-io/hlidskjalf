@@ -49,7 +49,7 @@ class Result:
     host: str
     document: dict[str, Any]
     # The installed packages as sent by the probe, or None if they are missing.
-    packages: dict[str, str] | None = None
+    packages: dict[str, Any] | None = None
 
 
 def collect(
@@ -260,7 +260,7 @@ def _result(host: str, text: str) -> Result:
     return Result(host, document)
 
 
-def package_text(packages: Mapping[str, str]) -> str:
+def package_text(packages: Mapping[str, Any]) -> str:
     """The package list in the format named by `packages["format"]`."""
     return zlib.decompress(base64.b64decode(packages["gzip"]), wbits=31).decode("utf-8", "replace")
 

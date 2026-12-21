@@ -57,6 +57,15 @@ class Registry:
     def database(self, workspace: Workspace) -> Database:
         return Database(self._data(workspace) / "data.sqlite")
 
+    @property
+    def cache(self) -> Path:
+        """Downloads that are the same for every workspace."""
+        return self._base / "cache"
+
+    def files(self, workspace: Workspace) -> Path:
+        """Larger files of one workspace. They are deleted together with it."""
+        return self._data(workspace) / "files"
+
     def delete(self, workspace: Workspace, store: SecretStore) -> SecretsUnavailable | None:
         """Delete local data and credentials. The folder itself is not touched.
 

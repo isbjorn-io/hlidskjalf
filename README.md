@@ -2,14 +2,14 @@
 
 Desktop-App für Linux, mit der eine Person Linux-Server, Kubernetes-Cluster und später Windows-Server mehrerer Umgebungen verwaltet. Einen zentralen Server braucht sie nicht. Der Kurzbefehl ist `hlid`.
 
-Stand: Arbeitsbereiche lassen sich anlegen, öffnen und löschen, Server eintragen, importieren und abfragen. Eine Bewertung der Daten und der CVE-Abgleich fehlen noch.
+Stand: Arbeitsbereiche lassen sich anlegen, öffnen und löschen, Server eintragen, importieren, abfragen und auf bekannte Schwachstellen prüfen. Eine Bewertung der übrigen Daten und die vollständige CVE-Liste fehlen noch.
 
 - [Konzept](docs/konzept.md)
 - [Umsetzungsplan Schritt 1](docs/plan-schritt-1.md)
 
 ## Entwicklung
 
-Nötig ist Python ab 3.12. Ansible wird mit installiert.
+Nötig ist Python ab 3.12. Ansible wird mit installiert. Für den CVE-Abgleich muss [Trivy](https://trivy.dev) im Suchpfad liegen, die Tests brauchen es nicht.
 
 ```bash
 python3 -m venv .venv
