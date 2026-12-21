@@ -104,6 +104,91 @@ GERMAN = {
         "Trivy hat nur {seen} von {count} Paketen gelesen."
     ),
     "The package list is empty.": "Die Paketliste ist leer.",
+    "The update of {host} is not cleared by the checks.": (
+        "Die Vorprüfung gibt das Update von {host} nicht frei."
+    ),
+    "The server did not answer this question.": ("Der Server hat darauf nicht geantwortet."),
+    "Changes need root or sudo: {reason}": ("Änderungen brauchen root oder sudo: {reason}"),
+    "The server is still busy with another request.": (
+        "Der Server bearbeitet noch eine andere Anfrage."
+    ),
+    "The server cannot carry out updates: {reason}": (
+        "Der Server kann keine Updates ausführen: {reason}"
+    ),
+    "The server does not use systemd, which updates need.": (
+        "Der Server nutzt kein systemd, das für Updates nötig ist."
+    ),
+    "Changes are possible with the stored login.": (
+        "Änderungen sind mit der hinterlegten Anmeldung möglich."
+    ),
+    "There is no usable plan: {reason}": ("Es gibt keinen brauchbaren Plan: {reason}"),
+    "The plan contains no changes.": ("Der Plan enthält keine Änderungen."),
+    "The update removes packages: {names}": ("Das Update entfernt Pakete: {names}"),
+    "The effect on vulnerabilities is unknown.": ("Die Wirkung auf Schwachstellen ist unbekannt."),
+    "The plan has {count} changes.": ("Der Plan enthält {count} Änderungen."),
+    "The server is locked until {date}: {reason}": ("Der Server ist bis {date} gesperrt: {reason}"),
+    "The server is locked: {reason}": ("Der Server ist gesperrt: {reason}"),
+    "A rule in policies.yaml ended on {date}: {reason}": (
+        "Eine Regel in policies.yaml ist am {date} abgelaufen: {reason}"
+    ),
+    "policies.yaml names unknown servers or groups: {names}": (
+        "policies.yaml nennt unbekannte Server oder Gruppen: {names}"
+    ),
+    "The server is not locked.": ("Der Server ist nicht gesperrt."),
+    "policies.yaml cannot be read.": ("policies.yaml lässt sich nicht lesen."),
+    "There is no maintenance window for this server.": (
+        "Für diesen Server gibt es kein Wartungsfenster."
+    ),
+    "The maintenance window is open.": ("Das Wartungsfenster ist offen."),
+    "Changes are only allowed in the maintenance window: {names}": (
+        "Änderungen sind nur im Wartungsfenster erlaubt: {names}"
+    ),
+    "{name} is held: {reason}": ("{name} wird gehalten: {reason}"),
+    "Updates are left out for held packages: {names}": (
+        "Für gehaltene Pakete bleiben Updates aus: {names}"
+    ),
+    "Packages are held on the server itself: {names}": (
+        "Auf dem Server selbst werden Pakete gehalten: {names}"
+    ),
+    "The plan changes no held package.": ("Der Plan ändert kein gehaltenes Paket."),
+    "The package data was refreshed for this plan.": (
+        "Die Paketdaten wurden für diesen Plan aufgefrischt."
+    ),
+    "Another update started by Hlidskjalf is still running.": (
+        "Ein anderes Update von Hlidskjalf läuft noch."
+    ),
+    "The package manager is busy: {names}": ("Die Paketverwaltung ist belegt: {names}"),
+    "The package manager is free.": ("Die Paketverwaltung ist frei."),
+    "This can only be checked while no packages are installed.": (
+        "Das lässt sich nur prüfen, solange keine Installation läuft."
+    ),
+    "The installed packages are damaged: {reason}": ("Der Paketstand ist beschädigt: {reason}"),
+    "Installed packages do not fit together: {reason}": (
+        "Installierte Pakete passen nicht zusammen: {reason}"
+    ),
+    "The installed packages are complete.": ("Der Paketstand ist vollständig."),
+    "The free space is unknown.": ("Der freie Speicherplatz ist unbekannt."),
+    "The space that the update needs is unknown.": ("Der Platzbedarf des Updates ist unbekannt."),
+    "{path} is mounted read-only.": ("{path} ist nur lesbar eingehängt."),
+    "{path} has {free} MB left, and the update needs {need} MB.": (
+        "Auf {path} sind {free} MB frei, das Update braucht {need} MB."
+    ),
+    "{path} gets tight: {free} MB left, {need} MB needed.": (
+        "Auf {path} wird es eng: {free} MB frei, {need} MB nötig."
+    ),
+    "{path} only has room for {count} files.": (
+        "Auf {path} ist nur noch Platz für {count} Dateien."
+    ),
+    "There is enough space for the update.": ("Der Platz reicht für das Update."),
+    "The server is starting, stopping or in rescue mode: {state}": (
+        "Der Server startet, fährt herunter oder ist im Rettungsmodus: {state}"
+    ),
+    "The server also installs updates by itself: {name}": (
+        "Der Server spielt auch selbst Updates ein: {name}"
+    ),
+    "The server does not install updates by itself.": (
+        "Der Server spielt selbst keine Updates ein."
+    ),
     "There is no data from {host} yet.": "Von {host} gibt es noch keine Daten.",
     "Updates of {host} are not possible with this app.": (
         "{host} lässt sich mit dieser App nicht aktualisieren."

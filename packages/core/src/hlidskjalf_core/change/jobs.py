@@ -26,8 +26,9 @@ from typing import Any
 
 from hlidskjalf_core import playbook
 from hlidskjalf_core.change import worker
-from hlidskjalf_core.change.models import Plan
+from hlidskjalf_core.change.models import Plan, Preflight
 from hlidskjalf_core.credentials import Credentials
+from hlidskjalf_core.errors import ChangeError
 from hlidskjalf_core.storage import Database
 from hlidskjalf_core.workspace import Workspace
 
@@ -69,12 +70,15 @@ def run(
     workspace: Workspace,
     database: Database,
     plan: Plan,
+    preflight: Preflight,
     on_status: Callable[[Status], None],
     *,
     credentials: Credentials | None = None,
     cancel: threading.Event | None = None,
 ) -> Status:
     """Carry out exactly this plan. Cancelling only stops watching, never the job."""
+    if not preflight.allows(plan, dt.datetime.now(dt.UTC)):
+        raise ChangeError("The update of {host} is not cleared by the checks.", host=plan.host)
     job, host = {"id": uuid.uuid4().hex, "plan": plan.id, **plan.approved()}, plan.host
     database.add_job(job["id"], host, dt.datetime.now(dt.UTC), job)
     answer = _ask(workspace, host, {"command": "start", "job": job}, credentials)

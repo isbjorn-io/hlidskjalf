@@ -18,6 +18,8 @@ result. It has to survive a reboot.
 
 import base64
 import fcntl
+import fnmatch
+import glob
 import json
 import os
 import re
@@ -29,6 +31,7 @@ import zlib
 
 BASE = "/var/lib/hlidskjalf"
 SYSTEMD = "/run/systemd/system"
+CGROUPS = "/sys/fs/cgroup"
 MARKER = "HLIDSKJALF-ANSWER "
 # "outdated": the plan is no longer what would happen, and nothing was changed.
 FINAL = ("done", "failed", "interrupted", "outdated")
@@ -43,6 +46,7 @@ SCOPES = ("security", "all", "packages")
 
 _ID = re.compile(r"[0-9a-f]{32}\Z")
 _NAME = re.compile(r"[A-Za-z0-9][A-Za-z0-9+._-]*\Z")
+_PATTERN = re.compile(r"[A-Za-z0-9*?][A-Za-z0-9+._*?-]*\Z")
 _VERSION = re.compile(r"[A-Za-z0-9][A-Za-z0-9.+:~^_-]*\Z")
 
 ENVIRONMENT = {
@@ -71,6 +75,7 @@ def answer(request):
             raise Refused("denied", "root is required")
         command = {
             "plan": plan,
+            "check": inspect,
             "start": start,
             "status": status,
             "list": listing,
@@ -141,6 +146,76 @@ def plan(request):
         except Impossible as exc:
             found.update(problem=str(exc)[-2000:], changes=[], skipped=[], held=[])
         return found
+
+
+def inspect(request):
+    """What could get in the way of an update. Changes nothing."""
+    if request.get("manager") not in MANAGERS:
+        raise Refused("invalid", "unknown package manager")
+    with Lock():
+        jobs = [name for name in _jobs() if _status(name, None)["state"] not in FINAL]
+    busy = _apt_busy() if request["manager"] == "apt" else _dnf_busy()
+    found = {
+        "state": "checked",
+        "systemd": os.path.isdir(SYSTEMD),
+        "jobs": jobs,
+        "busy": busy,
+        "space": {path: _space(path) for path in ("/", "/usr", "/var", "/boot")},
+        "broken": "",
+        "conflicts": "",
+        "unchecked": "",
+    }
+    if not busy and not jobs:  # half of an installation looks broken
+        try:
+            found.update((_apt_broken if request["manager"] == "apt" else _dnf_broken)())
+        except Impossible as exc:
+            found["unchecked"] = str(exc)[-500:]
+    return found
+
+
+def _space(path):
+    try:
+        info = os.statvfs(path)
+        with open("/proc/self/mountinfo") as file:
+            device = _source_of(os.path.realpath(path), file.read())
+    except OSError:
+        return None
+    return {
+        "device": device,
+        "free": info.f_bavail * info.f_frsize,
+        # btrfs has no fixed number and reports 0.
+        "inodes": info.f_favail if info.f_files else None,
+        "readonly": bool(info.f_flag & os.ST_RDONLY),
+    }
+
+
+def _source_of(path, mounts):
+    """The disk below a path. Subvolumes of btrfs share one, but look like separate devices."""
+    best, source = "", ""
+    for line in mounts.splitlines():
+        left, _, right = line.partition(" - ")
+        mount = left.split(" ")[4]
+        inside = path == mount or path.startswith(mount.rstrip("/") + "/")
+        if inside and len(mount) >= len(best):  # a later mount covers an earlier one
+            best = mount
+            source = right.split(" ")[1]
+            if not source.startswith("/"):
+                source = left.split(" ")[2]
+    return source
+
+
+def _locked(paths):
+    """The files that another process has locked. Nothing is created or kept locked."""
+    found = []
+    for path in paths:
+        try:
+            with open(path, "r+") as file:
+                fcntl.lockf(file, fcntl.LOCK_EX | fcntl.LOCK_NB)
+        except FileNotFoundError:
+            continue
+        except OSError:
+            found.append(path)
+    return found
 
 
 def status(request):
@@ -228,12 +303,20 @@ def _unit(name):
 
 
 def _active(name):
-    done = subprocess.run(
-        ["systemctl", "is-active", _unit(name)],
-        stdout=subprocess.PIPE,
-        stderr=subprocess.DEVNULL,
-    )
-    return done.stdout.strip() in (b"active", b"activating", b"deactivating", b"reloading")
+    """Whether processes of the job are left, asked of the kernel.
+
+    `systemctl` cannot answer while an update replaces systemd's own library, and
+    a job must not be given up for that. Without cgroups there is no systemd.
+    """
+    for root in ("", "systemd", "unified"):
+        try:
+            path = os.path.join(CGROUPS, root, "system.slice", _unit(name), "cgroup.procs")
+            with open(path) as file:
+                if file.read().strip():
+                    return True
+        except OSError:
+            continue
+    return False
 
 
 def _boot():
@@ -274,6 +357,11 @@ def _check_question(request):
     for name in names:
         if not isinstance(name, str) or not _NAME.match(name):
             raise Refused("invalid", "invalid name of a package")
+    exclude = request.get("exclude")
+    if not isinstance(exclude, list) or not all(
+        isinstance(pattern, str) and _PATTERN.match(pattern) for pattern in exclude
+    ):
+        raise Refused("invalid", "invalid package to exclude")
 
 
 def check(job):
@@ -322,7 +410,9 @@ def update(job, output):
             "state": "outdated",
             "reason": "the plan has changed: %s" % ", ".join(differs[:20]),
         }
-    return (apt if job["manager"] == "apt" else dnf)(job["changes"], output)
+    if job["manager"] == "apt":
+        return apt(job["changes"], output)
+    return dnf(job["changes"], output, job["exclude"])
 
 
 def _keys(changes):
@@ -351,14 +441,16 @@ def _settle(first, exact):
 
 # --- apt ----------------------------------------------------------------------
 
+# Without the option a source that cannot be reached is only a warning.
+_APT_UPDATE = ["apt-get", "-o", "APT::Update::Error-Mode=any", "update"]
+_APT_CHECK = ["apt-get", "-o", "Debug::NoLocking=true", "check"]
 _INST = re.compile(r"Inst ([^\s:]+)\S* (?:\[([^\]]*)\] )?\((\S+) (.*?) ?\[(\w+)\]\)")
 _REMV = re.compile(r"Remv ([^\s:]+)(?::(\w+))? \[([^\]]*)\]")
 
 
 def refresh_apt():
-    # Without the option a source that cannot be reached is only a warning.
     code, text = _output(
-        ["apt-get", "-o", "APT::Update::Error-Mode=any", "update"], REFRESH_SECONDS
+        _APT_UPDATE, REFRESH_SECONDS
     )
     problems = [line for line in text.splitlines() if line.startswith(("E: ", "W: "))]
     return "" if code == 0 else " ".join(problems or [text.strip()])[:500]
@@ -369,8 +461,13 @@ def preview_apt(question):
     upgrade = ["full-upgrade"] if removals else ["--with-new-pkgs", "upgrade"]
     offered, skipped = _simulate(upgrade)
     first = [entry for entry in offered if entry["action"] == "upgrade"]
+    excluded = {entry["name"] for entry in first if _matches(entry["name"], question["exclude"])}
+    if excluded:
+        # Only the updates that are left. What they need is added by apt itself.
+        first = [entry for entry in first if entry["name"] not in excluded]
+        skipped += [{"name": name, "reason": "excluded"} for name in sorted(excluded)]
     if question["scope"] == "all":
-        first = offered
+        first = first if excluded else offered
     elif question["scope"] == "packages":
         first = [entry for entry in first if entry["name"] in question["names"]]
     elif first:
@@ -381,8 +478,37 @@ def preview_apt(question):
     for entry in skipped:
         if entry["name"] in held:
             entry["reason"] = "held"
-    _apt_sources(changes)
-    return {"changes": changes, "skipped": skipped, "held": held}
+    return dict(_apt_details(changes), changes=changes, skipped=skipped, held=held)
+
+
+def _matches(name, patterns):
+    return any(fnmatch.fnmatchcase(name, pattern) for pattern in patterns)
+
+
+def _bytes(match, units):
+    if not match or match.group(2) not in units:
+        return None
+    return int(float(match.group(1).replace(",", "")) * units[match.group(2)])
+
+
+def _apt_busy():
+    return _locked(
+        [
+            "/var/lib/dpkg/lock-frontend",
+            "/var/lib/dpkg/lock",
+            "/var/lib/apt/lists/lock",
+            "/var/cache/apt/archives/lock",
+        ]
+    )
+
+
+def _apt_broken():
+    code, text = _output(["dpkg", "--audit"], PREVIEW_SECONDS)
+    if code != 0 or text.strip() or glob.glob("/var/lib/dpkg/updates/[0-9]*"):
+        return {"broken": text.strip()[:1000] or "dpkg was interrupted"}
+    code, text = _output(_APT_CHECK, PREVIEW_SECONDS)
+    problems = [line for line in text.splitlines() if line.startswith(("E: ", " "))]
+    return {"broken": "" if code == 0 else " ".join(problems or [text.strip()])[:1000]}
 
 
 def _apt_command(changes, removals):
@@ -461,27 +587,40 @@ def _security_updates(names):
     return found
 
 
-def _apt_sources(changes):
-    """The source packages, which the vulnerability data is about."""
+def _apt_details(changes):
+    """Fill in the source packages, which the vulnerability data is about. Returns the sizes."""
     wanted = [
         entry["name"] + (":" + entry["arch"] if entry["arch"] != "all" else "") + "=" + entry["new"]
         for entry in changes
         if entry["new"]
     ]
-    if not wanted:
-        return
     known, fields = {}, {}
-    for line in _lines(["apt-cache", "show"] + wanted) + [""]:
+    for line in (_lines(["apt-cache", "show"] + wanted) if wanted else []) + [""]:
         if line.strip():
             key, _, value = line.partition(": ")
             fields[key] = value
             continue
         if "Package" in fields:
-            known[fields["Package"], fields.get("Version")] = fields.get("Source", "")
+            known[fields["Package"], fields.get("Version")] = fields
         fields = {}
+    download = extra = 0
+    try:
+        for entry in changes:
+            if entry["old"]:
+                name = _apt_name(entry)
+                size = _lines(["dpkg-query", "-W", "-f", "${Installed-Size}\\n", name])
+                extra -= int(size[0]) * 1024
+            if entry["new"]:
+                found = known[entry["name"], entry["new"]]
+                download += int(found["Size"])
+                extra += int(found.get("Installed-Size", 0)) * 1024
+    except (KeyError, ValueError, IndexError):
+        download = extra = None
     for entry in changes:
         if entry["new"]:
-            entry["source"] = known.get((entry["name"], entry["new"]), "") or entry["name"]
+            found = known.get((entry["name"], entry["new"]), {})
+            entry["source"] = found.get("Source") or entry["name"]
+    return {"download": download, "extra": None if extra is None else max(extra, 0)}
 
 
 def apt(changes, output):
@@ -511,6 +650,8 @@ def apt(changes, output):
 
 # The package data must not be replaced between the comparison and the installation.
 _DNF = ["dnf", "--setopt=*.metadata_expire=-1"]
+# With "test" dnf cannot install anything, whatever it asks or its configuration says.
+_DNF_ONLY_LOOK = ["--assumeno", "--setopt=tsflags=test"]
 _SECTIONS = {
     "Installing": "install",
     "Installing dependencies": "install",
@@ -535,36 +676,105 @@ def refresh_dnf():
 
 
 def preview_dnf(question):
-    command = ["upgrade"]
+    command = ["upgrade"] + _dnf_exclude(question["exclude"])
     if question["scope"] == "security":
         command.append("--security")
-    first, skipped = _dnf_preview(command + question["names"])
-    changes = _settle(first, lambda known: _dnf_preview(_dnf_command(known))[0])
+    first, skipped, sizes = _dnf_preview(command + question["names"])
+    texts = [sizes]
+
+    def exact(known):
+        found, _, texts[0] = _dnf_preview(_dnf_command(known, question["exclude"]))
+        return found
+
+    changes = _settle(first, exact)
     _dnf_sources(changes)
-    return {"changes": changes, "skipped": skipped, "held": _dnf_held()}
+    if question["exclude"]:  # dnf does not mention them
+        names = _lines(_DNF + ["--quiet", "repoquery", "--upgrades", "--qf", "%{name}\\n"])
+        skipped += [
+            {"name": name, "reason": "excluded"}
+            for name in sorted(set(names))
+            if name and _matches(name, question["exclude"])
+        ]
+    return dict(texts[0], changes=changes, skipped=skipped, held=_dnf_held())
+
+
+def _dnf_exclude(patterns):
+    return ["--exclude=%s" % pattern for pattern in patterns]
+
+
+def _dnf_sizes(text):
+    """dnf 4 only tells the download. Twice as much is an estimate for the installation."""
+    units = {"B": 1, "k": 1024, "M": 1024**2, "G": 1024**3}
+    units.update({"KiB": 1024, "MiB": 1024**2, "GiB": 1024**3})
+    number = r"([\d.,]+) +(\w+)"
+    download = _bytes(re.search(r"Need to download " + number, text), units)
+    if download is not None:  # dnf 5
+        extra = _bytes(re.search(number + r" extra will be used", text), units)
+        return {"download": download, "extra": 0 if " will be freed" in text else extra}
+    download = _bytes(re.search(r"^Total download size: " + number, text, re.M), units)
+    total = _bytes(re.search(r"^Total size: " + number, text, re.M), units)
+    if download is None and total is not None:
+        download = 0  # everything is there already
+    size = total if total is not None else download
+    return {"download": download, "extra": None if size is None else 2 * size}
+
+
+def _dnf_busy():
+    busy = _locked(
+        [
+            "/usr/lib/sysimage/rpm/.rpm.lock",
+            "/var/lib/rpm/.rpm.lock",
+            "/run/dnf/rpmtransaction.lock",
+        ]
+    )
+    for path in glob.glob("/var/cache/dnf/*.pid") + glob.glob("/var/lib/dnf/*.pid"):
+        try:
+            with open(path) as file:
+                if os.path.isdir("/proc/%d" % int(file.read())):
+                    busy.append(path)
+        except (OSError, ValueError):
+            pass
+    # dnf 5 locks nothing while it downloads.
+    for path in glob.glob("/proc/[0-9]*/comm"):
+        try:
+            with open(path) as file:
+                if file.read().strip() in ("dnf", "dnf5"):
+                    busy.append("process %s" % path.split("/")[2])
+        except OSError:
+            pass
+    return busy
+
+
+def _dnf_broken():
+    """Two versions of a package are what an interrupted installation leaves behind."""
+    found = {}
+    for key, option in (("broken", "--duplicates"), ("conflicts", "--dependencies")):
+        code, text = _output(["dnf", "--quiet", "--cacheonly", "check", option], PREVIEW_SECONDS)
+        found[key] = "" if code == 0 else text.strip()[:1000] or "dnf check failed"
+    return found
 
 
 def _rpm_spec(entry):
     return "%s-%s.%s" % (entry["name"], entry["new"], entry["arch"])
 
 
-def _dnf_command(changes):
+def _dnf_command(changes, exclude=()):
     # New dependencies cannot be named with "upgrade". They are only verified.
     known = [
         entry for entry in changes if entry["action"] != "remove" and _rpm_versions(entry["name"])
     ]
     if not known:
         raise Impossible("none of the packages is installed")
-    return ["upgrade"] + [_rpm_spec(entry) for entry in known]
+    return ["upgrade"] + _dnf_exclude(exclude) + [_rpm_spec(entry) for entry in known]
 
 
 def _dnf_preview(command):
-    code, text = _output(_DNF + ["--assumeno"] + command, PREVIEW_SECONDS)
+    code, text = _output(_DNF + _DNF_ONLY_LOOK + command, PREVIEW_SECONDS)
     if not re.search(r"^Transaction Summary:?$", text, re.M):
         if code == 0:
-            return [], []  # nothing to do
+            return [], [], {}  # nothing to do
         raise Impossible(text.strip())
-    return read_dnf(text)
+    return read_dnf(text) + (_dnf_sizes(text),)
 
 
 def read_dnf(text):
@@ -674,8 +884,8 @@ def _dnf_held():
     return sorted(set(held))
 
 
-def dnf(changes, output):
-    code = _call(_DNF + ["--assumeyes"] + _dnf_command(changes), output)
+def dnf(changes, output, exclude=()):
+    code = _call(_DNF + ["--assumeyes"] + _dnf_command(changes, exclude), output)
     return _result(
         code, changes, lambda entry: _rpm_versions("%s.%s" % (entry["name"], entry["arch"]))
     )
@@ -724,8 +934,26 @@ def _call(command, output):
     ).returncode
 
 
+def _only_looks(command):
+    """Whether a command is one of those known to install nothing.
+
+    The package managers have options that sound harmless and are not:
+    `apt-get --assume-no install a=1` installs without asking.
+    """
+    if command[0] == "apt-get":
+        return command[1] == "--simulate" or command in (_APT_UPDATE, _APT_CHECK)
+    if command[0] == "dnf":
+        looks = [word for word in command[1:] if not word.startswith("-")]
+        return looks[:1] in (["makecache"], ["check"]) or (
+            command[: len(_DNF + _DNF_ONLY_LOOK)] == _DNF + _DNF_ONLY_LOOK
+        )
+    return command == ["dpkg", "--audit"]
+
+
 def _output(command, seconds):
-    """Exit code and everything a command that changes nothing has printed."""
+    """Exit code and everything printed, only for commands that install nothing."""
+    if not _only_looks(command):
+        raise Impossible("not a harmless command: %s" % " ".join(command[:4]))
     try:
         done = subprocess.run(
             command,

@@ -117,6 +117,43 @@ Geprüft werden Erreichbarkeit, Rechte, Speicherplatz auf `/`, `/boot` und `/var
 
 Fertig, wenn jeder Punkt Tests für alle vier Ergebnisse hat und ein gesperrter Server in keinem Plan ausführbar ist.
 
+Umgesetzt mit diesen Festlegungen:
+
+- `policies.yaml` ist freiwillig und wird von Hand geschrieben. Ein Fehler darin, auch ein unbekanntes Feld, blockiert jedes Update. Eine Sperre ohne Wirkung wäre schlimmer.
+- Unbekannte Server- oder Gruppennamen und abgelaufene Sperren erscheinen als Warnung.
+- Ohne Wartungsfenster sind Änderungen jederzeit erlaubt. Mit Fenster dürfen sie nur darin beginnen. Es gilt die Uhrzeit des Rechners, auf dem die App läuft. Ein Fenster über Mitternacht gehört zum Tag, an dem es beginnt.
+- Gehaltene Pakete lässt der Plan weg und nennt sie. Wird ein Paket erst nach dem Erstellen des Plans gehalten, blockiert die Vorprüfung ihn.
+- Akzeptierte Risiken ändern nichts an der Vorprüfung. Der Plan zeigt bei der CVE den Grund.
+- Nicht jeder Punkt kennt alle vier Ergebnisse. Ein Server ohne Antwort ist immer blockiert. Ein fehlendes oder altes Backup ist immer nur eine Warnung oder nicht prüfbar, sonst ließen sich solche Server nie aktualisieren.
+- Ein Auftrag startet nur mit einer Vorprüfung, die zu genau diesem Plan gehört, vollständig ist, höchstens 15 Minuten alt ist und nichts blockiert.
+- Der Platzbedarf wird pro Datenträger zusammengezählt. Für `dnf` 4 ist er geschätzt, weil es nur die Größe der Downloads nennt. Ein neuer Kernel zählt mit 200 MB auf `/boot`.
+
+Beispiel:
+
+```yaml
+version: 1
+locks:
+  - {hosts: [db1], reason: Abnahme beim Kunden, until: 2027-01-31}
+held_packages:
+  - {hosts: [datenbanken], packages: ["postgresql*"], reason: Wechsel nur von Hand}
+maintenance_windows:
+  - {hosts: [all], days: [sat, sun], start: "22:00", end: "04:00", reason: Betriebszeiten}
+accepted_risks:
+  - {hosts: [web], cves: [CVE-2026-0001], reason: Dienst ist nicht erreichbar}
+```
+
+Geprüft am 2026-12-21 auf VMs mit Ubuntu 24.04, Debian 13, AlmaLinux 8 und 9 und Fedora 44:
+
+- Ein gesperrter Server ließ sich auf keinem der fünf Systeme aktualisieren.
+- Updates mit gehaltenen Paketen änderten auf allen fünf Systemen genau die geplanten Pakete und kein gehaltenes.
+- Eine fremde laufende Installation und der beschädigte Paketstand nach deren hartem Abbruch wurden auf Ubuntu und Fedora erkannt.
+- Volle Updates auf Debian, AlmaLinux 8 und Fedora liefen bei ununterbrochener Abfrage durch und wurden richtig gemeldet.
+
+Zwei Fehler fielen bei den Versuchen auf den VMs auf:
+
+- Eine Abfrage der Downloadgröße mit `apt-get --assume-no` installierte die Updates schon beim Erstellen des Plans. `apt` fragt nicht nach, wenn alle Pakete einzeln genannt sind. Der Aufruf ist entfernt. Beim Planen und Prüfen lässt das Programm von den ändernden Paketbefehlen jetzt nur noch fest benannte, harmlose zu. Auf allen fünf Systemen blieb die Paketliste dabei unverändert, auch wenn `apt` und `dnf` so eingestellt sind, dass sie nie nachfragen.
+- Ein laufender Auftrag galt als unterbrochen, während das Update systemd selbst austauschte, weil `systemctl` dann kurz nicht startet. Der Fehler stammt aus Paket 1. Das Programm fragt jetzt den Kernel über die cgroup.
+
 ### 4. Freigabe, Ablauf und Protokoll
 
 Freigabe mit den festen Regeln, Ausführung der Reihe nach, Halt beim ersten Fehler, Abbrechen zwischen zwei Servern. Ein begonnener Server wird immer zu Ende geführt. Das Protokoll in der Datenbank hält Plan, Vorprüfung, Freigabe mit Zeit und Benutzer, Ausgabe und Nachprüfung fest. Es wird nachträglich nicht geändert und unterliegt der Aufbewahrungsfrist.

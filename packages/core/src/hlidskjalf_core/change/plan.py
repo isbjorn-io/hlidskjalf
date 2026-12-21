@@ -11,7 +11,7 @@ from fnmatch import fnmatchcase
 from pathlib import Path
 from typing import Any
 
-from hlidskjalf_core.change import forecast, jobs
+from hlidskjalf_core.change import forecast, jobs, policies
 from hlidskjalf_core.change.models import Cve, Plan, Scope
 from hlidskjalf_core.collect.models import HostSnapshot
 from hlidskjalf_core.collect.parse import parse_document
@@ -56,6 +56,7 @@ def create(
         manager = {"dpkg-status": "apt", "rpm-list": "dnf"}.get(listed[1]["format"], manager)
     if manager not in ("apt", "dnf"):
         raise ChangeError("Updates of {host} are not possible with this app.", host=host)
+    rules = policies.for_host(workspace, host)
     plan = Plan(
         id=uuid.uuid4().hex,
         host=host,
@@ -64,6 +65,7 @@ def create(
         scope=scope,
         names=sorted(set(names)),
         removals=removals,
+        exclude=rules.held_packages(),
     )
     result = jobs._ask(
         workspace,
@@ -79,14 +81,13 @@ def create(
         plan = Plan.model_validate(
             plan.model_dump()
             | {key: result[key] for key in ("changes", "skipped", "held")}
-            | {"problem": result.get("problem") or ""}
+            | {key: result.get(key) for key in ("download", "extra")}
+            | {key: result.get(key) or "" for key in ("problem", "refresh_problem")}
         )
-        if problem := result.get("refresh_problem"):
-            plan.gaps.append(
-                Gap("The package data could not be refreshed completely: {reason}", reason=problem)
-            )
     if not plan.problem:
         compare(plan, database, snapshot, Trivy(cache / "trivy", cancel), cache)
+        for cve in plan.remaining:
+            cve.accepted = rules.accepted(cve.id)
     database.add_plan(plan.id, host, plan.created_at, plan.model_dump(mode="json"))
     return plan
 
@@ -181,7 +182,9 @@ def _reason(plan: Plan, finding: Finding, planned: set[str], skipped: set[str]) 
         return "hint"
     if not finding.fixed:
         return "no_update"
-    if any(fnmatchcase(name, held) for name in finding.packages for held in plan.held):
+    if any(
+        fnmatchcase(name, held) for name in finding.packages for held in [*plan.held, *plan.exclude]
+    ):
         return "held"
     if skipped.intersection(finding.packages):
         return "not_planned"

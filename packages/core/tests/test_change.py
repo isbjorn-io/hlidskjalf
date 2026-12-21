@@ -7,14 +7,17 @@ Most tests start the launcher directly, because Ansible takes seconds for every 
 import datetime as dt
 import json
 import os
+import shutil
 import subprocess
 import threading
 from pathlib import Path
 
 import pytest
 from hlidskjalf_core.change import jobs, worker
-from hlidskjalf_core.change.models import Change, Plan
+from hlidskjalf_core.change.models import CHECKS, Change, Check, Plan, Preflight, Result
+from hlidskjalf_core.errors import ChangeError
 from hlidskjalf_core.storage import Database
+from hlidskjalf_core.text import Text
 
 PROGRAMS = {
     "id": "echo 0",
@@ -23,10 +26,10 @@ PROGRAMS = {
 echo "$@" >> $FAKE/systemd-run.log
 while [ "$1" != --unit ]; do shift; done; unit=$2
 while [ "${1#/}" = "$1" ]; do shift; done
-setsid "$@" >/dev/null 2>&1 </dev/null &
-echo $! > $FAKE/$unit""",
-    "systemctl": """pid=$(cat $FAKE/$2 2>/dev/null) && kill -0 $pid 2>/dev/null \\
-&& [ "$(cut -d' ' -f3 /proc/$pid/stat)" != Z ] && echo active || echo inactive""",
+cgroup=$FAKE/system.slice/$unit; mkdir -p $cgroup
+setsid sh -c 'd=$1; shift; "$@"; rm -r $d' - $cgroup "$@" >/dev/null 2>&1 </dev/null &
+echo $! | tee $FAKE/$unit > $cgroup/cgroup.procs""",
+    "systemctl": "exit 127",
     "apt-get": """case " $* " in *" --simulate "*)
 echo "Reading state information..."; cat $FAKE/offer
 exit $(cat $FAKE/offer-code 2>/dev/null || echo 0);;
@@ -60,6 +63,7 @@ def server(workspace, tmp_path, monkeypatch):
     for old, new in (
         ('BASE = "/var/lib/hlidskjalf"', f'BASE = "{tmp_path / "base"}"'),
         ('"PATH": "', f'"PATH": "{programs}:'),
+        ('CGROUPS = "/sys/fs/cgroup"', f'CGROUPS = "{fake}"'),
         ('SYSTEMD = "/run/systemd/system"', f'SYSTEMD = "{fake}"'),
         ("os.geteuid() != 0", "False"),
     ):
@@ -97,9 +101,18 @@ def make_plan(name="libc6", new="1:2.0-1", arch="amd64", **more):
     return Plan(id=JOB, host="a", created_at=dt.datetime.now(dt.UTC), **values)
 
 
+PLAN = make_plan()
+
+
+def cleared(given, result=Result.PASSED, **more):
+    checks = [Check(name=name, result=result, text=Text("…")) for name in CHECKS]
+    values = {"plan": given.id, "host": given.host, "checked_at": dt.datetime.now(dt.UTC)}
+    return Preflight(**(values | {"checks": checks} | more))
+
+
 def install(workspace, database, seen=None, **options):
     on_status = seen.append if seen is not None else lambda _: None
-    return jobs.run(workspace, database, make_plan(), on_status, **options)
+    return jobs.run(workspace, database, PLAN, cleared(PLAN), on_status, **options)
 
 
 def test_a_job_runs_to_its_end(workspace, database, server, tmp_path):
@@ -135,7 +148,7 @@ def test_the_job_survives_the_app(workspace, database, server):
         assert status.state == "running"
         cancel.set()
 
-    status = jobs.run(workspace, database, make_plan(), gone, cancel=cancel)
+    status = jobs.run(workspace, database, PLAN, cleared(PLAN), gone, cancel=cancel)
     assert status.state == "running" and database.open_jobs() == [(status.id, "a")]
     # A second job has to wait, and does not disturb the first one.
     assert install(workspace, database).state == "busy"
@@ -191,7 +204,7 @@ def test_a_refused_question_does_not_end_the_job(workspace, database, direct, mo
         if len(seen) == 2:
             (direct / "wait").unlink()
 
-    status = jobs.run(workspace, database, make_plan(), watch)
+    status = jobs.run(workspace, database, PLAN, cleared(PLAN), watch)
     assert seen[:2] == ["running", "unreachable"] and status.state == "done"
 
 
@@ -209,9 +222,24 @@ def test_a_killed_job_is_interrupted(workspace, database, direct):
         if status.state == "running":
             unit = direct / f"hlidskjalf-{status.id}.service"
             os.killpg(int(unit.read_text()), 9)
+            shutil.rmtree(direct / "system.slice" / unit.name)
 
-    status = jobs.run(workspace, database, make_plan(), kill)
+    status = jobs.run(workspace, database, PLAN, cleared(PLAN), kill)
     assert status.state == "interrupted" and "stopped from outside" in status.reason
+
+
+def test_a_job_that_replaces_systemd_is_not_given_up(workspace, database, direct):
+    """systemctl cannot start while its library is exchanged. Seen on Debian 13."""
+    (direct / "wait").touch()
+    seen = []
+
+    def watch(status):
+        seen.append(status.state)
+        if len(seen) == 3:
+            (direct / "wait").unlink()
+
+    status = jobs.run(workspace, database, PLAN, cleared(PLAN), watch)
+    assert seen[:3] == ["running"] * 3 and status.state == "done"
 
 
 def test_long_output_arrives_in_parts(workspace, database, direct, monkeypatch):
@@ -219,6 +247,24 @@ def test_long_output_arrives_in_parts(workspace, database, direct, monkeypatch):
     monkeypatch.setattr(jobs, "_source", lambda: source)
     status = install(workspace, database)
     assert status.state == "done" and "libc6:amd64=1:2.0-1\nSetting up ü\n" in status.output
+
+
+def test_nothing_starts_without_a_passed_check(workspace, database, direct):
+    passed = cleared(PLAN, Result.WARNING)
+    now = passed.checked_at
+    assert passed.allows(PLAN, now), "shown with the approval"
+    for refused in (
+        cleared(PLAN, Result.BLOCKED),
+        cleared(PLAN, plan="1" * 32),
+        cleared(PLAN, host="b"),
+        cleared(PLAN, checks=[]),
+        cleared(PLAN, checks=cleared(PLAN).checks[1:]),
+        cleared(PLAN, checked_at=now - dt.timedelta(minutes=20)),
+        cleared(PLAN, checked_at=now + dt.timedelta(minutes=5)),
+    ):
+        with pytest.raises(ChangeError):
+            jobs.run(workspace, database, PLAN, refused, lambda _: None)
+    assert database.open_jobs() == [] and not (direct / "apt.log").exists()
 
 
 @pytest.mark.parametrize(
@@ -282,7 +328,8 @@ def test_answers(answer, state):
 def request(**more):
     change = {"action": "upgrade", "name": "a", "arch": "all", "old": "1", "new": "2"}
     change |= more.pop("change", {})
-    job = {"action": "update", "manager": "apt", "scope": "all", "names": [], "removals": False}
+    job = {"action": "update", "manager": "apt", "scope": "all", "names": [], "exclude": []}
+    job["removals"] = False
     return job | {"changes": [change]} | more
 
 
@@ -296,6 +343,8 @@ def request(**more):
         {"names": ["a"]},
         {"scope": "packages", "names": ["--force"]},
         {"removals": "yes"},
+        {"exclude": ["--setopt=x"]},
+        {"exclude": "a"},
         {"changes": []},
         {"change": {"action": "purge"}},
         {"change": {"name": "-oX=y"}},

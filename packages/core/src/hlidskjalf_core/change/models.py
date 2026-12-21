@@ -2,11 +2,31 @@
 from __future__ import annotations
 
 import datetime as dt
+from enum import StrEnum
 from typing import Any, Literal
 
 from pydantic import BaseModel, ConfigDict, Field
 
 from hlidskjalf_core.cve.models import Gap
+from hlidskjalf_core.text import Text
+
+# In the order they are shown.
+CHECKS = (
+    "reachable",
+    "rights",
+    "plan",
+    "lock",
+    "window",
+    "held",
+    "package_data",
+    "busy",
+    "packages",
+    "space",
+    "services",
+    "backup",
+    "automation",
+)
+PREFLIGHT_AGE = dt.timedelta(minutes=15)
 
 Scope = Literal["security", "all", "packages"]
 # Why a vulnerability stays.
@@ -14,7 +34,7 @@ Reason = Literal[
     "no_update",  # the distribution has no fix
     "not_offered",  # there is a fix, but not in the package sources of the server
     "not_planned",  # there is an update, but it does not belong to this plan
-    "held",  # the package is held on the server
+    "held",  # the package is held, on the server or in policies.yaml
     "hint",  # only another distribution knows about it
     "image",  # in a container image, which this app does not update
 ]
@@ -43,8 +63,9 @@ class Skipped(BaseModel):
     model_config = ConfigDict(extra="ignore")
 
     name: str
-    # held, phased (not rolled out to this server yet) or kept_back (needs a
-    # removal, or its dependencies cannot be fulfilled).
+    # held (on the server), excluded (held in policies.yaml), phased (not rolled out
+    # to this server yet) or kept_back (needs a removal, or its dependencies cannot
+    # be fulfilled).
     reason: str
 
 
@@ -56,6 +77,8 @@ class Cve(BaseModel):
     severity: str = "UNKNOWN"
     exploited: bool = False
     reason: Reason | None = None
+    # Why this risk is accepted in policies.yaml, empty if it is not.
+    accepted: str = ""
 
 
 class Plan(BaseModel):
@@ -69,9 +92,16 @@ class Plan(BaseModel):
     names: list[str] = Field(default_factory=list)
     # Whether packages may be removed to make updates possible.
     removals: bool = False
+    # Packages held in policies.yaml when the plan was made.
+    exclude: list[str] = Field(default_factory=list)
     changes: list[Change] = Field(default_factory=list)
     skipped: list[Skipped] = Field(default_factory=list)
     held: list[str] = Field(default_factory=list)
+    # Bytes to download, and that are used in addition afterwards. None if unknown.
+    download: int | None = None
+    extra: int | None = None
+    # Why the package data on the server may be outdated.
+    refresh_problem: str = ""
     # What the update fixes, what it fixes after a reboot, and what stays.
     fixed: list[Cve] = Field(default_factory=list)
     after_reboot: list[Cve] = Field(default_factory=list)
@@ -88,7 +118,7 @@ class Plan(BaseModel):
 
     def question(self) -> dict[str, Any]:
         """What the worker needs to work out the same transaction again."""
-        return self.model_dump(include={"manager", "scope", "names", "removals"})
+        return self.model_dump(include={"manager", "scope", "names", "removals", "exclude"})
 
     def approved(self) -> dict[str, Any]:
         """The part that the server compares and carries out."""
@@ -101,3 +131,46 @@ class Plan(BaseModel):
     @property
     def removed(self) -> list[Change]:
         return [change for change in self.changes if change.action == "remove"]
+
+
+class Result(StrEnum):
+    PASSED = "passed"
+    WARNING = "warning"
+    BLOCKED = "blocked"
+    UNKNOWN = "unknown"
+
+
+class Check(BaseModel):
+    """One thing that was looked at before an update."""
+
+    name: str
+    result: Result
+    text: Text
+
+
+class Preflight(BaseModel):
+    """What speaks against carrying out a plan now."""
+
+    plan: str
+    host: str
+    checked_at: dt.datetime
+    checks: list[Check]
+
+    @property
+    def blocked(self) -> list[Check]:
+        return [check for check in self.checks if check.result is Result.BLOCKED]
+
+    @property
+    def open(self) -> list[Check]:
+        """What has to be shown with the approval."""
+        return [c for c in self.checks if c.result in (Result.WARNING, Result.UNKNOWN)]
+
+    def allows(self, plan: Plan, now: dt.datetime) -> bool:
+        """Only this plan, only shortly afterwards, and only if everything was looked at."""
+        return (
+            self.plan == plan.id
+            and self.host == plan.host
+            and dt.timedelta() <= now - self.checked_at <= PREFLIGHT_AGE
+            and {check.name for check in self.checks} == set(CHECKS)
+            and not self.blocked
+        )

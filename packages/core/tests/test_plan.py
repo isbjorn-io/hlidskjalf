@@ -98,6 +98,107 @@ Remove   {removed} Package
 """
 
 
+@pytest.mark.parametrize(
+    ("name", "download", "extra"),
+    [("dnf4-upgrade", 117, 234), ("dnf5-upgrade", 240, 209), ("dnf5-swap", 11, 43)],
+)
+def test_sizes_of_dnf(name, download, extra):
+    mib = 1024**2
+    found = worker._dnf_sizes(recorded(name))
+    assert found == {"download": download * mib, "extra": extra * mib}
+
+
+def test_other_sizes(monkeypatch):
+    assert worker._dnf_sizes("Total size: 8.5 M\nInstalled size: 20 M") == {
+        "download": 0,
+        "extra": 17 * 1024**2,
+    }
+    assert worker._dnf_sizes("nothing") == {"download": None, "extra": None}
+
+
+def test_sizes_and_sources_of_apt(monkeypatch):
+    show = """Package: a
+Source: src (1.0)
+Version: 2
+Installed-Size: 300
+Size: 1000
+
+Package: b
+Version: 3
+Installed-Size: 50
+Size: 500
+"""
+    monkeypatch.setattr(
+        worker, "_lines", lambda c: show.splitlines() if c[0] == "apt-cache" else ["100"]
+    )
+    changes = [
+        worker._change("upgrade", "a", "amd64", "1", "2", ""),
+        worker._change("install", "b", "all", "", "3", ""),
+    ]
+    assert worker._apt_details(changes) == {"download": 1500, "extra": 250 * 1024}
+    assert [change["source"] for change in changes] == ["src (1.0)", "b"]
+    changes[1]["new"] = "4"
+    assert worker._apt_details(changes) == {"download": None, "extra": None}
+
+
+@pytest.mark.parametrize(
+    "command",
+    [
+        "apt-get --assume-no install a=1",
+        "apt-get -o Debug::NoLocking=true install a=1",
+        "apt-get upgrade",
+        "apt-get --yes install check",
+        "apt-get --assume-no --simulate install update",
+        "dnf --assumeno upgrade",
+        "dnf --setopt=*.metadata_expire=-1 --assumeno upgrade",
+        "dnf upgrade check",
+        "dpkg --configure -a",
+        "rpm -i x",
+    ],
+)
+def test_planning_can_only_run_harmless_commands(monkeypatch, command):
+    monkeypatch.setattr(worker.subprocess, "run", lambda *_, **__: pytest.fail("was started"))
+    with pytest.raises(worker.Impossible):
+        worker._output(command.split(), 1)
+
+
+def test_all_commands_of_a_plan_are_allowed(monkeypatch):
+    started = []
+
+    def run(command, **_):
+        started.append(command)
+        return worker.subprocess.CompletedProcess(command, 0, b"")
+
+    monkeypatch.setattr(worker.subprocess, "run", run)
+    for manager, (refresh, preview) in worker.MANAGERS.items():
+        refresh()
+        assert preview(make(manager=manager, scope="all").question())["changes"] == []
+    worker._apt_broken()
+    worker._dnf_broken()
+    assert ["apt-get", "--simulate", "--with-new-pkgs", "upgrade"] in started
+    for command in started:
+        if command[0] in ("apt-get", "dnf") and command[-1] not in ("list", "update"):
+            assert {"--simulate", "makecache", "check", "--setopt=tsflags=test"} & set(command)
+
+
+def test_held_packages_are_left_out(monkeypatch):
+    asked = []
+
+    def simulate(command):
+        asked.append(command)
+        names = ["a"] if command[0] == "install" else ["a", "linux-image-generic", "linux-image-7"]
+        action = {"linux-image-7": "install"}
+        return [worker._change(action.get(n, "upgrade"), n, "all", "1", "2", "") for n in names], []
+
+    monkeypatch.setattr(worker, "_simulate", simulate)
+    monkeypatch.setattr(worker, "_lines", lambda command: [])
+    monkeypatch.setattr(worker, "_output", lambda *_: (0, ""))
+    found = worker.preview_apt(make(scope="all", exclude=["linux-image-g*"]).question())
+    assert [change["name"] for change in found["changes"]] == ["a"]
+    assert found["skipped"] == [{"name": "linux-image-generic", "reason": "excluded"}]
+    assert asked[-1] == ["install", "--no-remove", "a:all=2"]
+
+
 def test_replaced_names_wrapped_lines_and_old_kernels(rpm):
     changes, _ = worker.read_dnf(DNF4.format(more="", removed=1, rest=""))
     assert [(c["action"], c["name"], c["old"], c["new"]) for c in changes] == [
@@ -391,7 +492,7 @@ def test_problems_are_named_and_saved(ready):
     answer.update(changes=[], problem="unmet dependencies", refresh_problem="no connection")
     result = create()
     assert not result.executable and result.problem == "unmet dependencies"
-    assert "no connection" in str(result.gaps[0]) and plan.load(database, result.id) == result
+    assert result.refresh_problem == "no connection" and plan.load(database, result.id) == result
     with pytest.raises(ValueError):
         result.approved()
     answer.clear()
