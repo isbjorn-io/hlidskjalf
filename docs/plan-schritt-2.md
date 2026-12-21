@@ -90,6 +90,25 @@ Berechnung der ganzen Transaktion für `apt`, `dnf` 4 und `dnf` 5. Zu jedem Pake
 
 Fertig, wenn auf jeder Test-VM die eingespielten Versionen genau dem Plan entsprechen und eine Änderung der Paketquellen zwischen Freigabe und Ausführung den Start verhindert.
 
+Umgesetzt mit diesen Festlegungen:
+
+- Der Server berechnet die Transaktion mit genau den Versionen, die später eingespielt werden, und wiederholt das unmittelbar vor dem Einspielen. Weicht irgendetwas ab, gilt der Plan als veraltet und nichts wird geändert.
+- Antworten von `dnf`, die das Programm nicht vollständig versteht, führen zu keinem Plan. Es lässt nichts stillschweigend weg.
+- Als Sicherheitsupdate zählt unter Ubuntu und Debian jedes Paket, für das die Sicherheitsquelle eine neuere Version hat, auch wenn die neueste aus einer anderen Quelle kommt.
+- Zurückgestellte Updates nennt der Plan mit Grund: gehalten, noch nicht für diesen Server freigegeben oder nur mit Entfernen anderer Pakete möglich.
+- Unter Ubuntu und Debian entfernt ein Update nur dann etwas, wenn das beim Erstellen des Plans erlaubt wurde. `dnf` entfernt von sich aus alte Kernel und ersetzte Pakete, auch das steht im Plan.
+- Behobene CVEs ergeben sich aus zwei Abgleichen: mit der jetzigen Paketliste und mit der, die nach dem Update gelten würde. Jede CVE landet in genau einer Gruppe: behoben, nach einem Neustart behoben oder offen mit Grund.
+- Fehlen die Daten für diesen Abgleich, heißt die Wirkung „unbekannt“ und nicht „0“.
+- Lassen sich die Paketdaten nicht vollständig auffrischen, entsteht trotzdem ein Plan, der das als Lücke nennt.
+- Jeder Plan wird gespeichert, auch ein gescheiterter. Damit ist jedes Auffrischen der Paketdaten festgehalten.
+
+Geprüft am 2026-12-21 auf VMs mit Ubuntu 24.04, Debian 13, AlmaLinux 8 und 9 und Fedora 44:
+
+- Auf allen fünf unterschied sich die Paketliste vor und nach dem Update genau um das, was im Plan stand.
+- Ein Plan mit einer abweichenden Version änderte auf keinem System etwas.
+- Eine neue Version in der Paketquelle nach dem Erstellen des Plans verhinderte den Start auf Ubuntu, Debian, AlmaLinux 9 und Fedora.
+- Die vorhergesagten offenen CVEs stimmten nach dem Update auf allen fünf genau. Dabei fiel ein Fehler aus Schritt 1 auf und ist behoben: Mit zwei installierten Kerneln zählte die App unter Debian auch CVEs des nicht laufenden mit.
+
 ### 3. Vorprüfung und Sperren
 
 `policies.yaml` im Arbeitsbereich mit Sperren pro Server oder Gruppe, gehaltenen Paketen, Wartungsfenstern und akzeptierten Risiken, jeweils mit Grund und auf Wunsch mit Ablaufdatum. Halten auf dem Server selbst (`apt-mark hold`, `versionlock`) zählt mit.

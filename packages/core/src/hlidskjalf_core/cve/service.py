@@ -24,7 +24,7 @@ from hlidskjalf_core.storage import Database
 
 CVES = "cves"
 # Changing how results are built must renew stored ones.
-RULES = 1
+RULES = 2
 PARALLEL = 3
 
 

@@ -1,0 +1,21 @@
+Last metadata expiration check: 0:00:02 ago on Mon 21 Dec 2026 02:15:03 PM UTC.
+Dependencies resolved.
+================================================================================
+ Package             Arch        Version                   Repository      Size
+================================================================================
+Installing:
+ vim-enhanced        x86_64      2:8.2.2637-44.el9_9       appstream      1.7 M
+Installing dependencies:
+ gpm-libs            x86_64      1.20.7-29.el9             appstream       20 k
+ vim-common          x86_64      2:8.2.2637-44.el9_9       appstream      6.6 M
+ vim-filesystem      noarch      2:8.2.2637-44.el9_9       baseos          13 k
+Removing:
+ vim-minimal         x86_64      2:8.2.2637-44.el9_9       @System        1.4 M
+
+Transaction Summary
+================================================================================
+Install  4 Packages
+Remove   1 Package
+
+Total download size: 8.4 M
+Operation aborted.

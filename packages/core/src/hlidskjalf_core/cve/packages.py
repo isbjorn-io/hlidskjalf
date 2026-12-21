@@ -7,6 +7,7 @@ import json
 import re
 from collections.abc import Iterable
 from dataclasses import dataclass
+from itertools import zip_longest
 from pathlib import Path
 from urllib.parse import quote
 
@@ -138,3 +139,32 @@ def write_rpm_bill(path: Path, family: str, version: str, text: str) -> None:
 
 def _properties(values: dict[str, str]) -> list[dict[str, str]]:
     return [{"name": f"aquasecurity:trivy:{key}", "value": value} for key, value in values.items()]
+
+
+def compare_rpm(one: str, other: str) -> int:
+    """-1, 0 or 1 for VERSION-RELEASE without epoch, by the rules of rpm."""
+    for a, b in zip_longest(one.split("-"), other.split("-"), fillvalue=""):
+        if result := _compare(a, b):
+            return result
+    return 0
+
+
+def _compare(one: str, other: str) -> int:
+    pattern = r"\d+|[A-Za-z]+|~|\^"
+    for a, b in zip_longest(re.findall(pattern, one), re.findall(pattern, other)):
+        if a == b:
+            continue
+        # "~" is older than the end, "^" newer than the end and older than anything else.
+        for mark, weight in (("~", -1), ("^", 1)):
+            if a == mark:
+                return -1 if weight < 0 or b is not None else 1
+            if b == mark:
+                return 1 if weight < 0 or a is not None else -1
+        if a is None or b is None:
+            return -1 if a is None else 1
+        if a.isdigit() != b.isdigit():
+            return 1 if a.isdigit() else -1
+        x, y = (int(a), int(b)) if a.isdigit() else (a, b)
+        if x != y:
+            return 1 if x > y else -1
+    return 0

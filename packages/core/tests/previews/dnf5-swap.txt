@@ -1,0 +1,27 @@
+Updating and loading repositories:
+Repositories loaded.
+Package               Arch   Version           Repository                            Size
+Removing:
+ vim-minimal          x86_64 2:9.2.240-1.fc44  4e4a4f70cfdd4047b39087e8606c2591   1.8 MiB
+Upgrading:
+ vim-data             noarch 2:9.2.1514-1.fc44 updates                           10.2 KiB
+   replacing vim-data noarch 2:9.2.240-1.fc44  4e4a4f70cfdd4047b39087e8606c2591  10.2 KiB
+Installing:
+ vim-enhanced         x86_64 2:9.2.1514-1.fc44 updates                            4.6 MiB
+Installing dependencies:
+ gpm-libs             x86_64 0:1.20.7-53.fc44  fedora                            31.5 KiB
+ libsodium            x86_64 0:1.0.22-1.fc44   updates                          481.5 KiB
+ pixman               x86_64 0:0.46.2-3.fc44   fedora                           718.2 KiB
+ vim-common           noarch 2:9.2.1514-1.fc44 updates                           39.0 MiB
+ vim-filesystem       noarch 2:9.2.1514-1.fc44 updates                           40.0   B
+ xxd                  x86_64 2:9.2.1514-1.fc44 updates                           33.3 KiB
+
+Transaction Summary:
+ Installing:         7 packages
+ Upgrading:          1 package
+ Replacing:          1 package
+ Removing:           1 package
+
+Total size of inbound packages is 11 MiB. Need to download 11 MiB.
+After this operation, 43 MiB extra will be used (install 45 MiB, remove 2 MiB).
+Operation aborted by the user.

@@ -158,6 +158,29 @@ def test_debian_kernel_gets_the_source_name_its_data_uses():
     assert found["CVE-S"].packages == ["libssl3", "openssl"], "one entry per source package"
 
 
+def test_debian_counts_only_the_running_one_of_two_kernels():
+    newer = "linux-image-6.12.130+deb13-amd64"
+    text = DEBIAN + (
+        f"\nPackage: {newer}\nStatus: install ok installed\nArchitecture: amd64\n"
+        "Source: linux-signed-amd64 (6.12.130+1)\nVersion: 6.12.130-1\n"
+    )
+
+    fake = Trivy(
+        [
+            hit("CVE-FIXED", "linux-image-6.12.122+deb13-amd64", "6.12.122-1"),
+            hit("CVE-BOTH", "linux-image-6.12.122+deb13-amd64", "6.12.122-1"),
+            hit("CVE-BOTH", newer, "6.12.130-1"),
+        ]
+    )
+    document = host("debian", "13", "6.12.122+deb13-amd64", "6.12.130+deb13-amd64")
+    snapshot = parse_document(document, host="a")
+    found, _ = match.packages_of(snapshot, listed("dpkg-status", text), fake)
+    assert sorted((entry.id, entry.package, entry.needs_reboot) for entry in found) == [
+        ("CVE-BOTH", "kernel", False),
+        ("CVE-FIXED", "kernel", True),
+    ]
+
+
 def test_ubuntu_is_recognised_and_only_the_running_kernel_counts():
     text = "\n".join(
         f"Package: {name}\nStatus: install ok installed\nSource: {source}\nVersion: {version}\n"

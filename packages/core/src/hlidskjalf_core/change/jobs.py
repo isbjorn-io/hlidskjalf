@@ -18,7 +18,7 @@ import threading
 import time
 import uuid
 import zlib
-from collections.abc import Callable, Iterable, Mapping
+from collections.abc import Callable, Mapping
 from dataclasses import dataclass
 from importlib import resources
 from pathlib import Path
@@ -26,6 +26,7 @@ from typing import Any
 
 from hlidskjalf_core import playbook
 from hlidskjalf_core.change import worker
+from hlidskjalf_core.change.models import Plan
 from hlidskjalf_core.credentials import Credentials
 from hlidskjalf_core.storage import Database
 from hlidskjalf_core.workspace import Workspace
@@ -42,20 +43,13 @@ FINISHED = (*worker.FINAL, *REFUSED, "lost")
 
 
 @dataclass(frozen=True)
-class Package:
-    name: str
-    # For dnf always with the epoch, as in "0:1.2-3.el9".
-    version: str
-    arch: str
-
-
-@dataclass(frozen=True)
 class Status:
     """What is known about a job.
 
     running, done, failed, interrupted: as the server reports it.
     busy, denied, invalid, unsupported, not_started: nothing was changed.
     unreachable: the server does not answer, the job may be running.
+    outdated: the plan is no longer what would happen, so nothing was changed.
     lost: the job was running, but the server does not know it any more.
     """
 
@@ -74,20 +68,14 @@ class Status:
 def run(
     workspace: Workspace,
     database: Database,
-    host: str,
-    manager: str,
-    packages: Iterable[Package],
+    plan: Plan,
     on_status: Callable[[Status], None],
     *,
     credentials: Credentials | None = None,
     cancel: threading.Event | None = None,
 ) -> Status:
-    """Install exactly these versions. Cancelling only stops watching, never the job."""
-    job = {
-        "id": uuid.uuid4().hex,
-        "action": manager,
-        "packages": [vars(package) for package in packages],
-    }
+    """Carry out exactly this plan. Cancelling only stops watching, never the job."""
+    job, host = {"id": uuid.uuid4().hex, "plan": plan.id, **plan.approved()}, plan.host
     database.add_job(job["id"], host, dt.datetime.now(dt.UTC), job)
     answer = _ask(workspace, host, {"command": "start", "job": job}, credentials)
     return _follow(
@@ -175,9 +163,18 @@ def _follow(
 
 
 def _ask(
-    workspace: Workspace, host: str, request: dict[str, Any], credentials: Credentials | None
+    workspace: Workspace,
+    host: str,
+    request: dict[str, Any],
+    credentials: Credentials | None,
+    *,
+    seconds: int = ASK_SECONDS,
+    cancel: threading.Event | None = None,
 ) -> dict[str, Any]:
-    """One request to the worker. Without an answer the state is "unreachable"."""
+    """One request to the worker. Without an answer the state is "unreachable".
+
+    `cancel` is only for requests that may be cut off. A start should get its answer.
+    """
     with tempfile.TemporaryDirectory(prefix="hlidskjalf-") as folder:
         work = Path(folder)
         (work / "launcher.sh").write_text(launcher(request), encoding="utf-8")
@@ -185,7 +182,7 @@ def _ask(
         variables = {
             "hlid_launcher": str(work / "launcher.sh"),
             "hlid_results": str(work),
-            "hlid_timeout": ASK_SECONDS,
+            "hlid_timeout": seconds,
         }
         (work / "variables.json").write_text(json.dumps(variables), encoding="utf-8")
         problem = playbook.run(
@@ -194,9 +191,8 @@ def _ask(
             work,
             {host: credentials} if credentials else {},
             parallel=1,
-            seconds=ASK_SECONDS + playbook.CONNECT_SECONDS + 30,
-            # Never cut off: it is short, and a start should get its answer.
-            cancel=threading.Event(),
+            seconds=seconds + playbook.CONNECT_SECONDS + 30,
+            cancel=cancel or threading.Event(),
             tick=lambda: None,
         )
         try:

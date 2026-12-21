@@ -222,7 +222,10 @@ def _only_running_kernel(
 
 
 def _kernel_sources(installed: list[Package]) -> set[str]:
-    return {package.source for package in installed if _KERNEL_PACKAGE.match(package.name)}
+    sources = {package.source for package in installed if _KERNEL_PACKAGE.match(package.name)}
+    # The name under which write_dpkg_root passes Debian's signed kernel to Trivy.
+    signed = any(source.startswith("linux-signed") for source in sources)
+    return sources | {"linux"} if signed else sources
 
 
 def _kernel_package(release: str, installed: list[Package]) -> Package | None:
@@ -262,16 +265,20 @@ def _fedora(
             else Gap("The age of the package data on the server is unknown.")
         )
     versions = {package.name: package for package in installed}
+    running = snapshot.identity.kernel.release.rpartition(".")[0]
+    newest = snapshot.reboot.newest_installed_kernel.rpartition(".")[0]
     findings = []
     for advisory in advisories:
         for update in advisory["packages"]:
             name, _, fixed = _nevra(update)
             current = versions.get(name)
+            source = current.source if current else name
+            waiting = source == "kernel" and running != newest
             for cve in advisory["cves"] or [advisory["id"]]:
                 findings.append(
                     Finding(
                         id=cve,
-                        package=current.source if current else name,
+                        package=source,
                         packages=[name],
                         installed=current.version if current else "",
                         fixed=fixed,
@@ -279,6 +286,7 @@ def _fedora(
                             str(advisory.get("severity")).lower(), "UNKNOWN"
                         ),
                         status="fixed",
+                        needs_reboot=waiting and lists.compare_rpm(newest, fixed) >= 0,
                         title=advisory.get("title") or "",
                         url=f"https://bodhi.fedoraproject.org/updates/{advisory['id']}",
                     )

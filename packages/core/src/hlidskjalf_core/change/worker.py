@@ -5,8 +5,12 @@ Sent by jobs.py, needs Python 3.6 and nothing else. `start` puts the job into
 a systemd unit of its own. Closing the connection or the app does not stop it,
 because an interrupted package manager can leave a broken system behind.
 
-A job may only contain the actions listed in ACTIONS. There is deliberately no
+A job can only update packages to versions it names. There is deliberately no
 action for arbitrary commands.
+
+`plan` works out what an update would do. It refreshes the package data, but
+installs nothing. A job works it out once more and stops if the result is not
+exactly what was approved.
 
 Everything is kept in /var/lib/hlidskjalf/jobs/ID until the app has fetched the
 result. It has to survive a reboot.
@@ -26,12 +30,16 @@ import zlib
 BASE = "/var/lib/hlidskjalf"
 SYSTEMD = "/run/systemd/system"
 MARKER = "HLIDSKJALF-ANSWER "
-FINAL = ("done", "failed", "interrupted")
+# "outdated": the plan is no longer what would happen, and nothing was changed.
+FINAL = ("done", "failed", "interrupted", "outdated")
 OUTPUT_BYTES = 256 * 1024
 LOCK_SECONDS = 40
 # How long a shutdown of the server waits for a job.
 STOP_SECONDS = 900
 RESERVE_BYTES = 64 * 1024
+REFRESH_SECONDS = 240
+PREVIEW_SECONDS = 180
+SCOPES = ("security", "all", "packages")
 
 _ID = re.compile(r"[0-9a-f]{32}\Z")
 _NAME = re.compile(r"[A-Za-z0-9][A-Za-z0-9+._-]*\Z")
@@ -61,7 +69,13 @@ def answer(request):
     try:
         if os.geteuid() != 0:
             raise Refused("denied", "root is required")
-        command = {"start": start, "status": status, "list": listing, "forget": forget}
+        command = {
+            "plan": plan,
+            "start": start,
+            "status": status,
+            "list": listing,
+            "forget": forget,
+        }
         return command[request["command"]](request)
     except Refused as refused:
         return refused.answer
@@ -107,6 +121,26 @@ def start(request):
             shutil.rmtree(folder)
             raise Refused("unsupported", done.stdout.decode("utf-8", "replace").strip()[-500:])
         return _status(job["id"], 0)
+
+
+def plan(request):
+    """Refresh the package data and work out the whole transaction."""
+    _check_question(request)
+    with Lock():
+        for name in _jobs():
+            if _status(name, None)["state"] not in FINAL:
+                raise Refused("busy", "another job is running", job=name)
+        refresh, preview = MANAGERS[request["manager"]]
+        found = {"state": "planned", "refresh_problem": ""}
+        try:
+            found["refresh_problem"] = refresh()
+        except Impossible as exc:
+            found["refresh_problem"] = str(exc)[:500]
+        try:
+            found.update(preview(request))
+        except Impossible as exc:
+            found.update(problem=str(exc)[-2000:], changes=[], skipped=[], held=[])
+        return found
 
 
 def status(request):
@@ -229,15 +263,32 @@ def _save(folder, state):
 # --- the job itself -----------------------------------------------------------
 
 
+def _check_question(request):
+    if request.get("manager") not in MANAGERS:
+        raise Refused("invalid", "unknown package manager")
+    if request.get("scope") not in SCOPES or not isinstance(request.get("removals"), bool):
+        raise Refused("invalid", "invalid scope")
+    names = request.get("names")
+    if not isinstance(names, list) or (request["scope"] == "packages") != bool(names):
+        raise Refused("invalid", "invalid names")
+    for name in names:
+        if not isinstance(name, str) or not _NAME.match(name):
+            raise Refused("invalid", "invalid name of a package")
+
+
 def check(job):
     """Refuse everything that is not one of the known actions with plain values."""
-    if job.get("action") not in ACTIONS:
+    if job.get("action") != "update":
         raise Refused("invalid", "unknown action")
-    if not job.get("packages"):
+    _check_question(job)
+    if not job.get("changes"):
         raise Refused("invalid", "no packages")
-    for package in job["packages"]:
-        for key, pattern in (("name", _NAME), ("version", _VERSION), ("arch", _NAME)):
-            if not isinstance(package.get(key), str) or not pattern.match(package[key]):
+    for entry in job["changes"]:
+        if entry.get("action") not in ("install", "upgrade", "remove"):
+            raise Refused("invalid", "invalid change of a package")
+        for key, pattern in (("name", _NAME), ("new", _VERSION), ("arch", _NAME)):
+            value = entry.get("old" if key == "new" and entry["action"] == "remove" else key)
+            if not isinstance(value, str) or not pattern.match(value):
                 raise Refused("invalid", "invalid %s of a package" % key)
 
 
@@ -250,7 +301,7 @@ def run(folder):
     try:
         check(job)
         with open(os.path.join(folder, "output"), "ab", 0) as output:
-            state.update(ACTIONS[job["action"]](job, output))
+            state.update(update(job, output))
     except Exception as exc:
         state.update(state="failed", reason="%s: %s" % (type(exc).__name__, exc))
     state["finished_at"] = _now()
@@ -258,55 +309,393 @@ def run(folder):
     _save(folder, state)
 
 
-def apt(job, output):
-    packages = job["packages"]
-    names = ["%s:%s" % (entry["name"], entry["arch"]) for entry in packages]
+def update(job, output):
+    """Install what was approved, if that is still what would happen."""
+    try:
+        current = MANAGERS[job["manager"]][1](job)["changes"]
+    except Impossible as exc:
+        return {"state": "outdated", "reason": str(exc)[-2000:]}
+    approved, now = _keys(job["changes"]), _keys(current)
+    if approved != now:
+        differs = sorted({key[1] for key in approved ^ now})
+        return {
+            "state": "outdated",
+            "reason": "the plan has changed: %s" % ", ".join(differs[:20]),
+        }
+    return (apt if job["manager"] == "apt" else dnf)(job["changes"], output)
+
+
+def _keys(changes):
+    return {
+        (e["action"], e["name"], e["arch"], e["old" if e["action"] == "remove" else "new"])
+        for e in changes
+    }
+
+
+class Impossible(Exception):
+    """The package manager cannot carry out what was asked for."""
+
+
+def _settle(first, exact):
+    """Naming the versions can lead to more changes, which then have to be named, too."""
+    changes = first
+    for _ in range(4):
+        if not changes:
+            return []
+        again = exact(changes)
+        if _keys(again) == _keys(changes):
+            return again
+        changes = again
+    raise Impossible("the package manager gives a different answer every time")
+
+
+# --- apt ----------------------------------------------------------------------
+
+_INST = re.compile(r"Inst ([^\s:]+)\S* (?:\[([^\]]*)\] )?\((\S+) (.*?) ?\[(\w+)\]\)")
+_REMV = re.compile(r"Remv ([^\s:]+)(?::(\w+))? \[([^\]]*)\]")
+
+
+def refresh_apt():
+    # Without the option a source that cannot be reached is only a warning.
+    code, text = _output(
+        ["apt-get", "-o", "APT::Update::Error-Mode=any", "update"], REFRESH_SECONDS
+    )
+    problems = [line for line in text.splitlines() if line.startswith(("E: ", "W: "))]
+    return "" if code == 0 else " ".join(problems or [text.strip()])[:500]
+
+
+def preview_apt(question):
+    removals = question["removals"]
+    upgrade = ["full-upgrade"] if removals else ["--with-new-pkgs", "upgrade"]
+    offered, skipped = _simulate(upgrade)
+    first = [entry for entry in offered if entry["action"] == "upgrade"]
+    if question["scope"] == "all":
+        first = offered
+    elif question["scope"] == "packages":
+        first = [entry for entry in first if entry["name"] in question["names"]]
+    elif first:
+        secure = _security_updates([entry["name"] for entry in first])
+        first = [entry for entry in first if entry["name"] in secure]
+    changes = _settle(first, lambda known: _simulate(_apt_command(known, removals))[0])
+    held = _lines(["apt-mark", "showhold"])
+    for entry in skipped:
+        if entry["name"] in held:
+            entry["reason"] = "held"
+    _apt_sources(changes)
+    return {"changes": changes, "skipped": skipped, "held": held}
+
+
+def _apt_command(changes, removals):
+    command = ["install"]
+    if not removals:
+        command.append("--no-remove")
+    return command + [
+        "%s=%s" % (_apt_name(entry), entry["new"])
+        for entry in changes
+        if entry["action"] != "remove"
+    ]
+
+
+def _apt_name(entry):
+    return "%s:%s" % (entry["name"], entry["arch"])
+
+
+def _simulate(command):
+    code, text = _output(["apt-get", "--simulate"] + command, PREVIEW_SECONDS)
+    if code != 0:
+        raise Impossible(text.split("Reading state information...", 1)[-1].strip())
+    changes, skipped, reason = [], [], ""
+    for line in text.splitlines():
+        if line.startswith("Inst "):
+            match = _INST.match(line)
+            if not match:
+                raise Impossible("unknown line: %s" % line)
+            name, old, new, origin, arch = match.groups()
+            changes.append(
+                _change("upgrade" if old else "install", name, arch, old or "", new, origin)
+            )
+        elif line.startswith("Remv "):
+            match = _REMV.match(line)
+            if not match:
+                raise Impossible("unknown line: %s" % line)
+            name, arch, old = match.groups()
+            changes.append(_change("remove", name, arch or _dpkg_arch(name), old, "", ""))
+        elif not line.startswith(" "):
+            reason = "kept_back" if "have been kept back" in line else ""
+            reason = "phased" if "due to phasing" in line else reason
+        elif reason:
+            skipped += [
+                {"name": name.split(":")[0], "reason": reason} for name in line.split()
+            ]
+    return changes, skipped
+
+
+def _change(action, name, arch, old, new, origin):
+    return {
+        "action": action,
+        "name": name,
+        "arch": arch,
+        "old": old,
+        "new": new,
+        "origin": origin,
+        "source": "",
+    }
+
+
+def _security_updates(names):
+    """Packages with any newer version from a security source.
+
+    Going by the newest version alone would miss packages for which a later
+    ordinary update already contains the fix.
+    """
+    found, name, newer = set(), "", False
+    for line in _lines(["apt-cache", "policy"] + sorted(set(names))):
+        if line and not line.startswith(" "):
+            name, newer = line.split(":")[0], False
+        elif line.strip() == "Version table:":
+            newer = True
+        elif line.startswith(" ***"):
+            newer = False  # the installed version, older ones follow
+        elif newer and re.search(r"-security/", line):
+            found.add(name)
+    return found
+
+
+def _apt_sources(changes):
+    """The source packages, which the vulnerability data is about."""
+    wanted = [
+        entry["name"] + (":" + entry["arch"] if entry["arch"] != "all" else "") + "=" + entry["new"]
+        for entry in changes
+        if entry["new"]
+    ]
+    if not wanted:
+        return
+    known, fields = {}, {}
+    for line in _lines(["apt-cache", "show"] + wanted) + [""]:
+        if line.strip():
+            key, _, value = line.partition(": ")
+            fields[key] = value
+            continue
+        if "Package" in fields:
+            known[fields["Package"], fields.get("Version")] = fields.get("Source", "")
+        fields = {}
+    for entry in changes:
+        if entry["new"]:
+            entry["source"] = known.get((entry["name"], entry["new"]), "") or entry["name"]
+
+
+def apt(changes, output):
+    packages = [entry for entry in changes if entry["action"] != "remove"]
+    names = [_apt_name(entry) for entry in packages]
     # apt remembers which packages were only installed as dependencies. Naming
     # them here would change that, and they would never be cleaned up again.
     automatic = [name for name in names if not _dpkg_version(name)]
     automatic += _lines(["apt-mark", "showauto"] + names)
     code = _call(
         [
-            *("apt-get", "install", "--yes", "--no-remove"),
+            *("apt-get", "--yes"),
             # Changed configuration files are kept.
             *("-o", "Dpkg::Options::=--force-confdef", "-o", "Dpkg::Options::=--force-confold"),
             *("-o", "DPkg::Lock::Timeout=120"),
-            *("%s=%s" % (name, entry["version"]) for name, entry in zip(names, packages)),
+            *_apt_command(changes, any(entry["action"] == "remove" for entry in changes)),
         ],
         output,
     )
     installed = [name for name in automatic if _dpkg_version(name)]
     if installed:
         _call(["apt-mark", "auto"] + sorted(set(installed)), output)
-    versions = {name: [_dpkg_version(name)] for name in names}
-    return _result(code, zip(names, packages), versions)
+    return _result(code, changes, lambda entry: [_dpkg_version(_apt_name(entry))])
 
 
-def dnf(job, output):
-    packages = job["packages"]
-    names = ["%s.%s" % (entry["name"], entry["arch"]) for entry in packages]
+# --- dnf ----------------------------------------------------------------------
+
+# The package data must not be replaced between the comparison and the installation.
+_DNF = ["dnf", "--setopt=*.metadata_expire=-1"]
+_SECTIONS = {
+    "Installing": "install",
+    "Installing dependencies": "install",
+    "Installing weak dependencies": "install",
+    "Installing group/module packages": "install",
+    "Upgrading": "upgrade",
+    "Removing": "remove",
+    "Removing dependent packages": "remove",
+    "Removing unused dependencies": "remove",
+}
+
+
+def refresh_dnf():
+    code, text = _output(["dnf", "--refresh", "makecache"], REFRESH_SECONDS)
+    # A source that may be skipped is no error for dnf.
+    problems = [
+        line
+        for line in text.splitlines()
+        if re.match(r"(Error|Failed|Ignoring|>>> |\s*- (Curl|Status)|Warning)", line)
+    ]
+    return "" if code == 0 and not problems else " ".join(problems or [text.strip()])[:500]
+
+
+def preview_dnf(question):
+    command = ["upgrade"]
+    if question["scope"] == "security":
+        command.append("--security")
+    first, skipped = _dnf_preview(command + question["names"])
+    changes = _settle(first, lambda known: _dnf_preview(_dnf_command(known))[0])
+    _dnf_sources(changes)
+    return {"changes": changes, "skipped": skipped, "held": _dnf_held()}
+
+
+def _rpm_spec(entry):
+    return "%s-%s.%s" % (entry["name"], entry["new"], entry["arch"])
+
+
+def _dnf_command(changes):
     # New dependencies cannot be named with "upgrade". They are only verified.
-    known = [entry for name, entry in zip(names, packages) if _rpm_versions(name)]
+    known = [
+        entry for entry in changes if entry["action"] != "remove" and _rpm_versions(entry["name"])
+    ]
     if not known:
-        return {"state": "failed", "reason": "none of the packages is installed"}
-    code = _call(
-        ["dnf", "--assumeyes", "upgrade"]
-        + ["%s-%s.%s" % (entry["name"], entry["version"], entry["arch"]) for entry in known],
-        output,
+        raise Impossible("none of the packages is installed")
+    return ["upgrade"] + [_rpm_spec(entry) for entry in known]
+
+
+def _dnf_preview(command):
+    code, text = _output(_DNF + ["--assumeno"] + command, PREVIEW_SECONDS)
+    if not re.search(r"^Transaction Summary:?$", text, re.M):
+        if code == 0:
+            return [], []  # nothing to do
+        raise Impossible(text.strip())
+    return read_dnf(text)
+
+
+def read_dnf(text):
+    """The table of dnf 4 and 5. Long names are wrapped, so words count and not lines.
+
+    Anything unknown is an error. A change that is not understood must not be left out.
+    """
+    changes, skipped, action, words = [], [], None, []
+    counted = {"install": 0, "upgrade": 0, "remove": 0}
+    table, _, summary = text.rpartition("Transaction Summary")
+    body = re.split(r"^ ?Package +Arch.*\n(?:=+\n)?", table, maxsplit=1, flags=re.M)
+    if len(body) != 2:
+        raise Impossible("the answer of dnf has no table")
+    for line in body[1].splitlines():
+        if not line.strip() or set(line) == {"="}:
+            continue
+        if not line.startswith(" "):
+            title = line.strip().rstrip(":")
+            if words:
+                raise Impossible("incomplete entry: %s" % " ".join(words))
+            action = "skip" if title.startswith("Skipping") else _SECTIONS.get(title)
+            if action is None and not title.startswith(("(", "or part")):
+                raise Impossible("unknown change: %s" % line)
+            continue
+        words += line.split()
+        if words[0] == "replacing":
+            old = _replaced(words)
+            if old is None:
+                continue
+            last = changes[-1]
+            if old["name"] != last["name"]:
+                changes.insert(-1, old)  # replaced by a package with another name
+            else:
+                last["old"] = old["old"]
+            words = []
+        elif len(words) == 6 and action:
+            name, arch, version, origin = words[:4]
+            version = version if ":" in version else "0:" + version
+            if action == "skip":
+                skipped.append({"name": name, "reason": "kept_back"})
+            elif action == "remove":
+                changes.append(_change(action, name, arch, version, "", ""))
+            else:
+                changes.append(_change(action, name, arch, "", version, origin))
+            if action != "skip":
+                counted[action] += 1
+            words = []
+    if words:
+        raise Impossible("incomplete entry: %s" % " ".join(words))
+    for title, key in (("Install", "install"), ("Upgrad", "upgrade"), ("Remov", "remove")):
+        found = re.search(r"^ ?%s(?:e|ing)?:? +(\d+) +[Pp]ackage" % title, summary, re.M)
+        if (int(found.group(1)) if found else 0) != counted[key]:
+            raise Impossible("the answer of dnf was not understood")
+    if re.search(r"^ ?(Downgrad|Reinstall)", summary, re.M):
+        raise Impossible("dnf would install an older version")
+    for entry in changes:
+        if entry["action"] == "upgrade" and not entry["old"]:
+            versions = _rpm_versions("%s.%s" % (entry["name"], entry["arch"]))
+            entry["old"] = (versions or _rpm_versions(entry["name"]) or [""])[-1]
+    return changes, skipped
+
+
+def _replaced(words):
+    """dnf 4: replacing NAME.ARCH VERSION. dnf 5: replacing NAME ARCH VERSION REPO SIZE UNIT."""
+    if len(words) == 3 and re.search(r"\d-", words[2]) and "." in words[1]:
+        name, _, arch = words[1].rpartition(".")
+        version = words[2]
+    elif len(words) == 7:
+        name, arch, version = words[1:4]
+    else:
+        return None
+    return _change("remove", name, arch, version if ":" in version else "0:" + version, "", "")
+
+
+def _dnf_sources(changes):
+    wanted = [_rpm_spec(entry) for entry in changes if entry["new"]]
+    if not wanted:
+        return
+    query = "%{name}|%{epoch}|%{version}|%{release}|%{arch}|%{sourcerpm}\\n"
+    # The error output is not mixed in, it would end up between the lines.
+    known = {}
+    for line in _lines(_DNF + ["--quiet", "repoquery", "--qf", query] + wanted):
+        fields = line.split("|")
+        if len(fields) == 6:
+            known["%s-%s:%s-%s.%s" % tuple(fields[:5])] = fields[5]
+    for entry in changes:
+        if entry["new"]:
+            entry["source"] = known.get(_rpm_spec(entry), "")
+
+
+def _dnf_held():
+    held = []
+    for line in _lines(["dnf", "--quiet", "versionlock", "list"]):
+        found = re.match(r"Package name: (\S+)$", line)  # dnf 5
+        if found:
+            held.append(found.group(1))
+        elif re.match(r"\S+-\d+:[^-]+-\S+$", line):  # dnf 4
+            held.append(line.rsplit("-", 2)[0])
+    try:
+        with open("/etc/dnf/dnf.conf") as file:
+            for line in file:
+                key, _, value = line.partition("=")
+                if key.strip() in ("exclude", "excludepkgs"):
+                    held += value.replace(",", " ").split()
+    except OSError:
+        pass
+    return sorted(set(held))
+
+
+def dnf(changes, output):
+    code = _call(_DNF + ["--assumeyes"] + _dnf_command(changes), output)
+    return _result(
+        code, changes, lambda entry: _rpm_versions("%s.%s" % (entry["name"], entry["arch"]))
     )
-    return _result(code, zip(names, packages), {name: _rpm_versions(name) for name in names})
 
 
-def _result(code, wanted, versions):
+def _result(code, changes, versions):
     """The exit code alone is not enough: dnf skips unknown versions and reports success."""
-    missing = [name for name, entry in wanted if entry["version"] not in versions[name]]
+    missing = []
+    for entry in changes:
+        found = versions(entry)
+        removed = entry["action"] == "remove"
+        if (entry["old"] in found) if removed else (entry["new"] not in found):
+            missing.append("%s.%s" % (entry["name"], entry["arch"]))
     if code != 0:
         return {"state": "failed", "exit_code": code, "reason": "", "missing": missing}
     if missing:
         return {
             "state": "failed",
             "exit_code": 0,
-            "reason": "not in the requested version: %s" % ", ".join(missing[:20]),
+            "reason": "not as requested: %s" % ", ".join(missing[:20]),
             "missing": missing,
         }
     return {"state": "done", "exit_code": 0}
@@ -316,6 +705,11 @@ def _dpkg_version(name):
     lines = _lines(["dpkg-query", "-W", "-f", "${db:Status-Status} ${Version}\\n", name])
     found = [line.split(" ", 1)[1] for line in lines if line.startswith("installed ")]
     return found[0] if found else ""
+
+
+def _dpkg_arch(name):
+    lines = _lines(["dpkg-query", "-W", "-f", "${Architecture}\\n", name])
+    return lines[0] if lines else ""
 
 
 def _rpm_versions(name):
@@ -330,6 +724,22 @@ def _call(command, output):
     ).returncode
 
 
+def _output(command, seconds):
+    """Exit code and everything a command that changes nothing has printed."""
+    try:
+        done = subprocess.run(
+            command,
+            env=ENVIRONMENT,
+            stdin=subprocess.DEVNULL,
+            stdout=subprocess.PIPE,
+            stderr=subprocess.STDOUT,
+            timeout=seconds,
+        )
+    except (OSError, subprocess.TimeoutExpired) as exc:
+        raise Impossible(str(exc))
+    return done.returncode, done.stdout.decode("utf-8", "replace")
+
+
 def _lines(command):
     done = subprocess.run(
         command,
@@ -341,7 +751,7 @@ def _lines(command):
     return done.stdout.decode("utf-8", "replace").splitlines()
 
 
-ACTIONS = {"apt": apt, "dnf": dnf}
+MANAGERS = {"apt": (refresh_apt, preview_apt), "dnf": (refresh_dnf, preview_dnf)}
 
 
 if __name__ == "__main__":

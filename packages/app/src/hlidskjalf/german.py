@@ -104,6 +104,28 @@ GERMAN = {
         "Trivy hat nur {seen} von {count} Paketen gelesen."
     ),
     "The package list is empty.": "Die Paketliste ist leer.",
+    "There is no data from {host} yet.": "Von {host} gibt es noch keine Daten.",
+    "Updates of {host} are not possible with this app.": (
+        "{host} lässt sich mit dieser App nicht aktualisieren."
+    ),
+    "The package data could not be refreshed completely: {reason}": (
+        "Die Paketdaten ließen sich nicht vollständig auffrischen: {reason}"
+    ),
+    "The stored package list is older than these packages: {names}": (
+        "Die gespeicherte Paketliste ist älter als diese Pakete: {names}"
+    ),
+    "The effect on vulnerabilities is unknown, the package list is missing.": (
+        "Die Wirkung auf Schwachstellen ist unbekannt, die Paketliste fehlt."
+    ),
+    "The effect on vulnerabilities is unknown, dnf did not list security updates.": (
+        "Die Wirkung auf Schwachstellen ist unbekannt, dnf hat keine Sicherheitsupdates genannt."
+    ),
+    "The effect on vulnerabilities is unknown, the vulnerability data is missing.": (
+        "Die Wirkung auf Schwachstellen ist unbekannt, die Schwachstellendaten fehlen."
+    ),
+    "The effect on vulnerabilities is unknown: {reason}": (
+        "Die Wirkung auf Schwachstellen ist unbekannt: {reason}"
+    ),
     "There is no vulnerability data for {system}.": (
         "Für {system} gibt es keine Schwachstellendaten."
     ),

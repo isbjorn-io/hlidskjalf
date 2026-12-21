@@ -1,0 +1,490 @@
+Updating and loading repositories:
+Repositories loaded.
+Package                                    Arch   Version                      Repository                            Size
+Upgrading:
+ 7zip                                      x86_64 0:26.06-1.fc44               updates                            3.3 MiB
+   replacing 7zip                          x86_64 0:25.01-5.fc44               4e4a4f70cfdd4047b39087e8606c2591   3.3 MiB
+ NetworkManager                            x86_64 1:1.56.1-3.fc44              updates                            6.1 MiB
+   replacing NetworkManager                x86_64 1:1.56.0-1.fc44              4e4a4f70cfdd4047b39087e8606c2591   6.0 MiB
+ NetworkManager-libnm                      x86_64 1:1.56.1-3.fc44              updates                           10.2 MiB
+   replacing NetworkManager-libnm          x86_64 1:1.56.0-1.fc44              4e4a4f70cfdd4047b39087e8606c2591  10.2 MiB
+ aardvark-dns                              x86_64 2:1.17.1-1.fc44              updates                            2.3 MiB
+   replacing aardvark-dns                  x86_64 2:1.17.0-3.fc44              4e4a4f70cfdd4047b39087e8606c2591   2.4 MiB
+ audit                                     x86_64 0:4.2.2-2.fc44               updates                          550.0 KiB
+   replacing audit                         x86_64 0:4.1.4-1.fc44               4e4a4f70cfdd4047b39087e8606c2591 516.6 KiB
+ audit-libs                                x86_64 0:4.2.2-2.fc44               updates                          402.6 KiB
+   replacing audit-libs                    x86_64 0:4.1.4-1.fc44               4e4a4f70cfdd4047b39087e8606c2591 390.5 KiB
+ audit-rules                               x86_64 0:4.2.2-2.fc44               updates                          121.4 KiB
+   replacing audit-rules                   x86_64 0:4.1.4-1.fc44               4e4a4f70cfdd4047b39087e8606c2591 121.3 KiB
+ btrfs-progs                               x86_64 0:7.1-1.fc44                 updates                            6.5 MiB
+   replacing btrfs-progs                   x86_64 0:6.19.1-1.fc44              4e4a4f70cfdd4047b39087e8606c2591   6.4 MiB
+ c-ares                                    x86_64 0:1.34.9-1.fc44              updates                          306.2 KiB
+   replacing c-ares                        x86_64 0:1.34.6-3.fc44              4e4a4f70cfdd4047b39087e8606c2591 281.5 KiB
+ ca-certificates                           noarch 0:2026.2.92_v9.0.319-2.fc44  updates                            2.7 MiB
+   replacing ca-certificates               noarch 0:2025.2.80_v9.0.304-6.fc44  4e4a4f70cfdd4047b39087e8606c2591   2.7 MiB
+ checkpolicy                               x86_64 0:3.11-1.fc44                updates                            1.7 MiB
+   replacing checkpolicy                   x86_64 0:3.10-1.fc44                4e4a4f70cfdd4047b39087e8606c2591   1.7 MiB
+ chrony                                    x86_64 0:4.9-1.fc44                 updates                          718.1 KiB
+   replacing chrony                        x86_64 0:4.8-5.fc44                 4e4a4f70cfdd4047b39087e8606c2591 710.0 KiB
+ cloud-init                                noarch 0:26.1-1.fc44                updates                            6.7 MiB
+   replacing cloud-init                    noarch 0:25.3-3.fc44                4e4a4f70cfdd4047b39087e8606c2591   6.7 MiB
+ container-selinux                         noarch 4:2.251.0-1.fc44             updates                           75.7 KiB
+   replacing container-selinux             noarch 4:2.247.0-1.fc44             4e4a4f70cfdd4047b39087e8606c2591  74.3 KiB
+ containers-common                         noarch 5:0.67.2-1.fc44              updates                          134.0 KiB
+   replacing containers-common             noarch 5:0.67.0-1.fc44              4e4a4f70cfdd4047b39087e8606c2591 133.5 KiB
+ containers-common-extra                   noarch 5:0.67.2-1.fc44              updates                            0.0   B
+   replacing containers-common-extra       noarch 5:0.67.0-1.fc44              4e4a4f70cfdd4047b39087e8606c2591   0.0   B
+ coreutils                                 x86_64 0:9.10-5.fc44                updates                            5.7 MiB
+   replacing coreutils                     x86_64 0:9.10-3.fc44                4e4a4f70cfdd4047b39087e8606c2591   5.6 MiB
+ coreutils-common                          x86_64 0:9.10-5.fc44                updates                           10.7 MiB
+   replacing coreutils-common              x86_64 0:9.10-3.fc44                4e4a4f70cfdd4047b39087e8606c2591  10.7 MiB
+ cracklib                                  x86_64 0:2.10.3-1.fc44              updates                          234.6 KiB
+   replacing cracklib                      x86_64 0:2.9.11-10.fc44             4e4a4f70cfdd4047b39087e8606c2591 225.7 KiB
+ cracklib-dicts                            x86_64 0:2.10.3-1.fc44              updates                            9.4 MiB
+   replacing cracklib-dicts                x86_64 0:2.9.11-10.fc44             4e4a4f70cfdd4047b39087e8606c2591   9.3 MiB
+ criu                                      x86_64 0:4.3.1-1.fc44               updates                            1.8 MiB
+   replacing criu                          x86_64 0:4.2-13.fc44                4e4a4f70cfdd4047b39087e8606c2591   1.6 MiB
+ criu-libs                                 x86_64 0:4.3.1-1.fc44               updates                           97.7 KiB
+   replacing criu-libs                     x86_64 0:4.2-13.fc44                4e4a4f70cfdd4047b39087e8606c2591  89.1 KiB
+ crun                                      x86_64 0:1.30-1.fc44                updates                          634.4 KiB
+   replacing crun                          x86_64 0:1.27-1.fc44                4e4a4f70cfdd4047b39087e8606c2591 601.8 KiB
+ cryptsetup-libs                           x86_64 0:2.8.9-1.fc44               updates                            3.1 MiB
+   replacing cryptsetup-libs               x86_64 0:2.8.4-1.fc44               4e4a4f70cfdd4047b39087e8606c2591   2.7 MiB
+ curl                                      x86_64 0:8.18.0-17.fc44             updates                          480.1 KiB
+   replacing curl                          x86_64 0:8.18.0-4.fc44              4e4a4f70cfdd4047b39087e8606c2591 480.0 KiB
+ dbus                                      x86_64 1:1.16.6-1.fc44              updates                            0.0   B
+   replacing dbus                          x86_64 1:1.16.2-1.fc44              4e4a4f70cfdd4047b39087e8606c2591   0.0   B
+ dbus-common                               noarch 1:1.16.6-1.fc44              updates                           11.2 KiB
+   replacing dbus-common                   noarch 1:1.16.2-1.fc44              4e4a4f70cfdd4047b39087e8606c2591  11.2 KiB
+ dbus-libs                                 x86_64 1:1.16.6-1.fc44              updates                          357.5 KiB
+   replacing dbus-libs                     x86_64 1:1.16.2-1.fc44              4e4a4f70cfdd4047b39087e8606c2591 357.4 KiB
+ device-mapper-persistent-data             x86_64 0:1.3.4-1.fc44               updates                            3.0 MiB
+   replacing device-mapper-persistent-data x86_64 0:1.3.1-3.fc44               4e4a4f70cfdd4047b39087e8606c2591   3.1 MiB
+ dhcpcd                                    x86_64 0:10.5.2-2.fc44              updates                          527.7 KiB
+   replacing dhcpcd                        x86_64 0:10.3.0-4.fc44              4e4a4f70cfdd4047b39087e8606c2591 512.6 KiB
+ dnf-data                                  noarch 0:4.25.0-1.fc44              updates                          139.2 KiB
+   replacing dnf-data                      noarch 0:4.24.0-3.fc44              4e4a4f70cfdd4047b39087e8606c2591  39.7 KiB
+ dnf5                                      x86_64 0:5.4.10.0-1.fc44            updates                            3.8 MiB
+   replacing dnf5                          x86_64 0:5.4.1.0-1.fc44             4e4a4f70cfdd4047b39087e8606c2591   3.1 MiB
+ dnf5-plugins                              x86_64 0:5.4.10.0-1.fc44            updates                            2.0 MiB
+   replacing dnf5-plugins                  x86_64 0:5.4.1.0-1.fc44             4e4a4f70cfdd4047b39087e8606c2591   1.6 MiB
+ dracut                                    x86_64 0:108-8.fc44                 updates                            1.6 MiB
+   replacing dracut                        x86_64 0:108-6.fc44                 4e4a4f70cfdd4047b39087e8606c2591   1.6 MiB
+ dracut-config-generic                     x86_64 0:108-8.fc44                 updates                           14.0   B
+   replacing dracut-config-generic         x86_64 0:108-6.fc44                 4e4a4f70cfdd4047b39087e8606c2591  14.0   B
+ elfutils-debuginfod-client                x86_64 0:0.197-1.fc44               updates                           83.9 KiB
+   replacing elfutils-debuginfod-client    x86_64 0:0.194-5.fc44               4e4a4f70cfdd4047b39087e8606c2591  83.7 KiB
+ elfutils-default-yama-scope               noarch 0:0.197-1.fc44               updates                            1.8 KiB
+   replacing elfutils-default-yama-scope   noarch 0:0.194-5.fc44               4e4a4f70cfdd4047b39087e8606c2591   1.8 KiB
+ elfutils-libelf                           x86_64 0:0.197-1.fc44               updates                            1.6 MiB
+   replacing elfutils-libelf               x86_64 0:0.194-5.fc44               4e4a4f70cfdd4047b39087e8606c2591   1.1 MiB
+ elfutils-libs                             x86_64 0:0.197-1.fc44               updates                          719.5 KiB
+   replacing elfutils-libs                 x86_64 0:0.194-5.fc44               4e4a4f70cfdd4047b39087e8606c2591 715.2 KiB
+ expat                                     x86_64 0:2.11.0-1.fc44              updates                          372.6 KiB
+   replacing expat                         x86_64 0:2.7.3-2.fc44               4e4a4f70cfdd4047b39087e8606c2591 316.8 KiB
+ fedora-gpg-keys                           noarch 0:44-2                       updates                          257.6 KiB
+   replacing fedora-gpg-keys               noarch 0:44-1                       4e4a4f70cfdd4047b39087e8606c2591 133.4 KiB
+ fedora-release-cloud                      noarch 0:44-19                      updates                            0.0   B
+   replacing fedora-release-cloud          noarch 0:44-17                      4e4a4f70cfdd4047b39087e8606c2591   0.0   B
+ fedora-release-common                     noarch 0:44-19                      updates                           20.7 KiB
+   replacing fedora-release-common         noarch 0:44-17                      4e4a4f70cfdd4047b39087e8606c2591  20.6 KiB
+ fedora-release-identity-cloud             noarch 0:44-19                      updates                            1.4 KiB
+   replacing fedora-release-identity-cloud noarch 0:44-17                      4e4a4f70cfdd4047b39087e8606c2591   1.4 KiB
+ fedora-repos                              noarch 0:44-2                       updates                            4.9 KiB
+   replacing fedora-repos                  noarch 0:44-1                       4e4a4f70cfdd4047b39087e8606c2591   4.9 KiB
+ file                                      x86_64 0:5.48-2.fc44                updates                          101.9 KiB
+   replacing file                          x86_64 0:5.46-9.fc44                4e4a4f70cfdd4047b39087e8606c2591 100.1 KiB
+ file-libs                                 x86_64 0:5.48-2.fc44                updates                           12.3 MiB
+   replacing file-libs                     x86_64 0:5.46-9.fc44                4e4a4f70cfdd4047b39087e8606c2591  11.9 MiB
+ freetype                                  x86_64 0:2.14.3-1.fc44              updates                          918.3 KiB
+   replacing freetype                      x86_64 0:2.14.1-2.fc44              4e4a4f70cfdd4047b39087e8606c2591 922.2 KiB
+ fuse-common                               x86_64 0:3.18.3-1.fc44              updates                           38.0   B
+   replacing fuse-common                   x86_64 0:3.18.2-1.fc44              4e4a4f70cfdd4047b39087e8606c2591  38.0   B
+ fuse-overlayfs                            x86_64 0:1.17-1.fc44                updates                          135.9 KiB
+   replacing fuse-overlayfs                x86_64 0:1.16-2.fc44                4e4a4f70cfdd4047b39087e8606c2591 135.0 KiB
+ fuse3                                     x86_64 0:3.18.3-1.fc44              updates                          139.1 KiB
+   replacing fuse3                         x86_64 0:3.18.2-1.fc44              4e4a4f70cfdd4047b39087e8606c2591 132.4 KiB
+ fuse3-libs                                x86_64 0:3.18.3-1.fc44              updates                          297.8 KiB
+   replacing fuse3-libs                    x86_64 0:3.18.2-1.fc44              4e4a4f70cfdd4047b39087e8606c2591 297.8 KiB
+ gettext-envsubst                          x86_64 0:0.26-5.fc44                updates                           87.5 KiB
+   replacing gettext-envsubst              x86_64 0:0.26-4.fc44                4e4a4f70cfdd4047b39087e8606c2591  74.6 KiB
+ gettext-libs                              x86_64 0:0.26-5.fc44                updates                            2.4 MiB
+   replacing gettext-libs                  x86_64 0:0.26-4.fc44                4e4a4f70cfdd4047b39087e8606c2591   2.3 MiB
+ gettext-runtime                           x86_64 0:0.26-5.fc44                updates                          738.3 KiB
+   replacing gettext-runtime               x86_64 0:0.26-4.fc44                4e4a4f70cfdd4047b39087e8606c2591 707.5 KiB
+ glib2                                     x86_64 0:2.88.4-1.fc44              updates                           15.4 MiB
+   replacing glib2                         x86_64 0:2.88.0-1.fc44              4e4a4f70cfdd4047b39087e8606c2591  15.3 MiB
+ glibc                                     x86_64 0:2.43-10.fc44               updates                            6.9 MiB
+   replacing glibc                         x86_64 0:2.43-2.fc44                4e4a4f70cfdd4047b39087e8606c2591   6.9 MiB
+ glibc-common                              x86_64 0:2.43-10.fc44               updates                            1.0 MiB
+   replacing glibc-common                  x86_64 0:2.43-2.fc44                4e4a4f70cfdd4047b39087e8606c2591   1.0 MiB
+ glibc-gconv-extra                         x86_64 0:2.43-10.fc44               updates                            7.4 MiB
+   replacing glibc-gconv-extra             x86_64 0:2.43-2.fc44                4e4a4f70cfdd4047b39087e8606c2591   7.4 MiB
+ glibc-langpack-en                         x86_64 0:2.43-10.fc44               updates                            5.7 MiB
+   replacing glibc-langpack-en             x86_64 0:2.43-2.fc44                4e4a4f70cfdd4047b39087e8606c2591   5.7 MiB
+ glibc-minimal-langpack                    x86_64 0:2.43-10.fc44               updates                            0.0   B
+   replacing glibc-minimal-langpack        x86_64 0:2.43-2.fc44                4e4a4f70cfdd4047b39087e8606c2591   0.0   B
+ gnupg2                                    x86_64 0:2.4.9-16.fc44              updates                            6.5 MiB
+   replacing gnupg2                        x86_64 0:2.4.9-5.fc44               4e4a4f70cfdd4047b39087e8606c2591   6.5 MiB
+ gnupg2-dirmngr                            x86_64 0:2.4.9-16.fc44              updates                          634.0 KiB
+   replacing gnupg2-dirmngr                x86_64 0:2.4.9-5.fc44               4e4a4f70cfdd4047b39087e8606c2591 633.9 KiB
+ gnupg2-gpg-agent                          x86_64 0:2.4.9-16.fc44              updates                          686.6 KiB
+   replacing gnupg2-gpg-agent              x86_64 0:2.4.9-5.fc44               4e4a4f70cfdd4047b39087e8606c2591 682.5 KiB
+ gnupg2-gpgconf                            x86_64 0:2.4.9-16.fc44              updates                          249.7 KiB
+   replacing gnupg2-gpgconf                x86_64 0:2.4.9-5.fc44               4e4a4f70cfdd4047b39087e8606c2591 249.7 KiB
+ gnupg2-keyboxd                            x86_64 0:2.4.9-16.fc44              updates                          201.2 KiB
+   replacing gnupg2-keyboxd                x86_64 0:2.4.9-5.fc44               4e4a4f70cfdd4047b39087e8606c2591 201.2 KiB
+ gnupg2-verify                             x86_64 0:2.4.9-16.fc44              updates                          360.3 KiB
+   replacing gnupg2-verify                 x86_64 0:2.4.9-5.fc44               4e4a4f70cfdd4047b39087e8606c2591 360.3 KiB
+ gnutls                                    x86_64 0:3.8.14-1.fc44              updates                            3.9 MiB
+   replacing gnutls                        x86_64 0:3.8.12-1.fc44              4e4a4f70cfdd4047b39087e8606c2591   3.7 MiB
+ gpgme                                     x86_64 0:2.0.1-6.fc44               updates                          617.8 KiB
+   replacing gpgme                         x86_64 0:2.0.1-3.fc44               4e4a4f70cfdd4047b39087e8606c2591 617.8 KiB
+ grub2-common                              noarch 1:2.12-67.fc44               updates                            6.2 MiB
+   replacing grub2-common                  noarch 1:2.12-56.fc44               4e4a4f70cfdd4047b39087e8606c2591   6.2 MiB
+ grub2-efi-ia32                            x86_64 1:2.12-67.fc44               updates                            5.2 MiB
+   replacing grub2-efi-ia32                x86_64 1:2.12-56.fc44               4e4a4f70cfdd4047b39087e8606c2591   5.2 MiB
+ grub2-efi-ia32-modules                    noarch 1:2.12-67.fc44               updates                            3.8 MiB
+   replacing grub2-efi-ia32-modules        noarch 1:2.12-56.fc44               4e4a4f70cfdd4047b39087e8606c2591   3.8 MiB
+ grub2-efi-x64                             x86_64 1:2.12-67.fc44               updates                            6.3 MiB
+   replacing grub2-efi-x64                 x86_64 1:2.12-56.fc44               4e4a4f70cfdd4047b39087e8606c2591   6.2 MiB
+ grub2-efi-x64-modules                     noarch 1:2.12-67.fc44               updates                            5.7 MiB
+   replacing grub2-efi-x64-modules         noarch 1:2.12-56.fc44               4e4a4f70cfdd4047b39087e8606c2591   5.7 MiB
+ grub2-pc                                  x86_64 1:2.12-67.fc44               updates                           31.0   B
+   replacing grub2-pc                      x86_64 1:2.12-56.fc44               4e4a4f70cfdd4047b39087e8606c2591  31.0   B
+ grub2-pc-modules                          noarch 1:2.12-67.fc44               updates                            3.2 MiB
+   replacing grub2-pc-modules              noarch 1:2.12-56.fc44               4e4a4f70cfdd4047b39087e8606c2591   3.2 MiB
+ grub2-tools                               x86_64 1:2.12-67.fc44               updates                            7.8 MiB
+   replacing grub2-tools                   x86_64 1:2.12-56.fc44               4e4a4f70cfdd4047b39087e8606c2591   7.8 MiB
+ grub2-tools-efi                           x86_64 1:2.12-67.fc44               updates                            2.6 MiB
+   replacing grub2-tools-efi               x86_64 1:2.12-56.fc44               4e4a4f70cfdd4047b39087e8606c2591   2.6 MiB
+ grub2-tools-extra                         x86_64 1:2.12-67.fc44               updates                            5.1 MiB
+   replacing grub2-tools-extra             x86_64 1:2.12-56.fc44               4e4a4f70cfdd4047b39087e8606c2591   5.1 MiB
+ grub2-tools-minimal                       x86_64 1:2.12-67.fc44               updates                            4.1 MiB
+   replacing grub2-tools-minimal           x86_64 1:2.12-56.fc44               4e4a4f70cfdd4047b39087e8606c2591   4.1 MiB
+ harfbuzz                                  x86_64 0:14.1.0-2.fc44              updates                            2.8 MiB
+   replacing harfbuzz                      x86_64 0:12.3.2-1.fc44              4e4a4f70cfdd4047b39087e8606c2591   2.7 MiB
+ ima-evm-utils-libs                        x86_64 0:1.7-1.fc44                 updates                          100.1 KiB
+   replacing ima-evm-utils-libs            x86_64 0:1.6.2-8.fc44               4e4a4f70cfdd4047b39087e8606c2591  60.6 KiB
+ kbd                                       x86_64 0:2.9.0-4.fc44               updates                            1.4 MiB
+   replacing kbd                           x86_64 0:2.9.0-3.fc44               4e4a4f70cfdd4047b39087e8606c2591   1.4 MiB
+ kbd-legacy                                noarch 0:2.9.0-4.fc44               updates                          559.6 KiB
+   replacing kbd-legacy                    noarch 0:2.9.0-3.fc44               4e4a4f70cfdd4047b39087e8606c2591 559.6 KiB
+ kbd-misc                                  noarch 0:2.9.0-4.fc44               updates                            2.4 MiB
+   replacing kbd-misc                      noarch 0:2.9.0-3.fc44               4e4a4f70cfdd4047b39087e8606c2591   2.4 MiB
+ krb5-libs                                 x86_64 0:1.22.3-1.fc44              updates                            2.4 MiB
+   replacing krb5-libs                     x86_64 0:1.22.2-2.fc44              4e4a4f70cfdd4047b39087e8606c2591   2.4 MiB
+ less                                      x86_64 0:710-2.fc44                 updates                          488.6 KiB
+   replacing less                          x86_64 0:691-2.fc44                 4e4a4f70cfdd4047b39087e8606c2591 464.5 KiB
+ libacl                                    x86_64 0:2.4.0-1.fc44               updates                           39.9 KiB
+   replacing libacl                        x86_64 0:2.3.2-6.fc44               4e4a4f70cfdd4047b39087e8606c2591  35.8 KiB
+ libarchive                                x86_64 0:3.8.7-1.fc44               updates                            1.0 MiB
+   replacing libarchive                    x86_64 0:3.8.4-2.fc44               4e4a4f70cfdd4047b39087e8606c2591 991.2 KiB
+ libattr                                   x86_64 0:2.6.0-1.fc44               updates                           24.3 KiB
+   replacing libattr                       x86_64 0:2.5.2-8.fc44               4e4a4f70cfdd4047b39087e8606c2591  24.3 KiB
+ libblkid                                  x86_64 0:2.41.6-1.fc44              updates                          274.3 KiB
+   replacing libblkid                      x86_64 0:2.41.3-12.fc44             4e4a4f70cfdd4047b39087e8606c2591 274.3 KiB
+ libbpf                                    x86_64 2:1.6.3-2.fc44               updates                          442.7 KiB
+   replacing libbpf                        x86_64 2:1.6.3-1.fc44               4e4a4f70cfdd4047b39087e8606c2591 442.7 KiB
+ libbrotli                                 x86_64 0:1.2.1-1.fc44               updates                          865.0 KiB
+   replacing libbrotli                     x86_64 0:1.2.0-3.fc44               4e4a4f70cfdd4047b39087e8606c2591 865.0 KiB
+ libcap                                    x86_64 0:2.78-1.fc44                updates                          212.1 KiB
+   replacing libcap                        x86_64 0:2.77-2.fc44                4e4a4f70cfdd4047b39087e8606c2591 212.1 KiB
+ libcap-ng                                 x86_64 0:1.0-1.fc44                 updates                           68.8 KiB
+   replacing libcap-ng                     x86_64 0:0.9.2-1.fc44               4e4a4f70cfdd4047b39087e8606c2591  68.7 KiB
+ libcomps                                  x86_64 0:0.1.25-1.fc44              updates                          209.2 KiB
+   replacing libcomps                      x86_64 0:0.1.24-1.fc44              4e4a4f70cfdd4047b39087e8606c2591 209.2 KiB
+ libcurl                                   x86_64 0:8.18.0-17.fc44             updates                            1.0 MiB
+   replacing libcurl                       x86_64 0:8.18.0-4.fc44              4e4a4f70cfdd4047b39087e8606c2591   1.0 MiB
+ libdnf                                    x86_64 0:0.77.0-1.fc44              updates                            2.3 MiB
+   replacing libdnf                        x86_64 0:0.75.0-2.fc44              4e4a4f70cfdd4047b39087e8606c2591   2.2 MiB
+ libdnf5                                   x86_64 0:5.4.10.0-1.fc44            updates                            5.1 MiB
+   replacing libdnf5                       x86_64 0:5.4.1.0-1.fc44             4e4a4f70cfdd4047b39087e8606c2591   4.3 MiB
+ libdnf5-cli                               x86_64 0:5.4.10.0-1.fc44            updates                            1.2 MiB
+   replacing libdnf5-cli                   x86_64 0:5.4.1.0-1.fc44             4e4a4f70cfdd4047b39087e8606c2591   1.0 MiB
+ libedit                                   x86_64 0:3.1-59.20260512cvs.fc44    updates                          248.3 KiB
+   replacing libedit                       x86_64 0:3.1-58.20251016cvs.fc44    4e4a4f70cfdd4047b39087e8606c2591 248.1 KiB
+ libevent                                  x86_64 0:2.1.13-1.fc44              updates                          980.7 KiB
+   replacing libevent                      x86_64 0:2.1.12-17.fc44             4e4a4f70cfdd4047b39087e8606c2591 978.7 KiB
+ libfdisk                                  x86_64 0:2.41.6-1.fc44              updates                          388.3 KiB
+   replacing libfdisk                      x86_64 0:2.41.3-12.fc44             4e4a4f70cfdd4047b39087e8606c2591 388.3 KiB
+ libgcc                                    x86_64 0:16.2.1-3.fc44              updates                          270.6 KiB
+   replacing libgcc                        x86_64 0:16.0.1-0.10.fc44           4e4a4f70cfdd4047b39087e8606c2591 270.7 KiB
+ libgcrypt                                 x86_64 0:1.12.2-1.fc44              updates                            1.7 MiB
+   replacing libgcrypt                     x86_64 0:1.12.1-1.fc44              4e4a4f70cfdd4047b39087e8606c2591   1.7 MiB
+ libgomp                                   x86_64 0:16.2.1-3.fc44              updates                          577.5 KiB
+   replacing libgomp                       x86_64 0:16.0.1-0.10.fc44           4e4a4f70cfdd4047b39087e8606c2591 577.2 KiB
+ liblastlog2                               x86_64 0:2.41.6-1.fc44              updates                           41.6 KiB
+   replacing liblastlog2                   x86_64 0:2.41.3-12.fc44             4e4a4f70cfdd4047b39087e8606c2591  37.6 KiB
+ libldb                                    x86_64 2:4.24.10-1.fc44             updates                          465.5 KiB
+   replacing libldb                        x86_64 2:4.24.0-6.fc44              4e4a4f70cfdd4047b39087e8606c2591 465.6 KiB
+ libmd                                     x86_64 0:1.3.0-1.fc44               updates                          131.6 KiB
+   replacing libmd                         x86_64 0:1.1.0-9.fc44               4e4a4f70cfdd4047b39087e8606c2591 106.7 KiB
+ libmodulemd                               x86_64 0:2.15.4-1.fc44              updates                          692.5 KiB
+   replacing libmodulemd                   x86_64 0:2.15.2-7.fc44              4e4a4f70cfdd4047b39087e8606c2591 689.7 KiB
+ libmount                                  x86_64 0:2.41.6-1.fc44              updates                          392.6 KiB
+   replacing libmount                      x86_64 0:2.41.3-12.fc44             4e4a4f70cfdd4047b39087e8606c2591 388.6 KiB
+ libnghttp2                                x86_64 0:1.68.0-5.fc44              updates                          166.1 KiB
+   replacing libnghttp2                    x86_64 0:1.68.0-3.fc44              4e4a4f70cfdd4047b39087e8606c2591 166.1 KiB
+ libnghttp3                                x86_64 0:1.19.0-1.fc44              updates                          163.4 KiB
+   replacing libnghttp3                    x86_64 0:1.15.0-1.fc44              4e4a4f70cfdd4047b39087e8606c2591 159.2 KiB
+ libnvme                                   x86_64 0:1.16.2-1.fc44              updates                          309.7 KiB
+   replacing libnvme                       x86_64 0:1.16.1-2.fc44              4e4a4f70cfdd4047b39087e8606c2591 301.7 KiB
+ libpng                                    x86_64 2:1.6.59-1.fc44              updates                          249.6 KiB
+   replacing libpng                        x86_64 2:1.6.55-1.fc44              4e4a4f70cfdd4047b39087e8606c2591 249.6 KiB
+ librepo                                   x86_64 0:1.22.1-1.fc44              updates                          257.3 KiB
+   replacing librepo                       x86_64 0:1.20.0-5.fc44              4e4a4f70cfdd4047b39087e8606c2591 253.0 KiB
+ libseccomp                                x86_64 0:2.6.1-2.fc44               updates                          222.2 KiB
+   replacing libseccomp                    x86_64 0:2.6.0-3.fc44               4e4a4f70cfdd4047b39087e8606c2591 224.8 KiB
+ libsecret                                 x86_64 0:0.21.8.2-2.fc44            updates                          485.5 KiB
+   replacing libsecret                     x86_64 0:0.21.7-10.fc44             4e4a4f70cfdd4047b39087e8606c2591 581.0 KiB
+ libselinux                                x86_64 0:3.11-2.fc44                updates                          205.2 KiB
+   replacing libselinux                    x86_64 0:3.10-1.fc44                4e4a4f70cfdd4047b39087e8606c2591 201.0 KiB
+ libselinux-utils                          x86_64 0:3.11-2.fc44                updates                          305.8 KiB
+   replacing libselinux-utils              x86_64 0:3.10-1.fc44                4e4a4f70cfdd4047b39087e8606c2591 305.7 KiB
+ libsemanage                               x86_64 0:3.11-1.fc44                updates                          316.4 KiB
+   replacing libsemanage                   x86_64 0:3.10-1.fc44                4e4a4f70cfdd4047b39087e8606c2591 312.3 KiB
+ libsepol                                  x86_64 0:3.11-1.fc44                updates                          862.1 KiB
+   replacing libsepol                      x86_64 0:3.10-1.fc44                4e4a4f70cfdd4047b39087e8606c2591 870.0 KiB
+ libsmartcols                              x86_64 0:2.41.6-1.fc44              updates                          188.3 KiB
+   replacing libsmartcols                  x86_64 0:2.41.3-12.fc44             4e4a4f70cfdd4047b39087e8606c2591 188.3 KiB
+ libsolv                                   x86_64 0:0.7.41-1.fc44              updates                          985.8 KiB
+   replacing libsolv                       x86_64 0:0.7.36-2.fc44              4e4a4f70cfdd4047b39087e8606c2591 991.4 KiB
+ libssh                                    x86_64 0:0.12.2-1.fc44              updates                          725.5 KiB
+   replacing libssh                        x86_64 0:0.12.0-1.fc44              4e4a4f70cfdd4047b39087e8606c2591 719.1 KiB
+ libssh-config                             noarch 0:0.12.2-1.fc44              updates                          277.0   B
+   replacing libssh-config                 noarch 0:0.12.0-1.fc44              4e4a4f70cfdd4047b39087e8606c2591 277.0   B
+ libsss_certmap                            x86_64 0:2.13.2-1.fc44              updates                          150.4 KiB
+   replacing libsss_certmap                x86_64 0:2.12.0-4.fc44              4e4a4f70cfdd4047b39087e8606c2591 136.6 KiB
+ libsss_idmap                              x86_64 0:2.13.2-1.fc44              updates                           77.7 KiB
+   replacing libsss_idmap                  x86_64 0:2.12.0-4.fc44              4e4a4f70cfdd4047b39087e8606c2591  77.7 KiB
+ libsss_nss_idmap                          x86_64 0:2.13.2-1.fc44              updates                           82.1 KiB
+   replacing libsss_nss_idmap              x86_64 0:2.12.0-4.fc44              4e4a4f70cfdd4047b39087e8606c2591  82.1 KiB
+ libsss_sudo                               x86_64 0:2.13.2-1.fc44              updates                           57.7 KiB
+   replacing libsss_sudo                   x86_64 0:2.12.0-4.fc44              4e4a4f70cfdd4047b39087e8606c2591  57.7 KiB
+ libstdc++                                 x86_64 0:16.2.1-3.fc44              updates                            3.1 MiB
+   replacing libstdc++                     x86_64 0:16.0.1-0.10.fc44           4e4a4f70cfdd4047b39087e8606c2591   2.9 MiB
+ libtalloc                                 x86_64 0:2.5.0-1.fc44               updates                           63.9 KiB
+   replacing libtalloc                     x86_64 0:2.4.4-1.fc44               4e4a4f70cfdd4047b39087e8606c2591  63.9 KiB
+ libtevent                                 x86_64 0:0.17.4-1.fc44              updates                          101.3 KiB
+   replacing libtevent                     x86_64 0:0.17.1-4.fc44              4e4a4f70cfdd4047b39087e8606c2591 101.3 KiB
+ libtextstyle                              x86_64 0:0.26-5.fc44                updates                          382.0 KiB
+   replacing libtextstyle                  x86_64 0:0.26-4.fc44                4e4a4f70cfdd4047b39087e8606c2591 211.4 KiB
+ libtirpc                                  x86_64 0:1.3.8-0.rc1.fc44           updates                          208.3 KiB
+   replacing libtirpc                      x86_64 0:1.3.7-2.fc44               4e4a4f70cfdd4047b39087e8606c2591 204.3 KiB
+ libusb1                                   x86_64 0:1.0.30-1.fc44              updates                          176.0 KiB
+   replacing libusb1                       x86_64 0:1.0.29-5.fc44              4e4a4f70cfdd4047b39087e8606c2591 175.2 KiB
+ libuuid                                   x86_64 0:2.41.6-1.fc44              updates                           37.2 KiB
+   replacing libuuid                       x86_64 0:2.41.3-12.fc44             4e4a4f70cfdd4047b39087e8606c2591  37.2 KiB
+ libzstd                                   x86_64 0:1.6.0-1.fc44               updates                          758.6 KiB
+   replacing libzstd                       x86_64 0:1.5.7-5.fc44               4e4a4f70cfdd4047b39087e8606c2591 956.1 KiB
+ mtools                                    x86_64 0:4.0.50-1.fc44              updates                          354.6 KiB
+   replacing mtools                        x86_64 0:4.0.49-3.fc44              4e4a4f70cfdd4047b39087e8606c2591 354.3 KiB
+ nano                                      x86_64 0:8.7.1-2.fc44               updates                            2.9 MiB
+   replacing nano                          x86_64 0:8.7.1-1.fc44               4e4a4f70cfdd4047b39087e8606c2591   2.9 MiB
+ nano-default-editor                       noarch 0:8.7.1-2.fc44               updates                          514.0   B
+   replacing nano-default-editor           noarch 0:8.7.1-1.fc44               4e4a4f70cfdd4047b39087e8606c2591 514.0   B
+ netcat                                    x86_64 0:1.238-1.fc44               updates                           58.3 KiB
+   replacing netcat                        x86_64 0:1.237-3.fc44               4e4a4f70cfdd4047b39087e8606c2591  58.3 KiB
+ ngtcp2                                    x86_64 0:1.22.1-1.fc44              updates                          338.2 KiB
+   replacing ngtcp2                        x86_64 0:1.21.0-1.fc44              4e4a4f70cfdd4047b39087e8606c2591 330.2 KiB
+ ngtcp2-crypto-ossl                        x86_64 0:1.22.1-1.fc44              updates                           51.6 KiB
+   replacing ngtcp2-crypto-ossl            x86_64 0:1.21.0-1.fc44              4e4a4f70cfdd4047b39087e8606c2591  51.6 KiB
+ openldap                                  x86_64 0:2.6.16-1.fc44              updates                          671.9 KiB
+   replacing openldap                      x86_64 0:2.6.13-1.fc44              4e4a4f70cfdd4047b39087e8606c2591 669.9 KiB
+ openssh                                   x86_64 0:10.2p1-16.fc44             updates                            1.4 MiB
+   replacing openssh                       x86_64 0:10.2p1-7.fc44              4e4a4f70cfdd4047b39087e8606c2591   1.4 MiB
+ openssh-clients                           x86_64 0:10.2p1-16.fc44             updates                            2.7 MiB
+   replacing openssh-clients               x86_64 0:10.2p1-7.fc44              4e4a4f70cfdd4047b39087e8606c2591   2.7 MiB
+ openssh-server                            x86_64 0:10.2p1-16.fc44             updates                            1.9 MiB
+   replacing openssh-server                x86_64 0:10.2p1-7.fc44              4e4a4f70cfdd4047b39087e8606c2591   1.9 MiB
+ openssl                                   x86_64 1:3.5.9-1.fc44               updates                            1.9 MiB
+   replacing openssl                       x86_64 1:3.5.5-1.fc44               4e4a4f70cfdd4047b39087e8606c2591   1.8 MiB
+ openssl-libs                              x86_64 1:3.5.9-1.fc44               updates                            9.2 MiB
+   replacing openssl-libs                  x86_64 1:3.5.5-1.fc44               4e4a4f70cfdd4047b39087e8606c2591   9.2 MiB
+ p11-kit                                   x86_64 0:0.26.6-1.fc44              updates                            2.7 MiB
+   replacing p11-kit                       x86_64 0:0.26.2-1.fc44              4e4a4f70cfdd4047b39087e8606c2591   2.6 MiB
+ p11-kit-trust                             x86_64 0:0.26.6-1.fc44              updates                          478.3 KiB
+   replacing p11-kit-trust                 x86_64 0:0.26.2-1.fc44              4e4a4f70cfdd4047b39087e8606c2591 478.3 KiB
+ pam                                       x86_64 0:1.7.2-2.fc44               updates                            1.6 MiB
+   replacing pam                           x86_64 0:1.7.2-1.fc44               4e4a4f70cfdd4047b39087e8606c2591   1.6 MiB
+ pam-libs                                  x86_64 0:1.7.2-2.fc44               updates                          130.5 KiB
+   replacing pam-libs                      x86_64 0:1.7.2-1.fc44               4e4a4f70cfdd4047b39087e8606c2591 130.5 KiB
+ parted                                    x86_64 0:3.6-15.fc44                updates                            2.5 MiB
+   replacing parted                        x86_64 0:3.6-14.fc44                4e4a4f70cfdd4047b39087e8606c2591   2.5 MiB
+ passt                                     x86_64 0:0^20261204.ga39d958-1.fc44 updates                            1.7 MiB
+   replacing passt                         x86_64 0:0^20260120.g386b5f5-1.fc44 4e4a4f70cfdd4047b39087e8606c2591   1.3 MiB
+ passt-selinux                             noarch 0:0^20261204.ga39d958-1.fc44 updates                          380.8 KiB
+   replacing passt-selinux                 noarch 0:0^20260120.g386b5f5-1.fc44 4e4a4f70cfdd4047b39087e8606c2591 293.1 KiB
+ pcre2                                     x86_64 0:10.49-1.fc44               updates                          726.5 KiB
+   replacing pcre2                         x86_64 0:10.47-1.fc44.1             4e4a4f70cfdd4047b39087e8606c2591 718.6 KiB
+ pcre2-syntax                              noarch 0:10.49-1.fc44               updates                          292.5 KiB
+   replacing pcre2-syntax                  noarch 0:10.47-1.fc44.1             4e4a4f70cfdd4047b39087e8606c2591 281.9 KiB
+ pinentry                                  x86_64 0:1.3.2-3.fc44               updates                          266.8 KiB
+   replacing pinentry                      x86_64 0:1.3.2-2.fc44               4e4a4f70cfdd4047b39087e8606c2591 266.8 KiB
+ podman                                    x86_64 5:5.8.11-1.fc44              updates                           49.3 MiB
+   replacing podman                        x86_64 5:5.8.1-1.fc44               4e4a4f70cfdd4047b39087e8606c2591  49.0 MiB
+ podman-sequoia                            x86_64 0:0.3.2-2.fc44               updates                            7.0 MiB
+   replacing podman-sequoia                x86_64 0:0.3.2-1.fc44               4e4a4f70cfdd4047b39087e8606c2591   6.9 MiB
+ policycoreutils                           x86_64 0:3.11-2.fc44                updates                          884.8 KiB
+   replacing policycoreutils               x86_64 0:3.10-1.fc44                4e4a4f70cfdd4047b39087e8606c2591 884.1 KiB
+ python-pip-wheel                          noarch 0:26.0.1-3.fc44              updates                            1.2 MiB
+   replacing python-pip-wheel              noarch 0:26.0.1-2.fc44              4e4a4f70cfdd4047b39087e8606c2591   1.2 MiB
+ python-unversioned-command                noarch 0:3.14.11-1.fc44             updates                           23.0   B
+   replacing python-unversioned-command    noarch 0:3.14.3-2.fc44              4e4a4f70cfdd4047b39087e8606c2591  23.0   B
+ python3                                   x86_64 0:3.14.11-1.fc44             updates                           28.7 KiB
+   replacing python3                       x86_64 0:3.14.3-2.fc44              4e4a4f70cfdd4047b39087e8606c2591  28.7 KiB
+ python3-audit                             x86_64 0:4.2.2-2.fc44               updates                          295.3 KiB
+   replacing python3-audit                 x86_64 0:4.1.4-1.fc44               4e4a4f70cfdd4047b39087e8606c2591 295.3 KiB
+ python3-dnf                               noarch 0:4.25.0-1.fc44              updates                            2.7 MiB
+   replacing python3-dnf                   noarch 0:4.24.0-3.fc44              4e4a4f70cfdd4047b39087e8606c2591   2.7 MiB
+ python3-hawkey                            x86_64 0:0.77.0-1.fc44              updates                          303.2 KiB
+   replacing python3-hawkey                x86_64 0:0.75.0-2.fc44              4e4a4f70cfdd4047b39087e8606c2591 299.3 KiB
+ python3-idna                              noarch 0:3.18-1.fc44                updates                          522.3 KiB
+   replacing python3-idna                  noarch 0:3.11-2.fc44                4e4a4f70cfdd4047b39087e8606c2591 738.4 KiB
+ python3-libcomps                          x86_64 0:0.1.25-1.fc44              updates                          146.3 KiB
+   replacing python3-libcomps              x86_64 0:0.1.24-1.fc44              4e4a4f70cfdd4047b39087e8606c2591 147.3 KiB
+ python3-libdnf                            x86_64 0:0.77.0-1.fc44              updates                            4.0 MiB
+   replacing python3-libdnf                x86_64 0:0.75.0-2.fc44              4e4a4f70cfdd4047b39087e8606c2591   3.9 MiB
+ python3-libdnf5                           x86_64 0:5.4.10.0-1.fc44            updates                           10.5 MiB
+   replacing python3-libdnf5               x86_64 0:5.4.1.0-1.fc44             4e4a4f70cfdd4047b39087e8606c2591   9.8 MiB
+ python3-libs                              x86_64 0:3.14.11-1.fc44             updates                           44.3 MiB
+   replacing python3-libs                  x86_64 0:3.14.3-2.fc44              4e4a4f70cfdd4047b39087e8606c2591  43.7 MiB
+ python3-libselinux                        x86_64 0:3.11-2.fc44                updates                          629.3 KiB
+   replacing python3-libselinux            x86_64 0:3.10-1.fc44                4e4a4f70cfdd4047b39087e8606c2591 632.9 KiB
+ python3-libsemanage                       x86_64 0:3.11-1.fc44                updates                          398.9 KiB
+   replacing python3-libsemanage           x86_64 0:3.10-1.fc44                4e4a4f70cfdd4047b39087e8606c2591 398.9 KiB
+ python3-policycoreutils                   noarch 0:3.11-2.fc44                updates                            5.8 MiB
+   replacing python3-policycoreutils       noarch 0:3.10-1.fc44                4e4a4f70cfdd4047b39087e8606c2591   5.8 MiB
+ python3-requests                          noarch 0:2.33.1-1.fc44              updates                          477.3 KiB
+   replacing python3-requests              noarch 0:2.32.5-5.fc44              4e4a4f70cfdd4047b39087e8606c2591 476.9 KiB
+ python3-rpds-py                           x86_64 0:0.29.0-6.fc44              updates                          704.2 KiB
+   replacing python3-rpds-py               x86_64 0:0.29.0-2.fc44              4e4a4f70cfdd4047b39087e8606c2591 716.0 KiB
+ python3-rpm                               x86_64 0:6.0.2-1.fc44               updates                          179.2 KiB
+   replacing python3-rpm                   x86_64 0:6.0.1-2.fc44               4e4a4f70cfdd4047b39087e8606c2591 179.2 KiB
+ python3-setools                           x86_64 0:4.6.0-6.fc44               updates                            2.8 MiB
+   replacing python3-setools               x86_64 0:4.6.0-5.fc44               4e4a4f70cfdd4047b39087e8606c2591   2.8 MiB
+ python3-tracer                            noarch 0:1.6-1.fc44                 updates                          429.1 KiB
+   replacing python3-tracer                noarch 0:1.4-2.fc44                 4e4a4f70cfdd4047b39087e8606c2591 412.0 KiB
+ python3-unbound                           x86_64 0:1.26.3-1.fc44              updates                          524.4 KiB
+   replacing python3-unbound               x86_64 0:1.24.2-10.fc44             4e4a4f70cfdd4047b39087e8606c2591 520.2 KiB
+ python3-urllib3                           noarch 0:2.8.1-1.fc44               updates                            1.2 MiB
+   replacing python3-urllib3               noarch 0:2.6.3-2.fc44               4e4a4f70cfdd4047b39087e8606c2591   1.1 MiB
+ python3-urllib3+socks                     noarch 0:2.8.1-1.fc44               updates                            0.0   B
+   replacing python3-urllib3+socks         noarch 0:2.6.3-2.fc44               4e4a4f70cfdd4047b39087e8606c2591   0.0   B
+ rpm                                       x86_64 0:6.0.2-1.fc44               updates                            3.1 MiB
+   replacing rpm                           x86_64 0:6.0.1-2.fc44               4e4a4f70cfdd4047b39087e8606c2591   3.1 MiB
+ rpm-build-libs                            x86_64 0:6.0.2-1.fc44               updates                          276.3 KiB
+   replacing rpm-build-libs                x86_64 0:6.0.1-2.fc44               4e4a4f70cfdd4047b39087e8606c2591 276.3 KiB
+ rpm-libs                                  x86_64 0:6.0.2-1.fc44               updates                          961.2 KiB
+   replacing rpm-libs                      x86_64 0:6.0.1-2.fc44               4e4a4f70cfdd4047b39087e8606c2591 961.2 KiB
+ rpm-plugin-audit                          x86_64 0:6.0.2-1.fc44               updates                           12.0 KiB
+   replacing rpm-plugin-audit              x86_64 0:6.0.1-2.fc44               4e4a4f70cfdd4047b39087e8606c2591  12.0 KiB
+ rpm-plugin-selinux                        x86_64 0:6.0.2-1.fc44               updates                           11.9 KiB
+   replacing rpm-plugin-selinux            x86_64 0:6.0.1-2.fc44               4e4a4f70cfdd4047b39087e8606c2591  11.9 KiB
+ rpm-plugin-systemd-inhibit                x86_64 0:6.0.2-1.fc44               updates                           12.1 KiB
+   replacing rpm-plugin-systemd-inhibit    x86_64 0:6.0.1-2.fc44               4e4a4f70cfdd4047b39087e8606c2591  12.1 KiB
+ rpm-sequoia                               x86_64 0:1.10.3-2.fc44              updates                            2.5 MiB
+   replacing rpm-sequoia                   x86_64 0:1.10.1-1.fc44              4e4a4f70cfdd4047b39087e8606c2591   2.4 MiB
+ rpm-sign-libs                             x86_64 0:6.0.2-1.fc44               updates                           39.6 KiB
+   replacing rpm-sign-libs                 x86_64 0:6.0.1-2.fc44               4e4a4f70cfdd4047b39087e8606c2591  39.6 KiB
+ rsync                                     x86_64 0:3.5.2-2.fc44               updates                          929.1 KiB
+   replacing rsync                         x86_64 0:3.4.1-6.fc44               4e4a4f70cfdd4047b39087e8606c2591 788.8 KiB
+ selinux-policy                            noarch 0:44.13-1.fc44               updates                           32.1 KiB
+   replacing selinux-policy                noarch 0:43.3-1.fc44                4e4a4f70cfdd4047b39087e8606c2591  32.0 KiB
+ selinux-policy-targeted                   noarch 0:44.13-1.fc44               updates                           18.6 MiB
+   replacing selinux-policy-targeted       noarch 0:43.3-1.fc44                4e4a4f70cfdd4047b39087e8606c2591  18.5 MiB
+ shadow-utils                              x86_64 2:4.19.5-1.fc44              updates                            4.0 MiB
+   replacing shadow-utils                  x86_64 2:4.19.0-6.fc44              4e4a4f70cfdd4047b39087e8606c2591   4.0 MiB
+ shadow-utils-subid                        x86_64 2:4.19.5-1.fc44              updates                           50.0 KiB
+   replacing shadow-utils-subid            x86_64 2:4.19.0-6.fc44              4e4a4f70cfdd4047b39087e8606c2591  50.0 KiB
+ shim-ia32                                 x86_64 0:16.1-7                     updates                            1.5 MiB
+   replacing shim-ia32                     x86_64 0:16.1-5                     4e4a4f70cfdd4047b39087e8606c2591   1.5 MiB
+ shim-x64                                  x86_64 0:16.1-7                     updates                            1.9 MiB
+   replacing shim-x64                      x86_64 0:16.1-5                     4e4a4f70cfdd4047b39087e8606c2591   1.9 MiB
+ sqlite-libs                               x86_64 0:3.51.2-3.fc44              updates                            1.6 MiB
+   replacing sqlite-libs                   x86_64 0:3.51.2-1.fc44              4e4a4f70cfdd4047b39087e8606c2591   1.6 MiB
+ sssd-client                               x86_64 0:2.13.2-1.fc44              updates                          369.1 KiB
+   replacing sssd-client                   x86_64 0:2.12.0-4.fc44              4e4a4f70cfdd4047b39087e8606c2591 349.1 KiB
+ sssd-common                               x86_64 0:2.13.2-1.fc44              updates                            5.6 MiB
+   replacing sssd-common                   x86_64 0:2.12.0-4.fc44              4e4a4f70cfdd4047b39087e8606c2591   5.4 MiB
+ sssd-kcm                                  x86_64 0:2.13.2-1.fc44              updates                          243.9 KiB
+   replacing sssd-kcm                      x86_64 0:2.12.0-4.fc44              4e4a4f70cfdd4047b39087e8606c2591 225.8 KiB
+ sssd-krb5-common                          x86_64 0:2.13.2-1.fc44              updates                          231.2 KiB
+   replacing sssd-krb5-common              x86_64 0:2.12.0-4.fc44              4e4a4f70cfdd4047b39087e8606c2591 219.1 KiB
+ sudo                                      x86_64 0:1.9.17-11.p2.fc44          updates                            5.0 MiB
+   replacing sudo                          x86_64 0:1.9.17-7.p2.fc44           4e4a4f70cfdd4047b39087e8606c2591   5.1 MiB
+ sudo-python-plugin                        x86_64 0:1.9.17-11.p2.fc44          updates                          104.0 KiB
+   replacing sudo-python-plugin            x86_64 0:1.9.17-7.p2.fc44           4e4a4f70cfdd4047b39087e8606c2591 104.0 KiB
+ systemd                                   x86_64 0:259.10-1.fc44              updates                           12.9 MiB
+   replacing systemd                       x86_64 0:259.5-1.fc44               4e4a4f70cfdd4047b39087e8606c2591  12.9 MiB
+ systemd-libs                              x86_64 0:259.10-1.fc44              updates                            2.5 MiB
+   replacing systemd-libs                  x86_64 0:259.5-1.fc44               4e4a4f70cfdd4047b39087e8606c2591   2.4 MiB
+ systemd-networkd                          x86_64 0:259.10-1.fc44              updates                            2.3 MiB
+   replacing systemd-networkd              x86_64 0:259.5-1.fc44               4e4a4f70cfdd4047b39087e8606c2591   2.3 MiB
+ systemd-oomd-defaults                     noarch 0:259.10-1.fc44              updates                          115.0   B
+   replacing systemd-oomd-defaults         noarch 0:259.5-1.fc44               4e4a4f70cfdd4047b39087e8606c2591 115.0   B
+ systemd-pam                               x86_64 0:259.10-1.fc44              updates                            1.2 MiB
+   replacing systemd-pam                   x86_64 0:259.5-1.fc44               4e4a4f70cfdd4047b39087e8606c2591   1.2 MiB
+ systemd-resolved                          x86_64 0:259.10-1.fc44              updates                          655.3 KiB
+   replacing systemd-resolved              x86_64 0:259.5-1.fc44               4e4a4f70cfdd4047b39087e8606c2591 655.3 KiB
+ systemd-shared                            x86_64 0:259.10-1.fc44              updates                            5.5 MiB
+   replacing systemd-shared                x86_64 0:259.5-1.fc44               4e4a4f70cfdd4047b39087e8606c2591   5.4 MiB
+ systemd-sysusers                          x86_64 0:259.10-1.fc44              updates                           79.7 KiB
+   replacing systemd-sysusers              x86_64 0:259.5-1.fc44               4e4a4f70cfdd4047b39087e8606c2591  79.6 KiB
+ systemd-udev                              x86_64 0:259.10-1.fc44              updates                           13.1 MiB
+   replacing systemd-udev                  x86_64 0:259.5-1.fc44               4e4a4f70cfdd4047b39087e8606c2591  12.9 MiB
+ tar                                       x86_64 2:1.35-9.fc44                updates                            3.0 MiB
+   replacing tar                           x86_64 2:1.35-8.fc44                4e4a4f70cfdd4047b39087e8606c2591   3.0 MiB
+ tpm2-tss                                  x86_64 0:4.1.7-1.fc44               updates                            1.6 MiB
+   replacing tpm2-tss                      x86_64 0:4.1.3-9.fc44               4e4a4f70cfdd4047b39087e8606c2591   1.6 MiB
+ tpm2-tss-fapi                             x86_64 0:4.1.7-1.fc44               updates                          909.9 KiB
+   replacing tpm2-tss-fapi                 x86_64 0:4.1.3-9.fc44               4e4a4f70cfdd4047b39087e8606c2591 909.9 KiB
+ tracer-common                             noarch 0:1.6-1.fc44                 updates                           34.2 KiB
+   replacing tracer-common                 noarch 0:1.4-2.fc44                 4e4a4f70cfdd4047b39087e8606c2591  33.5 KiB
+ tzdata                                    noarch 0:2026f-1.fc44               updates                            1.3 MiB
+   replacing tzdata                        noarch 0:2026a-1.fc44               4e4a4f70cfdd4047b39087e8606c2591   1.2 MiB
+ unbound-anchor                            x86_64 0:1.26.3-1.fc44              updates                           56.4 KiB
+   replacing unbound-anchor                x86_64 0:1.24.2-10.fc44             4e4a4f70cfdd4047b39087e8606c2591  52.3 KiB
+ unbound-libs                              x86_64 0:1.26.3-1.fc44              updates                            1.6 MiB
+   replacing unbound-libs                  x86_64 0:1.24.2-10.fc44             4e4a4f70cfdd4047b39087e8606c2591   1.5 MiB
+ util-linux                                x86_64 0:2.41.6-1.fc44              updates                            3.5 MiB
+   replacing util-linux                    x86_64 0:2.41.3-12.fc44             4e4a4f70cfdd4047b39087e8606c2591   3.5 MiB
+ util-linux-core                           x86_64 0:2.41.6-1.fc44              updates                            1.5 MiB
+   replacing util-linux-core               x86_64 0:2.41.3-12.fc44             4e4a4f70cfdd4047b39087e8606c2591   1.5 MiB
+ vim-data                                  noarch 2:9.2.1514-1.fc44            updates                           10.2 KiB
+   replacing vim-data                      noarch 2:9.2.240-1.fc44             4e4a4f70cfdd4047b39087e8606c2591  10.2 KiB
+ vim-minimal                               x86_64 2:9.2.1514-1.fc44            updates                            1.8 MiB
+   replacing vim-minimal                   x86_64 2:9.2.240-1.fc44             4e4a4f70cfdd4047b39087e8606c2591   1.8 MiB
+ which                                     x86_64 0:2.26-1.fc44                updates                           83.3 KiB
+   replacing which                         x86_64 0:2.23-4.fc44                4e4a4f70cfdd4047b39087e8606c2591  83.4 KiB
+ xfsprogs                                  x86_64 0:7.1.1-1.fc44.1             updates                            4.3 MiB
+   replacing xfsprogs                      x86_64 0:6.18.0-2.fc44              4e4a4f70cfdd4047b39087e8606c2591   4.2 MiB
+ xxhash-libs                               x86_64 0:0.8.4-2.fc44               updates                           94.0 KiB
+   replacing xxhash-libs                   x86_64 0:0.8.3-4.fc44               4e4a4f70cfdd4047b39087e8606c2591  94.0 KiB
+ zchunk-libs                               x86_64 0:1.5.4-1.fc44               updates                          105.0 KiB
+   replacing zchunk-libs                   x86_64 0:1.5.1-4.fc44               4e4a4f70cfdd4047b39087e8606c2591 105.0 KiB
+ zstd                                      x86_64 0:1.6.0-1.fc44               updates                          527.3 KiB
+   replacing zstd                          x86_64 0:1.5.7-5.fc44               4e4a4f70cfdd4047b39087e8606c2591 502.4 KiB
+Installing:
+ kernel-core                               x86_64 0:7.3.10-200.fc44            updates                          102.6 MiB
+Installing dependencies:
+ kernel-modules-core                       x86_64 0:7.3.10-200.fc44            updates                           52.6 MiB
+ libicu                                    x86_64 0:77.1-4.fc44                updates                           36.6 MiB
+ samba-common                              noarch 2:4.24.10-1.fc44             updates                          240.1 KiB
+ samba-core-libs                           x86_64 2:4.24.10-1.fc44             updates                            1.7 MiB
+ samba-ndr-libs                            x86_64 2:4.24.10-1.fc44             updates                            4.7 MiB
+Installing weak dependencies:
+ icu-tzdata                                noarch 0:2026f-1.fc44               updates                            1.2 MiB
+ libdnf5-plugin-expired-pgp-keys           x86_64 0:5.4.10.0-1.fc44            updates                          113.6 KiB
+ libdnf5-plugin-systemd-inhibit            x86_64 0:5.4.10.0-1.fc44            updates                           28.0 KiB
+ logrotate                                 x86_64 0:3.22.0-5.fc44              fedora                           152.8 KiB
+
+Transaction Summary:
+ Installing:        10 packages
+ Upgrading:        232 packages
+ Replacing:        232 packages
+
+Total size of inbound packages is 240 MiB. Need to download 240 MiB.
+After this operation, 209 MiB extra will be used (install 716 MiB, remove 507 MiB).
+Operation aborted by the user.

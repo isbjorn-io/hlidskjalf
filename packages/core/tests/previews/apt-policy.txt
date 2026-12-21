@@ -1,0 +1,22 @@
+dpkg:
+  Installed: 1.22.6ubuntu6.6
+  Candidate: 1.22.6ubuntu6.7
+  Version table:
+     1.22.6ubuntu6.7 500
+        500 http://archive.ubuntu.com/ubuntu noble-updates/main amd64 Packages
+        500 http://security.ubuntu.com/ubuntu noble-security/main amd64 Packages
+ *** 1.22.6ubuntu6.6 100
+        100 /var/lib/dpkg/status
+     1.22.6ubuntu6 500
+        500 http://archive.ubuntu.com/ubuntu noble/main amd64 Packages
+login:
+  Installed: 1:4.13+dfsg1-4ubuntu3.2
+  Candidate: 1:4.13+dfsg1-4ubuntu3.4
+  Version table:
+     1:4.13+dfsg1-4ubuntu3.4 500
+        500 http://archive.ubuntu.com/ubuntu noble-updates/main amd64 Packages
+        500 http://security.ubuntu.com/ubuntu noble-security/main amd64 Packages
+ *** 1:4.13+dfsg1-4ubuntu3.2 100
+        100 /var/lib/dpkg/status
+     1:4.13+dfsg1-4ubuntu3 500
+        500 http://archive.ubuntu.com/ubuntu noble/main amd64 Packages

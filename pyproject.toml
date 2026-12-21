@@ -20,6 +20,6 @@ exclude = [
 ]
 
 [tool.pytest.ini_options]
-pythonpath = ["packages/app/tests"]
+pythonpath = ["packages/app/tests", "packages/core/tests"]
 testpaths = ["packages/core/tests", "packages/app/tests"]
 addopts = "--import-mode=importlib"

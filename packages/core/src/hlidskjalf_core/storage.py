@@ -41,6 +41,14 @@ MIGRATIONS = (
         result TEXT
     );
     """,
+    """
+    CREATE TABLE plans (
+        id TEXT PRIMARY KEY,
+        host TEXT NOT NULL,
+        created_at TEXT NOT NULL,
+        payload TEXT NOT NULL
+    );
+    """,
 )
 
 
@@ -145,7 +153,17 @@ class Database:
             (_stamp(seen_at), host, kind, _stamp(latest[0])),
         )
 
-    # --- jobs that change servers -------------------------------------------
+    # --- plans, and jobs that change servers -------------------------------------------
+
+    def add_plan(self, name: str, host: str, created_at: dt.datetime, payload: Any) -> None:
+        self._connection.execute(
+            "INSERT INTO plans (id, host, created_at, payload) VALUES (?, ?, ?, ?)",
+            (name, host, _stamp(created_at), json.dumps(payload)),
+        )
+
+    def plan(self, name: str) -> Any:
+        row = self._connection.execute("SELECT payload FROM plans WHERE id = ?", (name,)).fetchone()
+        return json.loads(row[0]) if row else None
 
     def add_job(self, name: str, host: str, created_at: dt.datetime, request: Any) -> None:
         self._connection.execute(
@@ -190,6 +208,7 @@ class Database:
         detail = _stamp(now - dt.timedelta(days=DETAIL_DAYS))
         # Jobs without a known end are kept until it is known.
         self._connection.execute("DELETE FROM jobs WHERE finished_at < ?", (limit,))
+        self._connection.execute("DELETE FROM plans WHERE created_at < ?", (limit,))
         return self._connection.execute(
             "DELETE FROM snapshots WHERE collected_at < ? OR (collected_at < ? AND EXISTS ("
             "SELECT 1 FROM snapshots AS later WHERE later.host = snapshots.host "

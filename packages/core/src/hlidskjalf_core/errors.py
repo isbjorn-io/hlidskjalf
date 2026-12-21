@@ -33,5 +33,9 @@ class CveError(HlidError):
     """Vulnerabilities cannot be determined."""
 
 
+class ChangeError(HlidError):
+    """An update cannot be planned."""
+
+
 class CollectError(HlidError):
     """Servers cannot be queried at all."""
