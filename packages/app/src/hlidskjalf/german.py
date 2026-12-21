@@ -482,7 +482,6 @@ GERMAN = {
     "No urgent CVEs.": "Keine dringenden CVEs.",
     "Points that could not be checked: {count}.": "Nicht prüfbare Punkte: {count}.",
     # Overview, details and lists
-    "Overview": "Übersicht",
     "Not checked ({count})": "Nicht geprüft ({count})",
     "nothing to rate": "nichts zu bewerten",
     "Area": "Bereich",
@@ -1075,4 +1074,139 @@ GERMAN = {
     "{name} is already in the list.": "{name} ist schon eingetragen.",
     "{name} is not in the list.": "{name} ist nicht eingetragen.",
     "{path} is not a kubeconfig.": "{path} ist keine kubeconfig.",
+    "A ClusterRole that allows what this app reads and nothing else. Whoever "
+    "manages the cluster can create it. The app never does that itself.": (
+        "Eine ClusterRole, die genau das erlaubt, was diese App liest. Anlegen kann "
+        "sie, wer den Cluster verwaltet. Die App legt sie nie selbst an."
+    ),
+    "Add cluster": "Cluster hinzufügen",
+    "Add cluster…": "Cluster hinzufügen…",
+    "All applications have enough pods: {count}": "Alle Anwendungen haben genug Pods: {count}",
+    "All nodes are ready: {count}": "Alle Nodes sind bereit: {count}",
+    "All pods are fine: {count}": "Alle Pods sind in Ordnung: {count}",
+    "Allow": "Erlauben",
+    "Allow login program…": "Anmeldeprogramm erlauben…",
+    "Allow this program": "Dieses Programm erlauben",
+    "Applications": "Anwendungen",
+    "Applications without a running pod: {count} ({names})": (
+        "Anwendungen ohne laufenden Pod: {count} ({names})"
+    ),
+    "Applications with too few pods: {count} ({names})": (
+        "Anwendungen mit zu wenigen Pods: {count} ({names})"
+    ),
+    "Choose kubeconfig": "kubeconfig wählen",
+    "Cluster": "Cluster",
+    "Clusters": "Cluster",
+    "Context": "Kontext",
+    "Context:": "Kontext:",
+    "Control plane": "Control Plane",
+    "Copy role for reading": "Rolle zum Lesen kopieren",
+    "Different from Git in {tool}: {count} ({names})": (
+        "Abweichend von Git in {tool}: {count} ({names})"
+    ),
+    "Failed in {tool}: {count} ({names})": "Fehlgeschlagen in {tool}: {count} ({names})",
+    "Failed jobs: {count} ({names})": "Fehlgeschlagene Jobs: {count} ({names})",
+    "Failed pods that were left behind: {count} ({names})": (
+        "Liegen gebliebene fehlgeschlagene Pods: {count} ({names})"
+    ),
+    "From {path}": "Aus {path}",
+    "GitOps": "GitOps",
+    "How full volumes are cannot be read without far-reaching rights.": (
+        "Wie voll Volumes sind, ist ohne weitreichende Rechte nicht lesbar."
+    ),
+    "Login program of {name}": "Anmeldeprogramm von {name}",
+    "Lost volumes: {count} ({names})": "Verlorene Volumes: {count} ({names})",
+    "More problems that are not listed: {count}": (
+        "Weitere Probleme, die nicht aufgeführt sind: {count}"
+    ),
+    "Neither ArgoCD nor Flux is installed.": "Weder ArgoCD noch Flux ist installiert.",
+    "No clusters yet. A cluster is added from a kubeconfig.": (
+        "Noch keine Cluster. Ein Cluster wird aus einer kubeconfig hinzugefügt."
+    ),
+    "Node {name}": "Node {name}",
+    "Nodes": "Nodes",
+    "Nodes that are not ready: {count} ({names})": (
+        "Nodes, die nicht bereit sind: {count} ({names})"
+    ),
+    "Nodes that take no new pods (cordon): {count} ({names})": (
+        "Nodes, die keine neuen Pods annehmen (cordon): {count} ({names})"
+    ),
+    "Only the path and the context are stored in the workspace. The app only reads "
+    "from the cluster and never uses the active context.": (
+        "Im Arbeitsbereich stehen nur Pfad und Kontext. Die App liest nur aus dem "
+        "Cluster und verwendet nie den aktiven Kontext."
+    ),
+    "Paused in {tool}: {count} ({names})": "Pausiert in {tool}: {count} ({names})",
+    "Pods": "Pods",
+    "Pods in an unknown state: {count} ({names})": (
+        "Pods in unbekanntem Zustand: {count} ({names})"
+    ),
+    "Pods that cannot be ended: {count} ({names})": (
+        "Pods, die sich nicht beenden lassen: {count} ({names})"
+    ),
+    "Pods that cannot be started: {count} ({names})": (
+        "Pods, die sich nicht starten lassen: {count} ({names})"
+    ),
+    "Pods that do not get ready: {count} ({names})": (
+        "Pods, die nicht bereit werden: {count} ({names})"
+    ),
+    "Pods that keep crashing: {count} ({names})": (
+        "Pods, die ständig abstürzen: {count} ({names})"
+    ),
+    "Pods that no node takes: {count} ({names})": (
+        "Pods, die kein Node annimmt: {count} ({names})"
+    ),
+    "Pods whose image cannot be loaded: {count} ({names})": (
+        "Pods, deren Image nicht geladen werden kann: {count} ({names})"
+    ),
+    "Remove cluster": "Cluster entfernen",
+    "Remove {name} from the list? The cluster itself is not changed.": (
+        "{name} aus der Liste entfernen? Der Cluster selbst wird nicht verändert."
+    ),
+    "Select a cluster to see its details.": "Einen Cluster auswählen, um Details zu sehen.",
+    "Server or cluster": "Server oder Cluster",
+    "The certificate of {name} could not be read: {reason}": (
+        "Das Zertifikat von {name} konnte nicht gelesen werden: {reason}"
+    ),
+    "The cluster answers.": "Der Cluster antwortet.",
+    "The cluster does not know this: {reason}": "Der Cluster kennt das nicht: {reason}",
+    "The cluster has no nodes.": "Der Cluster hat keine Nodes.",
+    "The cluster was not queried yet.": "Der Cluster wurde noch nicht abgefragt.",
+    "The clusters could not be read.": "Die Cluster konnten nicht gelesen werden.",
+    "The end of support of Kubernetes {name} is unknown.": (
+        "Das Supportende von Kubernetes {name} ist unbekannt."
+    ),
+    "There are no applications.": "Es gibt keine Anwendungen.",
+    "There are no pods.": "Es gibt keine Pods.",
+    "There are no volumes.": "Es gibt keine Volumes.",
+    "This kubeconfig has no context.": "Diese kubeconfig enthält keinen Kontext.",
+    "To log in, this kubeconfig starts a program on your computer with your "
+    "rights:\n\n{command}\n\nOnly allow it if you know where the kubeconfig comes "
+    "from. If the call changes, the app asks again.": (
+        "Zur Anmeldung startet diese kubeconfig ein Programm auf diesem Rechner mit den"
+        " eigenen Rechten:\n\n{command}\n\nNur erlauben, wenn klar ist, woher die "
+        "kubeconfig stammt. Ändert sich der Aufruf, fragt die App erneut."
+    ),
+    "Unknown state in {tool}: {count} ({names})": (
+        "Unbekannter Zustand in {tool}: {count} ({names})"
+    ),
+    "Version": "Version",
+    "Volumes": "Volumes",
+    "Volumes that are not provided: {count} ({names})": (
+        "Volumes, die nicht bereitgestellt werden: {count} ({names})"
+    ),
+    "Worker": "Worker",
+    "kubeconfig": "kubeconfig",
+    "kubeconfig:": "kubeconfig:",
+    "{apps} with {pods} pods": "{apps} mit {pods} Pods",
+    "{name} could not be read: {reason}": "{name} konnte nicht gelesen werden: {reason}",
+    "{name} reports a problem: {reason}": "{name} meldet ein Problem: {reason}",
+    "{name} was added, but not everything can be checked.": (
+        "{name} wurde hinzugefügt, aber nicht alles ist prüfbar."
+    ),
+    "{name} was not issued: {reason}": "{name} wurde nicht ausgestellt: {reason}",
+    "{provider} has its own support dates. Version: {version}": (
+        "{provider} hat eigene Supportzeiten. Version: {version}"
+    ),
+    "{tool}: everything as in Git ({count})": "{tool}: alles wie in Git ({count})",
 }

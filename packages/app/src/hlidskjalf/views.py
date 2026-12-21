@@ -33,7 +33,7 @@ from PySide6.QtWidgets import (
 )
 
 from hlidskjalf.dialogs import plain_label
-from hlidskjalf.i18n import tr
+from hlidskjalf.i18n import say, tr
 from hlidskjalf.states import area_title, level_word, moment, reason_text, remedy, severity_word
 
 
@@ -54,14 +54,18 @@ def light(level: Level) -> QIcon:
 def table(*titles: str) -> QTableWidget:
     """A read-only table whose rows are as high as their text."""
     widget = QTableWidget(0, len(titles))
-    widget.setHorizontalHeaderLabels(titles)
+    _set_up(widget, titles)
+    return widget
+
+
+def _set_up(widget: QTableWidget, titles: Iterable[str]) -> None:
+    widget.setHorizontalHeaderLabels(list(titles))
     widget.verticalHeader().hide()
     # Otherwise long cells are cut off, and with them what was not checked.
     widget.verticalHeader().setSectionResizeMode(QHeaderView.ResizeMode.ResizeToContents)
     widget.setEditTriggers(QAbstractItemView.EditTrigger.NoEditTriggers)
     widget.setSelectionBehavior(QAbstractItemView.SelectionBehavior.SelectRows)
     widget.setSelectionMode(QAbstractItemView.SelectionMode.SingleSelection)
-    return widget
 
 
 def fill(widget: QTableWidget, rows: Iterable[Iterable[str]]) -> None:
@@ -70,6 +74,43 @@ def fill(widget: QTableWidget, rows: Iterable[Iterable[str]]) -> None:
     for number, row in enumerate(rows):
         for column, text in enumerate(row):
             widget.setItem(number, column, QTableWidgetItem(text))
+
+
+class RatingTable(QTableWidget):
+    """The result of every rule, the worst first."""
+
+    def __init__(self) -> None:
+        super().__init__(0, 3)
+        _set_up(self, (tr("Area"), tr("Rating"), tr("Reason")))
+        header = self.horizontalHeader()
+        header.setSectionResizeMode(0, QHeaderView.ResizeMode.ResizeToContents)
+        header.setSectionResizeMode(1, QHeaderView.ResizeMode.ResizeToContents)
+        header.setSectionResizeMode(2, QHeaderView.ResizeMode.Stretch)
+
+    def show_ratings(self, ratings: list[Rating]) -> None:
+        order = list(Level)
+        ratings = sorted(ratings, key=lambda rating: order.index(rating.level))
+        fill(
+            self,
+            (
+                (
+                    area_title(rating.rule),
+                    level_word(rating.level),
+                    "\n".join(reason_text(reason) for reason in rating.reasons),
+                )
+                for rating in ratings
+            ),
+        )
+        for row, rating in enumerate(ratings):
+            self.item(row, 1).setIcon(light(rating.level))
+
+
+def facts_table() -> QTableWidget:
+    widget = table(tr("Property"), tr("Value"))
+    header = widget.horizontalHeader()
+    header.setSectionResizeMode(0, QHeaderView.ResizeMode.ResizeToContents)
+    header.setStretchLastSection(True)
+    return widget
 
 
 class ServerDetails(QWidget):
@@ -88,16 +129,8 @@ class ServerDetails(QWidget):
         self.exposed.clicked.connect(lambda on: self.exposed_changed.emit(self.host.name, on))
         self.terminal = QPushButton(tr("Open terminal"))
         self.terminal.clicked.connect(lambda: self.terminal_requested.emit(self.host.name))
-        self.ratings = table(tr("Area"), tr("Rating"), tr("Reason"))
-        header = self.ratings.horizontalHeader()
-        header.setSectionResizeMode(0, QHeaderView.ResizeMode.ResizeToContents)
-        header.setSectionResizeMode(1, QHeaderView.ResizeMode.ResizeToContents)
-        header.setSectionResizeMode(2, QHeaderView.ResizeMode.Stretch)
-        self.facts = table(tr("Property"), tr("Value"))
-        self.facts.horizontalHeader().setSectionResizeMode(
-            0, QHeaderView.ResizeMode.ResizeToContents
-        )
-        self.facts.horizontalHeader().setStretchLastSection(True)
+        self.ratings = RatingTable()
+        self.facts = facts_table()
 
         head = QHBoxLayout()
         head.addWidget(self.title, 1)
@@ -119,21 +152,7 @@ class ServerDetails(QWidget):
             button.setEnabled(host is not None)
         self.title.setText(host.name if host else tr("Select a server to see its details."))
         self.exposed.setChecked(bool(host and host.exposed))
-        order = list(Level)
-        ratings = sorted(ratings, key=lambda rating: order.index(rating.level)) if host else []
-        fill(
-            self.ratings,
-            (
-                (
-                    area_title(rating.rule),
-                    level_word(rating.level),
-                    "\n".join(reason_text(reason) for reason in rating.reasons),
-                )
-                for rating in ratings
-            ),
-        )
-        for row, rating in enumerate(ratings):
-            self.ratings.item(row, 1).setIcon(light(rating.level))
+        self.ratings.show_ratings(ratings if host else [])
         fill(self.facts, _facts(host, state) if host else ())
 
 
@@ -175,7 +194,7 @@ class UncheckedView(QWidget):
                 "into programs, and containers of ordinary users (rootless Podman)."
             )
         )
-        self.table = table(tr("Server"), tr("Area"), tr("Reason"))
+        self.table = table(tr("Server or cluster"), tr("Area"), tr("Reason"))
         header = self.table.horizontalHeader()
         header.setSectionResizeMode(0, QHeaderView.ResizeMode.ResizeToContents)
         header.setSectionResizeMode(1, QHeaderView.ResizeMode.ResizeToContents)
@@ -188,10 +207,7 @@ class UncheckedView(QWidget):
         position = self.table.verticalScrollBar().value()
         fill(
             self.table,
-            (
-                (host, area_title(entry.area), tr(entry.text.template, **entry.text.params))
-                for host, entry in entries
-            ),
+            ((host, area_title(entry.area), say(entry.text)) for host, entry in entries),
         )
         self.table.verticalScrollBar().setValue(position)
 

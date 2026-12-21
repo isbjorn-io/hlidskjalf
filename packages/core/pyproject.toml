@@ -17,6 +17,8 @@ dependencies = [
     # Keeps comments and order when a file is saved again.
     "ruamel.yaml>=0.18.6,<0.20",
     "SecretStorage>=3.3.3,<4",
+    # Reads the certificate of a cluster. SecretStorage needs it as well.
+    "cryptography>=42",
 ]
 
 [tool.hatch.build.targets.wheel]

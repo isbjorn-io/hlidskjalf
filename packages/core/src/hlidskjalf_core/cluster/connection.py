@@ -37,20 +37,27 @@ SKEW = 1
 @dataclass(frozen=True)
 class Connection:
     id: str
-    # As the cluster calls it, for example "v1.37.4+k3s1".
     version: str
     client: str
     missing: tuple[str, ...]
     gaps: tuple[Gap, ...]
 
 
+@dataclass(frozen=True)
+class Identity:
+    id: str
+    # As the cluster calls it, for example "v1.37.4+k3s1".
+    version: str
+    client: str
+
+
 def open_cluster(
     workspace: Workspace, cluster: Cluster, trust: Trust, cancel: threading.Event | None = None
-) -> tuple[Kubectl, Connection]:
+) -> tuple[Kubectl, Identity]:
     """The way to a cluster of the workspace, after making sure that it is still the same one."""
     path = clusters.path_of(workspace, cluster.kubeconfig)
     kubectl = Kubectl(path, cluster.context, trust, cancel)
-    found = check(kubectl, insecure=clusters.context_of(workspace, cluster).insecure)
+    found = identify(kubectl)
     if found.id != cluster.id:
         raise ClusterError(
             "The context {context} leads to another cluster than the one that was added as "
@@ -88,14 +95,20 @@ def add(
     return found
 
 
-def check(kubectl: Kubectl, *, insecure: bool = False) -> Connection:
+def identify(kubectl: Kubectl) -> Identity:
     versions = kubectl.json("version", "--output", "json")
     try:
-        server = versions["serverVersion"]["gitVersion"]
-        client = versions["clientVersion"]["gitVersion"]
-        name = kubectl.get("namespace", "kube-system")["metadata"]["uid"]
+        return Identity(
+            id=str(kubectl.get("namespace", "kube-system")["metadata"]["uid"]),
+            version=str(versions["serverVersion"]["gitVersion"]),
+            client=str(versions["clientVersion"]["gitVersion"]),
+        )
     except (KeyError, TypeError) as exc:
         raise ClusterError("The answer of the cluster is unreadable.", kind="answer") from exc
+
+
+def check(kubectl: Kubectl, *, insecure: bool = False) -> Connection:
+    found = identify(kubectl)
     with ThreadPoolExecutor(4) as pool:
         allowed = list(pool.map(lambda resource: kubectl.can("list", resource), NEEDED))
     missing = tuple(name for name, yes in zip(NEEDED, allowed, strict=True) if not yes)
@@ -107,18 +120,25 @@ def check(kubectl: Kubectl, *, insecure: bool = False) -> Connection:
                 names=", ".join(missing),
             )
         )
-    distance = _distance(server, client)
+    gaps += doubts(found, insecure=insecure)
+    return Connection(found.id, found.version, found.client, missing, tuple(gaps))
+
+
+def doubts(found: Identity, *, insecure: bool) -> list[Gap]:
+    """What makes answers of the cluster less reliable."""
+    gaps = []
+    distance = _distance(found.version, found.client)
     if distance is None or distance > SKEW:
         gaps.append(
             Gap(
                 "kubectl {client} is not made for a cluster with version {server}.",
-                client=client,
-                server=server,
+                client=found.client,
+                server=found.version,
             )
         )
     if insecure:
         gaps.append(Gap("The kubeconfig switches off the check of the cluster's certificate."))
-    return Connection(name, server, client, missing, tuple(gaps))
+    return gaps
 
 
 def role() -> str:

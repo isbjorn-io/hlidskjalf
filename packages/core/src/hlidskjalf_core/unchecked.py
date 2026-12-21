@@ -27,6 +27,14 @@ class Unchecked:
     text: Text
 
 
+def unknown(ratings: Iterable[Rating]) -> Iterator[Unchecked]:
+    """What the rules themselves could not check. For clusters that is everything."""
+    for rating in ratings:
+        for reason in rating.reasons:
+            if reason.level is Level.UNKNOWN:
+                yield Unchecked(rating.rule, reason.text)
+
+
 def unchecked(
     state: State | None, report: Report | None, ratings: Iterable[Rating]
 ) -> Iterator[Unchecked]:
@@ -35,9 +43,7 @@ def unchecked(
             for gap in report.gaps:
                 yield Unchecked("cves", gap)
             continue
-        for reason in rating.reasons:
-            if reason.level is Level.UNKNOWN:
-                yield Unchecked(rating.rule, reason.text)
+        yield from unknown([rating])
     if state is None or not state.snapshot.reachable:
         return
     for name in BLOCK_NAMES:

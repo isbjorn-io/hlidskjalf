@@ -109,7 +109,9 @@ def test_closing_a_workspace_stops_its_query(app, window, servers):
     until(app, lambda: len(servers.rounds) == 2)
     window.close_workspace()
     until(app, lambda: not window.collector.running)
-    assert threading.active_count() < 10 and not window._clock.isActive()
+    # Python also lists the threads of Qt's pools, as dummies that outlive earlier tests.
+    own = [t for t in threading.enumerate() if not isinstance(t, threading._DummyThread)]
+    assert own == [threading.main_thread()] and not window._clock.isActive()
 
 
 def test_passwords_go_to_the_keyring_and_to_the_query(app, window, servers):

@@ -31,6 +31,8 @@ class Context:
     environment: tuple[str, ...] = field(default=(), repr=False)
     # The certificate of the cluster is not checked, so anybody could answer.
     insecure: bool = False
+    # The name in the certificate, if it is not the one in the address.
+    tls_name: str = ""
 
     @property
     def shown_command(self) -> str:
@@ -95,4 +97,5 @@ def _context(name: str, entry: Any, clusters: dict[str, Any], users: dict[str, A
         command=command,
         environment=environment,
         insecure=bool(cluster.get("insecure-skip-tls-verify")),
+        tls_name=str(cluster.get("tls-server-name") or ""),
     )

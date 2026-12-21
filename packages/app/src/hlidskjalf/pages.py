@@ -3,20 +3,22 @@
 
 from __future__ import annotations
 
-from collections import Counter
 from pathlib import Path
 
+from hlidskjalf_core.cluster.clusters import Cluster
+from hlidskjalf_core.cluster.service import State as ClusterState
 from hlidskjalf_core.collect.service import State
 from hlidskjalf_core.cve.models import Report
 from hlidskjalf_core.cve.overview import Entry as CveEntry
 from hlidskjalf_core.cve.overview import entries
 from hlidskjalf_core.inventory import Host
-from hlidskjalf_core.rating.rules import Rating, evaluate, overall
-from hlidskjalf_core.rating.thresholds import Level, Thresholds
+from hlidskjalf_core.rating.rules import Rating, evaluate
+from hlidskjalf_core.rating.thresholds import Thresholds
 from hlidskjalf_core.registry import Entry
-from hlidskjalf_core.unchecked import unchecked
+from hlidskjalf_core.unchecked import unchecked, unknown
 from hlidskjalf_core.workspace import Workspace
 from PySide6.QtCore import Qt, QTimer, Signal
+from PySide6.QtGui import QIcon
 from PySide6.QtWidgets import (
     QFrame,
     QHBoxLayout,
@@ -38,9 +40,10 @@ from PySide6.QtWidgets import (
 from hlidskjalf.background import Background
 from hlidskjalf.changer import Board
 from hlidskjalf.changes import PlansView, ProtocolView
+from hlidskjalf.clusters import ClusterView, level_counts, overall_of
 from hlidskjalf.dialogs import PRODUCTION_COLOR, PRODUCTION_STYLE, plain_label
 from hlidskjalf.i18n import explain, tr
-from hlidskjalf.states import describe, describe_rating, describe_report, level_word, moment
+from hlidskjalf.states import describe, describe_rating, describe_report, moment
 from hlidskjalf.views import CveView, ServerDetails, UncheckedView, light, now, table
 
 LISTS_DELAY_MS = 200
@@ -134,6 +137,8 @@ class WorkspacePage(QWidget):
 
     def __init__(self) -> None:
         super().__init__()
+        self.clusters = ClusterView()
+        self.clusters.changed.connect(lambda: self._lists_timer.start())
         self.hosts: list[Host] = []
         self.states: dict[str, State] = {}
         self.reports: dict[str, Report] = {}
@@ -254,7 +259,8 @@ class WorkspacePage(QWidget):
         self.tabs.setTabsClosable(True)
         self.tabs.tabCloseRequested.connect(self._ask_close_tab)
         for widget, title in (
-            (first, tr("Overview")),
+            (first, tr("Servers")),
+            (self.clusters, tr("Clusters")),
             (self.cves, tr("CVEs")),
             (self.unchecked, tr("Not checked")),
             (self.plans, tr("Plans")),
@@ -277,6 +283,7 @@ class WorkspacePage(QWidget):
             else ""
         )
         self.thresholds = workspace.config.thresholds
+        self.clusters.thresholds = workspace.config.thresholds
         self.show_ratings()
 
     def clear(self) -> None:
@@ -286,6 +293,7 @@ class WorkspacePage(QWidget):
         self.close_terminals()
         self.tabs.setCurrentIndex(0)
         self.show_hosts([])
+        self.clusters.clear()
         self.show_refresh_problem("")
 
     def show_hosts(self, hosts: list[Host]) -> None:
@@ -306,6 +314,10 @@ class WorkspacePage(QWidget):
         self._selection_changed()
         self._update_status()
 
+    def show_clusters(self, listed: list[Cluster], states: dict[str, ClusterState]) -> None:
+        self.clusters.show_clusters(listed, states)
+        self._update_buttons()
+
     def show_problem(self, text: str) -> None:
         self.problem.setText(text)
         self.problem.setVisible(bool(text))
@@ -324,6 +336,7 @@ class WorkspacePage(QWidget):
         """Also needed without new data, because old data does not stay green."""
         for row in range(len(self.hosts)):
             self._fill_state(row)
+        self.clusters.show_ratings()
 
     def show_state(self, state: State) -> None:
         self.states[state.host] = state
@@ -367,10 +380,7 @@ class WorkspacePage(QWidget):
 
     def _fill_lists(self) -> None:
         names = [host.name for host in self.hosts if host.name in self.ratings]
-        levels = Counter(overall(self.ratings[name]) for name in names)
-        self.summary.setText(
-            "   ".join(f"{level_word(level)}: {levels[level]}" for level in Level if levels[level])
-        )
+        self.summary.setText(level_counts(self.ratings[name] for name in names))
         found = [
             (name, entry)
             for name in names
@@ -378,9 +388,20 @@ class WorkspacePage(QWidget):
                 self.states.get(name), self.reports.get(name), self.ratings[name]
             )
         ]
+        found += [
+            (name, entry)
+            for name, ratings in self.clusters.ratings.items()
+            for entry in unknown(ratings)
+        ]
         self.unchecked.show_entries(found)
-        self.tabs.setTabText(2, tr("Not checked ({count})", count=len(found)))
+        self._set_title(self.unchecked, tr("Not checked ({count})", count=len(found)))
+        # The first tab only shows servers, so the state of the clusters is on their own one.
+        level = overall_of(self.clusters.ratings.values())
+        self.tabs.setTabIcon(self.tabs.indexOf(self.clusters), light(level) if level else QIcon())
         self._collect_cves()
+
+    def _set_title(self, view: QWidget, title: str) -> None:
+        self.tabs.setTabText(self.tabs.indexOf(view), title)
 
     def _collect_cves(self) -> None:
         """Merging tens of thousands of findings takes too long for the interface thread."""
@@ -453,7 +474,8 @@ class WorkspacePage(QWidget):
     def show_board(self, board: Board) -> None:
         self.plans.show_board(board)
         count = len(board.plans)
-        self.tabs.setTabText(3, tr("Plans ({count})", count=count) if count else tr("Plans"))
+        title = tr("Plans ({count})", count=count) if count else tr("Plans")
+        self._set_title(self.plans, title)
         self._update_buttons()
 
     def set_collecting(self, collecting: bool) -> None:
@@ -471,7 +493,9 @@ class WorkspacePage(QWidget):
         return self.table.item(rows[0].row(), 0).text() if rows else ""
 
     def _update_buttons(self) -> None:
-        self.refresh.setEnabled(not self._collecting and bool(self.hosts))
+        anything = bool(self.hosts or self.clusters.clusters)
+        self.refresh.setEnabled(not self._collecting and anything)
+        self.clusters.set_busy(self._busy)
         self.check.setEnabled(not self._collecting and bool(self.hosts))
         self.cancel.setEnabled(self._collecting)
         self.plan.setEnabled(bool(self.hosts) and self.plans.plan.isEnabled())

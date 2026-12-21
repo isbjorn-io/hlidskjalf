@@ -197,7 +197,7 @@ def test_from_the_selected_server_to_a_checked_plan(app, window, servers, monkey
     assert servers.requests == [("web2", "security", [], False)] and servers.checked == ["web2"]
     view = window.page.plans
     assert window.page.tabs.currentWidget() is view
-    assert window.page.tabs.tabText(3) == "Plans (1)"
+    assert window.page.tabs.tabText(4) == "Plans (1)"
     assert [view.table.item(0, n).text() for n in range(4)] == [
         "web2",
         "Packages: 1",

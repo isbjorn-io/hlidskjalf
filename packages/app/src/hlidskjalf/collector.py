@@ -5,8 +5,10 @@ from __future__ import annotations
 
 import threading
 from collections.abc import Callable
+from concurrent.futures import ThreadPoolExecutor
 
 from hlidskjalf_core import inventory
+from hlidskjalf_core.cluster import service as clusters
 from hlidskjalf_core.collect import service
 from hlidskjalf_core.cve import service as cve
 from hlidskjalf_core.cve.models import Report
@@ -22,6 +24,8 @@ from hlidskjalf.background import Background
 class Collector(QObject):
     state_arrived = Signal(object)
     report_arrived = Signal(str, object)
+    cluster_arrived = Signal(object)
+    clusters_failed = Signal(object)
     failed = Signal(object)
     # Matching vulnerabilities failed. The state of the servers is still valid.
     check_failed = Signal(object)
@@ -29,6 +33,8 @@ class Collector(QObject):
     _from_thread = Signal(object, object)
     _report_from_thread = Signal(object, str, object)
     _problem_from_thread = Signal(object, object)
+    _cluster_from_thread = Signal(object, object)
+    _clusters_from_thread = Signal(object, object)
 
     def __init__(self, registry: Registry, secrets: SecretStore, parent: QObject) -> None:
         super().__init__(parent)
@@ -41,27 +47,46 @@ class Collector(QObject):
         self._from_thread.connect(self._arrived)
         self._report_from_thread.connect(self._report_arrived)
         self._problem_from_thread.connect(self._check_failed)
+        self._cluster_from_thread.connect(self._cluster_arrived)
+        self._clusters_from_thread.connect(self._clusters_failed)
 
     @property
     def running(self) -> bool:
         return self._background.busy
 
     def start(self, workspace: Workspace, *, automatic: bool) -> None:
-        """Ask the servers, then match the answers with the vulnerability data at hand."""
+        """Ask servers and clusters, then match the answers with the vulnerability data at hand."""
 
         def work(database: Database, cancel: threading.Event) -> None:
-            service.refresh(
-                workspace,
-                database,
-                self._secrets,
-                lambda state: self._from_thread.emit(cancel, state),
-                automatic=automatic,
-                cancel=cancel,
-            )
+            # Next to each other: a silent server must not hold up the clusters.
+            with ThreadPoolExecutor(1) as pool:
+                pool.submit(self._ask_clusters, workspace, cancel, automatic)
+                service.refresh(
+                    workspace,
+                    database,
+                    self._secrets,
+                    lambda state: self._from_thread.emit(cancel, state),
+                    automatic=automatic,
+                    cancel=cancel,
+                )
             if not cancel.is_set():
                 self._check(workspace, database, cancel, download=False)
 
         self._start(workspace, work)
+
+    def _ask_clusters(self, workspace: Workspace, cancel: threading.Event, automatic: bool) -> None:
+        try:
+            with self._registry.database(workspace) as database:
+                clusters.refresh(
+                    workspace,
+                    database,
+                    self._registry.trust(workspace),
+                    lambda state: self._cluster_from_thread.emit(cancel, state),
+                    automatic=automatic,
+                    cancel=cancel,
+                )
+        except Exception as exc:  # handed over to the user interface
+            self._clusters_from_thread.emit(cancel, exc)
 
     def check(self, workspace: Workspace) -> None:
         """Match vulnerabilities, with downloads. The servers are not contacted."""
@@ -118,6 +143,16 @@ class Collector(QObject):
     def _check_failed(self, cancel: threading.Event, error: Exception) -> None:
         if not cancel.is_set():
             self.check_failed.emit(error)
+
+    @Slot(object, object)
+    def _cluster_arrived(self, cancel: threading.Event, state: clusters.State) -> None:
+        if not cancel.is_set():
+            self.cluster_arrived.emit(state)
+
+    @Slot(object, object)
+    def _clusters_failed(self, cancel: threading.Event, error: Exception) -> None:
+        if not cancel.is_set():
+            self.clusters_failed.emit(error)
 
     def cancel(self) -> None:
         self._cancel.set()

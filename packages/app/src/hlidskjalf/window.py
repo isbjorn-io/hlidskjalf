@@ -8,9 +8,14 @@ from collections.abc import Callable
 from pathlib import Path
 from typing import Any
 
+import shiboken6
 from hlidskjalf_core import credentials, inventory, sshconfig, workspace
 from hlidskjalf_core.change import protocol, workarounds
 from hlidskjalf_core.change.models import Plan
+from hlidskjalf_core.cluster import clusters, connection, kubeconfig
+from hlidskjalf_core.cluster import service as cluster_service
+from hlidskjalf_core.cluster.clusters import Cluster
+from hlidskjalf_core.cluster.kubeconfig import Context
 from hlidskjalf_core.collect import service
 from hlidskjalf_core.cve import service as cve
 from hlidskjalf_core.cve.models import Report
@@ -34,6 +39,7 @@ from PySide6.QtWidgets import (
 from hlidskjalf.background import Background
 from hlidskjalf.changer import Board, Changer, Request, Run, blocked
 from hlidskjalf.changes import RunBar, run_title
+from hlidskjalf.clusters import AddClusterDialog, AllowDialog, default_kubeconfig
 from hlidskjalf.collector import Collector
 from hlidskjalf.dialogs import (
     AddHostDialog,
@@ -46,7 +52,7 @@ from hlidskjalf.dialogs import (
     SshImportDialog,
     import_summary,
 )
-from hlidskjalf.i18n import explain, tr
+from hlidskjalf.i18n import explain, say, tr
 from hlidskjalf.pages import StartPage, WorkspacePage
 
 # Editors often write a file in several steps. Wait until they are finished.
@@ -87,6 +93,12 @@ class MainWindow(QMainWindow):
         self.page.refresh_requested.connect(self.refresh)
         self.page.cancel_requested.connect(self.collector.cancel)
         self.page.credentials_requested.connect(self._ask_credentials)
+        clusters = self.page.clusters
+        clusters.add_requested.connect(self._ask_add_cluster)
+        clusters.remove_requested.connect(self._ask_remove_cluster)
+        clusters.allow_requested.connect(self._ask_allow)
+        self.collector.cluster_arrived.connect(clusters.show_state)
+        self.collector.clusters_failed.connect(self._clusters_failed)
         self.background.busy_changed.connect(self.page.set_busy)
         self.collector.running_changed.connect(self.page.set_collecting)
         self.collector.state_arrived.connect(self.page.show_state)
@@ -179,6 +191,7 @@ class MainWindow(QMainWindow):
         self.pages.setCurrentWidget(self.page)
         self._load_states()
         self._refresh_hosts()
+        self._refresh_clusters()
         self._show_changes(opened.id)
         self.changer.load(opened, resume=True)
         self._load_records()
@@ -456,7 +469,8 @@ class MainWindow(QMainWindow):
             self._watcher.removePaths(old)
         if self.workspace:
             root = self.workspace.root
-            paths = [root, root / workspace.WORKSPACE_FILE, self.workspace.inventory_dir]
+            paths = [root, root / workspace.WORKSPACE_FILE, root / clusters.CLUSTERS_FILE]
+            paths.append(self.workspace.inventory_dir)
             paths += self.workspace.inventory_dir.rglob("*")
             self._watcher.addPaths([str(path) for path in paths if path.exists()])
 
@@ -477,6 +491,7 @@ class MainWindow(QMainWindow):
         self.workspace = loaded
         self._show_workspace()
         self._refresh_hosts()
+        self._refresh_clusters()
 
     def _refresh_hosts(self) -> None:
         self._watch()
@@ -509,6 +524,99 @@ class MainWindow(QMainWindow):
             return call
 
         (background or self.background).run(work, if_current(done), if_current(failed))
+
+    # --- clusters -----------------------------------------------------------
+
+    def _refresh_clusters(self) -> None:
+        current = self.workspace
+
+        def work() -> tuple[list[Cluster], dict[str, cluster_service.State]]:
+            listed = clusters.load(current)
+            with self.registry.database(current) as database:
+                return listed, cluster_service.states(database, listed)
+
+        def done(found: tuple[list[Cluster], dict[str, cluster_service.State]]) -> None:
+            self.page.show_clusters(*found)
+
+        self._run(work, done, self._clusters_failed)
+
+    def _clusters_failed(self, error: Exception) -> None:
+        self.page.clusters.show_problem(
+            tr("The clusters could not be read.") + "\n" + explain(error)
+        )
+
+    def _ask_add_cluster(self) -> None:
+        dialog = AddClusterDialog({c.name for c in self.page.clusters.clusters}, self)
+        dialog.path_changed.connect(lambda path: self._show_contexts(dialog, path))
+        dialog.start(default_kubeconfig())
+        if dialog.exec():
+            self.add_cluster(dialog.name.text().strip(), dialog.path(), dialog.context())
+
+    def _show_contexts(self, dialog: AddClusterDialog, path: str) -> None:
+        current = self.workspace
+
+        def show(found: list[Context] | Exception) -> None:
+            if shiboken6.isValid(dialog):
+                dialog.show_contexts(path, found)
+
+        self._run(lambda: kubeconfig.contexts(clusters.path_of(current, path)), show, show)
+
+    def add_cluster(self, name: str, path: str, context: Context) -> None:
+        """Add a cluster. The user has agreed to its login program before."""
+        current = self.workspace
+        trust = self.registry.trust(current)
+
+        def work() -> connection.Connection:
+            trust.add(context)
+            found = connection.add(current, name, path, context.name, trust)
+            self._ask_one(current, name)
+            return found
+
+        def done(found: connection.Connection) -> None:
+            self._refresh_clusters()
+            if found.gaps:
+                self.show_message(
+                    tr("Add cluster"),
+                    tr("{name} was added, but not everything can be checked.", name=name),
+                    "\n".join(say(gap) for gap in found.gaps),
+                )
+
+        self._run(work, done)
+
+    def _ask_one(self, current: Workspace, name: str) -> None:
+        cluster = next(entry for entry in clusters.load(current) if entry.name == name)
+        with self.registry.database(current) as database:
+            trust = self.registry.trust(current)
+            cluster_service.refresh_one(current, database, cluster, trust)
+
+    def _ask_allow(self, cluster: Cluster) -> None:
+        """The login program of a known cluster is new, or on this computer for the first time."""
+        current = self.workspace
+
+        def done(context: Context) -> None:
+            if AllowDialog(cluster.name, context, self).exec():
+                self.allow(cluster, context)
+
+        self._run(lambda: clusters.context_of(current, cluster), done)
+
+    def allow(self, cluster: Cluster, context: Context) -> None:
+        current = self.workspace
+
+        def work() -> None:
+            self.registry.trust(current).add(context)
+            self._ask_one(current, cluster.name)
+
+        self._run(work, lambda _: self._refresh_clusters())
+
+    def _ask_remove_cluster(self, name: str) -> None:
+        question = tr("Remove {name} from the list? The cluster itself is not changed.", name=name)
+        answer = QMessageBox.question(self, tr("Remove cluster"), question)
+        if answer == QMessageBox.StandardButton.Yes:
+            self.remove_cluster(name)
+
+    def remove_cluster(self, name: str) -> None:
+        current = self.workspace
+        self._run(lambda: clusters.remove(current, name), lambda _: self._refresh_clusters())
 
     # --- changing servers ---------------------------------------------------
 

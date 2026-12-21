@@ -17,9 +17,6 @@ rules:
   - apiGroups: [policy]
     resources: [poddisruptionbudgets]
     verbs: [get, list]
-  - apiGroups: [metrics.k8s.io]
-    resources: [nodes, pods]
-    verbs: [get, list]
   # Only if they are installed. Kubernetes accepts the names either way.
   - apiGroups: [argoproj.io]
     resources: [applications]

@@ -79,6 +79,20 @@ Nodes, fehlerhafte und ständig neu startende Pods, nicht gebundene Volumes, abl
 
 Fertig, wenn jede Regel Tests für rot, gelb, grün und „nicht prüfbar“ hat und die Abfrage im Cluster nachweislich nichts verändert.
 
+Umsetzung:
+
+- Die Abfrage läuft mit den Servern im selben Takt und parallel dazu. Gespeichert werden nur Auffälligkeiten und Zählwerte, wenige Kilobyte je Abfrage. Von jeder Art höchstens 500 Einträge, der Rest wird gezählt und als nicht aufgeführt gemeldet.
+- Regeln: Erreichbarkeit, Nodes, Anwendungen, Pods, Volumes, Zertifikate, GitOps und Supportende. Schwellwerte gelten gemeinsam mit den Servern (Neustarts, Zertifikate, Supportende, Alter der Daten).
+- Was gerade erst startet, zählt fünf Minuten lang nicht als Problem. Bei wiederholten Jobs zählt nur der letzte Lauf.
+- Volumes sind nie grün, weil ihr Füllstand unbekannt ist. Ein Cluster mit Volumes steht deshalb ohne andere Befunde auf „unbekannt“.
+- Zertifikate, die cert-manager rechtzeitig erneuert, bleiben grün, auch wenn sie nur Stunden gelten.
+- Bei EKS, GKE und AKS gelten eigene Supportzeiten des Anbieters. Dort bleibt der Punkt „nicht geprüft“.
+- Hat der Cluster eine Anmeldung abgelehnt, fragt die App ihn erst auf Knopfdruck wieder oder wenn sich die kubeconfig geändert hat.
+- Oberfläche: eigener Reiter mit Liste und Details, Eintragen und Entfernen, Zustimmung zu Anmeldeprogrammen, ClusterRole zum Kopieren.
+- `kubectl` ist kein Teil des Pakets und muss installiert sein. Fehlt es, steht das am Cluster.
+
+Geprüft: beide Test-Cluster mit absichtlich defekten Anwendungen, dazu ein ausgeschalteter und ein gesperrter Node, fehlende und teilweise fehlende Rechte sowie ein gestoppter API-Server. Die mitgelieferte ClusterRole reicht für alle Abfragen. Bei der regelmäßigen Abfrage fielen nur GET-Anfragen an. Beim Eintragen kommt eine Rechteprüfung dazu, die im Cluster nichts speichert. Nicht geprüft: Anbieter-Cluster und sehr große Cluster.
+
 ### 3. CVEs in Images
 
 Laufende Images aller Pods samt Init-Containern nach Digest und Architektur zusammenfassen, Stückliste einmal je Kombination, Abgleich wie bisher. In der CVE-Liste stehen betroffene Anwendungen neben den Servern. Private Images mit Anmeldung gehören dazu, die Zugangsdaten kommen aus dem Schlüsselbund und nicht aus dem Cluster.

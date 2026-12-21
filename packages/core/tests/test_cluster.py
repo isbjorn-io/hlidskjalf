@@ -103,7 +103,7 @@ def test_every_call_names_the_cluster(workspace, fake, trust, monkeypatch):
     add(workspace, fake, trust)
     connection.open_cluster(workspace, clusters.load(workspace)[0], trust)
     calls = fake.calls()
-    assert len(calls) > 20
+    assert len(calls) > 15
     for arguments, settings in calls:
         assert arguments[arguments.index("--kubeconfig") + 1] == str(fake.kubeconfig)
         assert settings == {"KUBERC": "off"}, "own settings of the user do not count"
@@ -168,6 +168,11 @@ def test_errors_are_told_apart(fake, trust):
         (
             "Unable to connect to the server: getting credentials: exec: executable x failed",
             "login",
+        ),
+        ('error: the server doesn\'t have a resource type "certificates"', "absent"),
+        (
+            "Error from server (Forbidden): certificates.cert-manager.io is forbidden: User …",
+            "forbidden",
         ),
         ("something new", "unknown"),
     ):

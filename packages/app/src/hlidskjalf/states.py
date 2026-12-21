@@ -105,7 +105,7 @@ def severity_word(severity: str) -> str:
 
 
 def reason_text(reason: Reason) -> str:
-    text = tr(reason.text.template, **reason.text.params)
+    text = say(reason.text)
     if reason.limit is None or reason.level not in (Level.RED, Level.YELLOW):
         return text
     limit = float(reason.limit)
@@ -352,6 +352,11 @@ def area_title(area: str) -> str:
         "time_sync": tr("Time synchronization"),
         "dns": tr("Name resolution"),
         "logs": tr("Logs"),
+        "nodes": tr("Nodes"),
+        "workloads": tr("Applications"),
+        "pods": tr("Pods"),
+        "volumes": tr("Volumes"),
+        "gitops": tr("GitOps"),
     }
     return titles.get(area, area)
 

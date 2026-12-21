@@ -1,0 +1,3405 @@
+{
+ "recorded_at": "2026-12-21T18:00:33.135381+00:00",
+ "answers": {
+  "nodes": [
+   {
+    "kind": "Node",
+    "metadata": {
+     "name": "k1",
+     "uid": "f7d3ada7-a508-48b3-8f83-1947a8905dd3",
+     "creationTimestamp": "2026-12-21T17:48:25Z",
+     "labels": {
+      "node-role.kubernetes.io/control-plane": "true"
+     }
+    },
+    "spec": {},
+    "status": {
+     "conditions": [
+      {
+       "lastHeartbeatTime": "2026-12-21T17:57:56Z",
+       "lastTransitionTime": "2026-12-21T17:48:25Z",
+       "message": "kubelet has sufficient memory available",
+       "reason": "KubeletHasSufficientMemory",
+       "status": "False",
+       "type": "MemoryPressure"
+      },
+      {
+       "lastHeartbeatTime": "2026-12-21T17:57:56Z",
+       "lastTransitionTime": "2026-12-21T17:48:25Z",
+       "message": "kubelet has no disk pressure",
+       "reason": "KubeletHasNoDiskPressure",
+       "status": "False",
+       "type": "DiskPressure"
+      },
+      {
+       "lastHeartbeatTime": "2026-12-21T17:57:56Z",
+       "lastTransitionTime": "2026-12-21T17:48:25Z",
+       "message": "kubelet has sufficient PID available",
+       "reason": "KubeletHasSufficientPID",
+       "status": "False",
+       "type": "PIDPressure"
+      },
+      {
+       "lastHeartbeatTime": "2026-12-21T17:57:56Z",
+       "lastTransitionTime": "2026-12-21T17:48:25Z",
+       "message": "kubelet is posting ready status",
+       "reason": "KubeletReady",
+       "status": "True",
+       "type": "Ready"
+      }
+     ],
+     "nodeInfo": {
+      "architecture": "amd64",
+      "kernelVersion": "6.8.0-155-generic",
+      "kubeletVersion": "v1.37.4+k3s1",
+      "osImage": "Ubuntu 24.04.5 LTS"
+     }
+    }
+   },
+   {
+    "kind": "Node",
+    "metadata": {
+     "name": "k2",
+     "uid": "b86d850f-4128-49d8-bf03-2611e1b34299",
+     "creationTimestamp": "2026-12-21T17:48:43Z",
+     "labels": {}
+    },
+    "spec": {
+     "unschedulable": true
+    },
+    "status": {
+     "conditions": [
+      {
+       "lastHeartbeatTime": "2026-12-21T17:55:51Z",
+       "lastTransitionTime": "2026-12-21T17:48:43Z",
+       "message": "kubelet has sufficient memory available",
+       "reason": "KubeletHasSufficientMemory",
+       "status": "False",
+       "type": "MemoryPressure"
+      },
+      {
+       "lastHeartbeatTime": "2026-12-21T17:55:51Z",
+       "lastTransitionTime": "2026-12-21T17:48:43Z",
+       "message": "kubelet has no disk pressure",
+       "reason": "KubeletHasNoDiskPressure",
+       "status": "False",
+       "type": "DiskPressure"
+      },
+      {
+       "lastHeartbeatTime": "2026-12-21T17:55:51Z",
+       "lastTransitionTime": "2026-12-21T17:48:43Z",
+       "message": "kubelet has sufficient PID available",
+       "reason": "KubeletHasSufficientPID",
+       "status": "False",
+       "type": "PIDPressure"
+      },
+      {
+       "lastHeartbeatTime": "2026-12-21T17:55:51Z",
+       "lastTransitionTime": "2026-12-21T17:48:43Z",
+       "message": "kubelet is posting ready status",
+       "reason": "KubeletReady",
+       "status": "True",
+       "type": "Ready"
+      }
+     ],
+     "nodeInfo": {
+      "architecture": "amd64",
+      "kernelVersion": "6.8.0-155-generic",
+      "kubeletVersion": "v1.37.4+k3s1",
+      "osImage": "Ubuntu 24.04.5 LTS"
+     }
+    }
+   },
+   {
+    "kind": "Node",
+    "metadata": {
+     "name": "k3",
+     "uid": "a9d73f0b-1d80-4208-890e-db8afaf137dd",
+     "creationTimestamp": "2026-12-21T17:48:43Z",
+     "labels": {}
+    },
+    "spec": {},
+    "status": {
+     "conditions": [
+      {
+       "lastHeartbeatTime": "2026-12-21T17:56:54Z",
+       "lastTransitionTime": "2026-12-21T17:59:25Z",
+       "message": "Kubelet stopped posting node status.",
+       "reason": "NodeStatusUnknown",
+       "status": "Unknown",
+       "type": "MemoryPressure"
+      },
+      {
+       "lastHeartbeatTime": "2026-12-21T17:56:54Z",
+       "lastTransitionTime": "2026-12-21T17:59:25Z",
+       "message": "Kubelet stopped posting node status.",
+       "reason": "NodeStatusUnknown",
+       "status": "Unknown",
+       "type": "DiskPressure"
+      },
+      {
+       "lastHeartbeatTime": "2026-12-21T17:56:54Z",
+       "lastTransitionTime": "2026-12-21T17:59:25Z",
+       "message": "Kubelet stopped posting node status.",
+       "reason": "NodeStatusUnknown",
+       "status": "Unknown",
+       "type": "PIDPressure"
+      },
+      {
+       "lastHeartbeatTime": "2026-12-21T17:56:54Z",
+       "lastTransitionTime": "2026-12-21T17:59:25Z",
+       "message": "Kubelet stopped posting node status.",
+       "reason": "NodeStatusUnknown",
+       "status": "Unknown",
+       "type": "Ready"
+      }
+     ],
+     "nodeInfo": {
+      "architecture": "amd64",
+      "kernelVersion": "6.8.0-155-generic",
+      "kubeletVersion": "v1.37.4+k3s1",
+      "osImage": "Ubuntu 24.04.5 LTS"
+     }
+    }
+   }
+  ],
+  "pods": [
+   {
+    "kind": "Pod",
+    "metadata": {
+     "name": "argocd-application-controller-0",
+     "namespace": "argocd",
+     "uid": "6560e412-13a8-42eb-9a0f-39d8388b46ac",
+     "creationTimestamp": "2026-12-21T17:48:48Z",
+     "ownerReferences": [
+      {
+       "apiVersion": "apps/v1",
+       "blockOwnerDeletion": true,
+       "controller": true,
+       "kind": "StatefulSet",
+       "name": "argocd-application-controller",
+       "uid": "27f6737b-f6da-4a3b-8f86-420924680afc"
+      }
+     ]
+    },
+    "spec": {
+     "volumes": []
+    },
+    "status": {
+     "phase": "Running",
+     "conditions": [
+      {
+       "lastProbeTime": null,
+       "lastTransitionTime": "2026-12-21T17:48:52Z",
+       "observedGeneration": 1,
+       "status": "True",
+       "type": "PodReadyToStartContainers"
+      },
+      {
+       "lastProbeTime": null,
+       "lastTransitionTime": "2026-12-21T17:48:48Z",
+       "observedGeneration": 1,
+       "status": "True",
+       "type": "Initialized"
+      },
+      {
+       "lastProbeTime": null,
+       "lastTransitionTime": "2026-12-21T17:51:31Z",
+       "observedGeneration": 1,
+       "status": "True",
+       "type": "Ready"
+      },
+      {
+       "lastProbeTime": null,
+       "lastTransitionTime": "2026-12-21T17:51:31Z",
+       "observedGeneration": 1,
+       "status": "True",
+       "type": "ContainersReady"
+      },
+      {
+       "lastProbeTime": null,
+       "lastTransitionTime": "2026-12-21T17:48:48Z",
+       "observedGeneration": 1,
+       "status": "True",
+       "type": "PodScheduled"
+      }
+     ],
+     "containerStatuses": [
+      {
+       "containerID": "containerd://2ff0bb3478612f47fe40a24759b6a8bb5e10a46392cf5238ad01358067c94ec0",
+       "image": "quay.io/argoproj/argocd:v3.6.7",
+       "imageID": "quay.io/argoproj/argocd@sha256:a7a33ec4006a976e962585ba7333777e5c065ba92e7860b4d5f8a91f6e826910",
+       "lastState": {},
+       "name": "argocd-application-controller",
+       "ready": true,
+       "restartCount": 0,
+       "started": true,
+       "state": {
+        "running": {
+         "startedAt": "2026-12-21T17:51:00Z"
+        }
+       }
+      }
+     ]
+    }
+   },
+   {
+    "kind": "Pod",
+    "metadata": {
+     "name": "argocd-applicationset-controller-66bb86dc56-zznhx",
+     "namespace": "argocd",
+     "uid": "996ab5a5-f47e-4389-aee5-1060306026bd",
+     "creationTimestamp": "2026-12-21T17:48:48Z",
+     "ownerReferences": [
+      {
+       "apiVersion": "apps/v1",
+       "blockOwnerDeletion": true,
+       "controller": true,
+       "kind": "ReplicaSet",
+       "name": "argocd-applicationset-controller-66bb86dc56",
+       "uid": "db47e774-6ed6-462e-897e-e249f75d5ce3"
+      }
+     ]
+    },
+    "spec": {
+     "volumes": []
+    },
+    "status": {
+     "phase": "Running",
+     "conditions": [
+      {
+       "lastProbeTime": null,
+       "lastTransitionTime": "2026-12-21T17:48:51Z",
+       "observedGeneration": 1,
+       "status": "True",
+       "type": "PodReadyToStartContainers"
+      },
+      {
+       "lastProbeTime": null,
+       "lastTransitionTime": "2026-12-21T17:48:48Z",
+       "observedGeneration": 1,
+       "status": "True",
+       "type": "Initialized"
+      },
+      {
+       "lastProbeTime": null,
+       "lastTransitionTime": "2026-12-21T17:50:57Z",
+       "observedGeneration": 1,
+       "status": "True",
+       "type": "Ready"
+      },
+      {
+       "lastProbeTime": null,
+       "lastTransitionTime": "2026-12-21T17:50:57Z",
+       "observedGeneration": 1,
+       "status": "True",
+       "type": "ContainersReady"
+      },
+      {
+       "lastProbeTime": null,
+       "lastTransitionTime": "2026-12-21T17:48:48Z",
+       "observedGeneration": 1,
+       "status": "True",
+       "type": "PodScheduled"
+      }
+     ],
+     "containerStatuses": [
+      {
+       "containerID": "containerd://8cd20fb95661b7b7b85aac6ef9d6f84e8564d871b4fd116bded27cb5f00ab5c1",
+       "image": "quay.io/argoproj/argocd:v3.6.7",
+       "imageID": "quay.io/argoproj/argocd@sha256:a7a33ec4006a976e962585ba7333777e5c065ba92e7860b4d5f8a91f6e826910",
+       "lastState": {},
+       "name": "argocd-applicationset-controller",
+       "ready": true,
+       "restartCount": 0,
+       "started": true,
+       "state": {
+        "running": {
+         "startedAt": "2026-12-21T17:50:57Z"
+        }
+       }
+      }
+     ]
+    }
+   },
+   {
+    "kind": "Pod",
+    "metadata": {
+     "name": "argocd-redis-858d85dc4f-tl29x",
+     "namespace": "argocd",
+     "uid": "3305822d-1d96-4730-9561-ffb87095ea74",
+     "creationTimestamp": "2026-12-21T17:48:48Z",
+     "ownerReferences": [
+      {
+       "apiVersion": "apps/v1",
+       "blockOwnerDeletion": true,
+       "controller": true,
+       "kind": "ReplicaSet",
+       "name": "argocd-redis-858d85dc4f",
+       "uid": "9a555d85-37c4-4068-8f41-0897e6ae89b0"
+      }
+     ]
+    },
+    "spec": {
+     "volumes": []
+    },
+    "status": {
+     "phase": "Running",
+     "conditions": [
+      {
+       "lastProbeTime": null,
+       "lastTransitionTime": "2026-12-21T17:48:56Z",
+       "observedGeneration": 1,
+       "status": "True",
+       "type": "PodReadyToStartContainers"
+      },
+      {
+       "lastProbeTime": null,
+       "lastTransitionTime": "2026-12-21T17:50:32Z",
+       "observedGeneration": 1,
+       "status": "True",
+       "type": "Initialized"
+      },
+      {
+       "lastProbeTime": null,
+       "lastTransitionTime": "2026-12-21T17:59:25Z",
+       "observedGeneration": 1,
+       "status": "False",
+       "type": "Ready"
+      },
+      {
+       "lastProbeTime": null,
+       "lastTransitionTime": "2026-12-21T17:51:12Z",
+       "observedGeneration": 1,
+       "status": "True",
+       "type": "ContainersReady"
+      },
+      {
+       "lastProbeTime": null,
+       "lastTransitionTime": "2026-12-21T17:48:48Z",
+       "observedGeneration": 1,
+       "status": "True",
+       "type": "PodScheduled"
+      }
+     ],
+     "containerStatuses": [
+      {
+       "containerID": "containerd://48e471333e3b9ec04d15632e26c8cb7c882135b0870745d9c1026bd171965ced",
+       "image": "public.ecr.aws/docker/library/redis:8.10.1-alpine",
+       "imageID": "public.ecr.aws/docker/library/redis@sha256:ef216d85ec44f4fdf7c0e6df2d1757a4734ed32fbb278cabd3181b5a27353b79",
+       "lastState": {},
+       "name": "redis",
+       "ready": true,
+       "restartCount": 0,
+       "started": true,
+       "state": {
+        "running": {
+         "startedAt": "2026-12-21T17:51:11Z"
+        }
+       }
+      }
+     ],
+     "initContainerStatuses": [
+      {
+       "containerID": "containerd://c9175d4dc12b81879935fbcb0ce453c39869f2239be464ca7a1d7075de60f1b3",
+       "image": "quay.io/argoproj/argocd:v3.6.7",
+       "imageID": "quay.io/argoproj/argocd@sha256:a7a33ec4006a976e962585ba7333777e5c065ba92e7860b4d5f8a91f6e826910",
+       "lastState": {},
+       "name": "secret-init",
+       "ready": true,
+       "restartCount": 0,
+       "started": false,
+       "state": {
+        "terminated": {
+         "containerID": "containerd://c9175d4dc12b81879935fbcb0ce453c39869f2239be464ca7a1d7075de60f1b3",
+         "exitCode": 0,
+         "finishedAt": "2026-12-21T17:50:30Z",
+         "reason": "Completed",
+         "startedAt": "2026-12-21T17:50:30Z"
+        }
+       }
+      }
+     ]
+    }
+   },
+   {
+    "kind": "Pod",
+    "metadata": {
+     "name": "argocd-repo-server-bbbd46774-vgc9d",
+     "namespace": "argocd",
+     "uid": "6ac02f18-b97a-4752-bfbf-5ce8955b6f0c",
+     "creationTimestamp": "2026-12-21T17:48:48Z",
+     "ownerReferences": [
+      {
+       "apiVersion": "apps/v1",
+       "blockOwnerDeletion": true,
+       "controller": true,
+       "kind": "ReplicaSet",
+       "name": "argocd-repo-server-bbbd46774",
+       "uid": "9c0de60f-9c2d-4fd3-92f4-c1121661c396"
+      }
+     ]
+    },
+    "spec": {
+     "volumes": []
+    },
+    "status": {
+     "phase": "Running",
+     "conditions": [
+      {
+       "lastProbeTime": null,
+       "lastTransitionTime": "2026-12-21T17:48:55Z",
+       "observedGeneration": 1,
+       "status": "True",
+       "type": "PodReadyToStartContainers"
+      },
+      {
+       "lastProbeTime": null,
+       "lastTransitionTime": "2026-12-21T17:49:59Z",
+       "observedGeneration": 1,
+       "status": "True",
+       "type": "Initialized"
+      },
+      {
+       "lastProbeTime": null,
+       "lastTransitionTime": "2026-12-21T17:51:08Z",
+       "observedGeneration": 1,
+       "status": "True",
+       "type": "Ready"
+      },
+      {
+       "lastProbeTime": null,
+       "lastTransitionTime": "2026-12-21T17:51:08Z",
+       "observedGeneration": 1,
+       "status": "True",
+       "type": "ContainersReady"
+      },
+      {
+       "lastProbeTime": null,
+       "lastTransitionTime": "2026-12-21T17:48:48Z",
+       "observedGeneration": 1,
+       "status": "True",
+       "type": "PodScheduled"
+      }
+     ],
+     "containerStatuses": [
+      {
+       "containerID": "containerd://1b99068c2015cd729d7dcba5c3cdbaef32b9efd9ee0165c3f2d8f3103e618504",
+       "image": "quay.io/argoproj/argocd:v3.6.7",
+       "imageID": "quay.io/argoproj/argocd@sha256:a7a33ec4006a976e962585ba7333777e5c065ba92e7860b4d5f8a91f6e826910",
+       "lastState": {},
+       "name": "argocd-repo-server",
+       "ready": true,
+       "restartCount": 0,
+       "started": true,
+       "state": {
+        "running": {
+         "startedAt": "2026-12-21T17:50:57Z"
+        }
+       }
+      }
+     ],
+     "initContainerStatuses": [
+      {
+       "containerID": "containerd://4d6d7761d7b571a1ca3488c4a4e8c2e102249b67329cf48a4acb785d0a875b3d",
+       "image": "quay.io/argoproj/argocd:v3.6.7",
+       "imageID": "quay.io/argoproj/argocd@sha256:a7a33ec4006a976e962585ba7333777e5c065ba92e7860b4d5f8a91f6e826910",
+       "lastState": {},
+       "name": "copyutil",
+       "ready": true,
+       "restartCount": 0,
+       "started": false,
+       "state": {
+        "terminated": {
+         "containerID": "containerd://4d6d7761d7b571a1ca3488c4a4e8c2e102249b67329cf48a4acb785d0a875b3d",
+         "exitCode": 0,
+         "finishedAt": "2026-12-21T17:49:56Z",
+         "reason": "Completed",
+         "startedAt": "2026-12-21T17:49:55Z"
+        }
+       }
+      }
+     ]
+    }
+   },
+   {
+    "kind": "Pod",
+    "metadata": {
+     "name": "cert-manager-798996689-z4728",
+     "namespace": "cert-manager",
+     "uid": "8fcf1ce9-b03d-4c0c-b46c-1dc3d501cf85",
+     "creationTimestamp": "2026-12-21T17:50:25Z",
+     "ownerReferences": [
+      {
+       "apiVersion": "apps/v1",
+       "blockOwnerDeletion": true,
+       "controller": true,
+       "kind": "ReplicaSet",
+       "name": "cert-manager-798996689",
+       "uid": "cf95d250-b8a4-4117-99a5-e5755b006271"
+      }
+     ]
+    },
+    "spec": {
+     "volumes": []
+    },
+    "status": {
+     "phase": "Running",
+     "conditions": [
+      {
+       "lastProbeTime": null,
+       "lastTransitionTime": "2026-12-21T17:50:28Z",
+       "observedGeneration": 1,
+       "status": "True",
+       "type": "PodReadyToStartContainers"
+      },
+      {
+       "lastProbeTime": null,
+       "lastTransitionTime": "2026-12-21T17:50:26Z",
+       "observedGeneration": 1,
+       "status": "True",
+       "type": "Initialized"
+      },
+      {
+       "lastProbeTime": null,
+       "lastTransitionTime": "2026-12-21T17:51:05Z",
+       "observedGeneration": 1,
+       "status": "True",
+       "type": "Ready"
+      },
+      {
+       "lastProbeTime": null,
+       "lastTransitionTime": "2026-12-21T17:51:05Z",
+       "observedGeneration": 1,
+       "status": "True",
+       "type": "ContainersReady"
+      },
+      {
+       "lastProbeTime": null,
+       "lastTransitionTime": "2026-12-21T17:50:25Z",
+       "observedGeneration": 1,
+       "status": "True",
+       "type": "PodScheduled"
+      }
+     ],
+     "containerStatuses": [
+      {
+       "containerID": "containerd://779e108cb6ae7703a6babb54f4ddb192f75bf2471b822caffbcb07eb13b92259",
+       "image": "quay.io/jetstack/cert-manager-controller:v1.22.0",
+       "imageID": "quay.io/jetstack/cert-manager-controller@sha256:cf1702d844d598bb53e8a4dd4effe4f841b3794859283f82fb8f450dd0e46802",
+       "lastState": {},
+       "name": "cert-manager-controller",
+       "ready": true,
+       "restartCount": 0,
+       "started": true,
+       "state": {
+        "running": {
+         "startedAt": "2026-12-21T17:51:05Z"
+        }
+       }
+      }
+     ]
+    }
+   },
+   {
+    "kind": "Pod",
+    "metadata": {
+     "name": "cert-manager-cainjector-7d97b8d879-pf8jc",
+     "namespace": "cert-manager",
+     "uid": "ca69660b-05c2-4d1a-bb58-842a79e94f48",
+     "creationTimestamp": "2026-12-21T17:50:25Z",
+     "ownerReferences": [
+      {
+       "apiVersion": "apps/v1",
+       "blockOwnerDeletion": true,
+       "controller": true,
+       "kind": "ReplicaSet",
+       "name": "cert-manager-cainjector-7d97b8d879",
+       "uid": "c9b79105-42ee-4561-a5fa-e543587d129e"
+      }
+     ]
+    },
+    "spec": {
+     "volumes": []
+    },
+    "status": {
+     "phase": "Running",
+     "conditions": [
+      {
+       "lastProbeTime": null,
+       "lastTransitionTime": "2026-12-21T17:50:31Z",
+       "observedGeneration": 1,
+       "status": "True",
+       "type": "PodReadyToStartContainers"
+      },
+      {
+       "lastProbeTime": null,
+       "lastTransitionTime": "2026-12-21T17:50:26Z",
+       "observedGeneration": 1,
+       "status": "True",
+       "type": "Initialized"
+      },
+      {
+       "lastProbeTime": null,
+       "lastTransitionTime": "2026-12-21T17:59:25Z",
+       "observedGeneration": 1,
+       "status": "False",
+       "type": "Ready"
+      },
+      {
+       "lastProbeTime": null,
+       "lastTransitionTime": "2026-12-21T17:51:17Z",
+       "observedGeneration": 1,
+       "status": "True",
+       "type": "ContainersReady"
+      },
+      {
+       "lastProbeTime": null,
+       "lastTransitionTime": "2026-12-21T17:50:25Z",
+       "observedGeneration": 1,
+       "status": "True",
+       "type": "PodScheduled"
+      }
+     ],
+     "containerStatuses": [
+      {
+       "containerID": "containerd://5d0e302f3c0a6809975a9774f265a722d1669f351526f37c0df1f93952d7e926",
+       "image": "quay.io/jetstack/cert-manager-cainjector:v1.22.0",
+       "imageID": "quay.io/jetstack/cert-manager-cainjector@sha256:bdadc8b553f396f148ad62586b573f8faf47a1e4fc4891114374e1ac387aa7ca",
+       "lastState": {},
+       "name": "cert-manager-cainjector",
+       "ready": true,
+       "restartCount": 0,
+       "started": true,
+       "state": {
+        "running": {
+         "startedAt": "2026-12-21T17:51:17Z"
+        }
+       }
+      }
+     ]
+    }
+   },
+   {
+    "kind": "Pod",
+    "metadata": {
+     "name": "cert-manager-webhook-7d46b4ff76-5hfgr",
+     "namespace": "cert-manager",
+     "uid": "42dc3563-cd25-4d8d-b879-7aa6428fe894",
+     "creationTimestamp": "2026-12-21T17:50:25Z",
+     "ownerReferences": [
+      {
+       "apiVersion": "apps/v1",
+       "blockOwnerDeletion": true,
+       "controller": true,
+       "kind": "ReplicaSet",
+       "name": "cert-manager-webhook-7d46b4ff76",
+       "uid": "18380d45-b0ae-4bbf-988c-152310ef754b"
+      }
+     ]
+    },
+    "spec": {
+     "volumes": []
+    },
+    "status": {
+     "phase": "Running",
+     "conditions": [
+      {
+       "lastProbeTime": null,
+       "lastTransitionTime": "2026-12-21T17:50:42Z",
+       "observedGeneration": 1,
+       "status": "True",
+       "type": "PodReadyToStartContainers"
+      },
+      {
+       "lastProbeTime": null,
+       "lastTransitionTime": "2026-12-21T17:50:26Z",
+       "observedGeneration": 1,
+       "status": "True",
+       "type": "Initialized"
+      },
+      {
+       "lastProbeTime": null,
+       "lastTransitionTime": "2026-12-21T17:51:31Z",
+       "observedGeneration": 1,
+       "status": "True",
+       "type": "Ready"
+      },
+      {
+       "lastProbeTime": null,
+       "lastTransitionTime": "2026-12-21T17:51:31Z",
+       "observedGeneration": 1,
+       "status": "True",
+       "type": "ContainersReady"
+      },
+      {
+       "lastProbeTime": null,
+       "lastTransitionTime": "2026-12-21T17:50:25Z",
+       "observedGeneration": 1,
+       "status": "True",
+       "type": "PodScheduled"
+      }
+     ],
+     "containerStatuses": [
+      {
+       "containerID": "containerd://e00f5b174a3cea9343a380855a4af89b749fc3714426f2a4d09f110d03d86143",
+       "image": "quay.io/jetstack/cert-manager-webhook:v1.22.0",
+       "imageID": "quay.io/jetstack/cert-manager-webhook@sha256:22153db422d5069ee492b77d62891e4b8b9ab9dd11f18eaee0ff24d4af89ee5b",
+       "lastState": {},
+       "name": "cert-manager-webhook",
+       "ready": true,
+       "restartCount": 0,
+       "started": true,
+       "state": {
+        "running": {
+         "startedAt": "2026-12-21T17:51:25Z"
+        }
+       }
+      }
+     ]
+    }
+   },
+   {
+    "kind": "Pod",
+    "metadata": {
+     "name": "chart-podinfo-d5bcd5fb-dmknt",
+     "namespace": "chart",
+     "uid": "cc0ac898-4034-4d6f-aa85-a4bc96c3f4bc",
+     "creationTimestamp": "2026-12-21T17:51:25Z",
+     "ownerReferences": [
+      {
+       "apiVersion": "apps/v1",
+       "blockOwnerDeletion": true,
+       "controller": true,
+       "kind": "ReplicaSet",
+       "name": "chart-podinfo-d5bcd5fb",
+       "uid": "fb4b979f-0334-4237-95bc-1fefe2ab68c3"
+      }
+     ]
+    },
+    "spec": {
+     "volumes": []
+    },
+    "status": {
+     "phase": "Running",
+     "conditions": [
+      {
+       "lastProbeTime": null,
+       "lastTransitionTime": "2026-12-21T17:51:26Z",
+       "observedGeneration": 1,
+       "status": "True",
+       "type": "PodReadyToStartContainers"
+      },
+      {
+       "lastProbeTime": null,
+       "lastTransitionTime": "2026-12-21T17:51:25Z",
+       "observedGeneration": 1,
+       "status": "True",
+       "type": "Initialized"
+      },
+      {
+       "lastProbeTime": null,
+       "lastTransitionTime": "2026-12-21T17:51:28Z",
+       "observedGeneration": 1,
+       "status": "True",
+       "type": "Ready"
+      },
+      {
+       "lastProbeTime": null,
+       "lastTransitionTime": "2026-12-21T17:51:28Z",
+       "observedGeneration": 1,
+       "status": "True",
+       "type": "ContainersReady"
+      },
+      {
+       "lastProbeTime": null,
+       "lastTransitionTime": "2026-12-21T17:51:25Z",
+       "observedGeneration": 1,
+       "status": "True",
+       "type": "PodScheduled"
+      }
+     ],
+     "containerStatuses": [
+      {
+       "containerID": "containerd://c0ea6393c477b9d0d3114044610d0437eaec486cd3279f95bce32f53fa763c6b",
+       "image": "ghcr.io/stefanprodan/podinfo:6.7.0",
+       "imageID": "ghcr.io/stefanprodan/podinfo@sha256:d2b3cd93a48acdc91327533ce28fcb3169b2d9feaf73817dc2eb68858df64edb",
+       "lastState": {},
+       "name": "podinfo",
+       "ready": true,
+       "restartCount": 0,
+       "started": true,
+       "state": {
+        "running": {
+         "startedAt": "2026-12-21T17:51:26Z"
+        }
+       }
+      }
+     ]
+    }
+   },
+   {
+    "kind": "Pod",
+    "metadata": {
+     "name": "pi-podinfo-5d5749cdb9-xg6mx",
+     "namespace": "helmed",
+     "uid": "d78b0fa3-0d74-4a16-906a-c64964c665f7",
+     "creationTimestamp": "2026-12-21T17:50:26Z",
+     "ownerReferences": [
+      {
+       "apiVersion": "apps/v1",
+       "blockOwnerDeletion": true,
+       "controller": true,
+       "kind": "ReplicaSet",
+       "name": "pi-podinfo-5d5749cdb9",
+       "uid": "feb2a487-5245-433c-a4f2-1b48d5bea065"
+      }
+     ]
+    },
+    "spec": {
+     "volumes": []
+    },
+    "status": {
+     "phase": "Running",
+     "conditions": [
+      {
+       "lastProbeTime": null,
+       "lastTransitionTime": "2026-12-21T17:50:42Z",
+       "observedGeneration": 1,
+       "status": "True",
+       "type": "PodReadyToStartContainers"
+      },
+      {
+       "lastProbeTime": null,
+       "lastTransitionTime": "2026-12-21T17:50:27Z",
+       "observedGeneration": 1,
+       "status": "True",
+       "type": "Initialized"
+      },
+      {
+       "lastProbeTime": null,
+       "lastTransitionTime": "2026-12-21T17:51:34Z",
+       "observedGeneration": 1,
+       "status": "True",
+       "type": "Ready"
+      },
+      {
+       "lastProbeTime": null,
+       "lastTransitionTime": "2026-12-21T17:51:34Z",
+       "observedGeneration": 1,
+       "status": "True",
+       "type": "ContainersReady"
+      },
+      {
+       "lastProbeTime": null,
+       "lastTransitionTime": "2026-12-21T17:50:26Z",
+       "observedGeneration": 1,
+       "status": "True",
+       "type": "PodScheduled"
+      }
+     ],
+     "containerStatuses": [
+      {
+       "containerID": "containerd://69e965944a93cfbf652e664952b19db040c53fb87a5cdd7ac940aa71b4423d4a",
+       "image": "ghcr.io/stefanprodan/podinfo:6.7.0",
+       "imageID": "ghcr.io/stefanprodan/podinfo@sha256:d2b3cd93a48acdc91327533ce28fcb3169b2d9feaf73817dc2eb68858df64edb",
+       "lastState": {},
+       "name": "podinfo",
+       "ready": true,
+       "restartCount": 0,
+       "started": true,
+       "state": {
+        "running": {
+         "startedAt": "2026-12-21T17:51:23Z"
+        }
+       }
+      }
+     ]
+    }
+   },
+   {
+    "kind": "Pod",
+    "metadata": {
+     "name": "coredns-b665f9f77-h59gm",
+     "namespace": "kube-system",
+     "uid": "1c6b9060-90b7-408b-ac6a-053ba91bddb0",
+     "creationTimestamp": "2026-12-21T17:48:31Z",
+     "ownerReferences": [
+      {
+       "apiVersion": "apps/v1",
+       "blockOwnerDeletion": true,
+       "controller": true,
+       "kind": "ReplicaSet",
+       "name": "coredns-b665f9f77",
+       "uid": "91549b74-cb0e-40e2-8b2f-3a79eb44e0b5"
+      }
+     ]
+    },
+    "spec": {
+     "volumes": []
+    },
+    "status": {
+     "phase": "Running",
+     "conditions": [
+      {
+       "lastProbeTime": null,
+       "lastTransitionTime": "2026-12-21T17:48:54Z",
+       "observedGeneration": 1,
+       "status": "True",
+       "type": "PodReadyToStartContainers"
+      },
+      {
+       "lastProbeTime": null,
+       "lastTransitionTime": "2026-12-21T17:48:41Z",
+       "observedGeneration": 1,
+       "status": "True",
+       "type": "Initialized"
+      },
+      {
+       "lastProbeTime": null,
+       "lastTransitionTime": "2026-12-21T17:51:22Z",
+       "observedGeneration": 1,
+       "status": "True",
+       "type": "Ready"
+      },
+      {
+       "lastProbeTime": null,
+       "lastTransitionTime": "2026-12-21T17:51:22Z",
+       "observedGeneration": 1,
+       "status": "True",
+       "type": "ContainersReady"
+      },
+      {
+       "lastProbeTime": null,
+       "lastTransitionTime": "2026-12-21T17:48:31Z",
+       "observedGeneration": 1,
+       "status": "True",
+       "type": "PodScheduled"
+      }
+     ],
+     "containerStatuses": [
+      {
+       "containerID": "containerd://4cee4f43618e5ed94ffccf46c863408cabeea9f251e26a3d05a96fd891833c4f",
+       "image": "docker.io/rancher/mirrored-coredns-coredns:1.15.0",
+       "imageID": "docker.io/rancher/mirrored-coredns-coredns@sha256:0a9d8c8ddf34347eb59aad9a8784f0710de88d6d112726d11d271f9bc6daca26",
+       "lastState": {},
+       "name": "coredns",
+       "ready": true,
+       "restartCount": 0,
+       "started": true,
+       "state": {
+        "running": {
+         "startedAt": "2026-12-21T17:51:22Z"
+        }
+       }
+      }
+     ]
+    }
+   },
+   {
+    "kind": "Pod",
+    "metadata": {
+     "name": "helm-install-gateway-api-crd-zq5wn",
+     "namespace": "kube-system",
+     "uid": "71e584e7-e483-434e-ba2d-d57ca7d148bb",
+     "creationTimestamp": "2026-12-21T17:48:31Z",
+     "ownerReferences": [
+      {
+       "apiVersion": "batch/v1",
+       "blockOwnerDeletion": true,
+       "controller": true,
+       "kind": "Job",
+       "name": "helm-install-gateway-api-crd",
+       "uid": "2baddc34-d5a4-4467-8a13-c6511078a624"
+      }
+     ]
+    },
+    "spec": {
+     "volumes": []
+    },
+    "status": {
+     "phase": "Succeeded",
+     "conditions": [
+      {
+       "lastProbeTime": null,
+       "lastTransitionTime": "2026-12-21T17:51:03Z",
+       "message": "pod sandbox is not ready",
+       "observedGeneration": 1,
+       "reason": "PodSandboxNotReady",
+       "status": "False",
+       "type": "PodReadyToStartContainers"
+      },
+      {
+       "lastProbeTime": null,
+       "lastTransitionTime": "2026-12-21T17:48:41Z",
+       "observedGeneration": 1,
+       "reason": "PodCompleted",
+       "status": "True",
+       "type": "Initialized"
+      },
+      {
+       "lastProbeTime": null,
+       "lastTransitionTime": "2026-12-21T17:51:02Z",
+       "observedGeneration": 1,
+       "reason": "PodCompleted",
+       "status": "False",
+       "type": "Ready"
+      },
+      {
+       "lastProbeTime": null,
+       "lastTransitionTime": "2026-12-21T17:51:02Z",
+       "observedGeneration": 1,
+       "reason": "PodCompleted",
+       "status": "False",
+       "type": "ContainersReady"
+      },
+      {
+       "lastProbeTime": null,
+       "lastTransitionTime": "2026-12-21T17:48:31Z",
+       "observedGeneration": 1,
+       "status": "True",
+       "type": "PodScheduled"
+      }
+     ],
+     "containerStatuses": [
+      {
+       "containerID": "containerd://31d7ee075f9315520ef18c6edbf98f629e28362998b556139370c3eb43a259f9",
+       "image": "docker.io/rancher/klipper-helm:v0.14.2-build20261207",
+       "imageID": "docker.io/rancher/klipper-helm@sha256:16eb9e59f826bc37a35fd1d128203100dbc75dce31d18e7a284fe7a35415b163",
+       "lastState": {},
+       "name": "helm",
+       "ready": false,
+       "restartCount": 0,
+       "started": false,
+       "state": {
+        "terminated": {
+         "containerID": "containerd://31d7ee075f9315520ef18c6edbf98f629e28362998b556139370c3eb43a259f9",
+         "exitCode": 0,
+         "finishedAt": "2026-12-21T17:51:01Z",
+         "message": "Installing helm chart\n",
+         "reason": "Completed",
+         "startedAt": "2026-12-21T17:51:00Z"
+        }
+       }
+      }
+     ]
+    }
+   },
+   {
+    "kind": "Pod",
+    "metadata": {
+     "name": "helm-install-traefik-crd-cmxgp",
+     "namespace": "kube-system",
+     "uid": "102419c9-1461-4f9c-952a-36370c556bac",
+     "creationTimestamp": "2026-12-21T17:48:31Z",
+     "ownerReferences": [
+      {
+       "apiVersion": "batch/v1",
+       "blockOwnerDeletion": true,
+       "controller": true,
+       "kind": "Job",
+       "name": "helm-install-traefik-crd",
+       "uid": "f6ad5258-d0b0-4d73-93eb-5a9370099eea"
+      }
+     ]
+    },
+    "spec": {
+     "volumes": []
+    },
+    "status": {
+     "phase": "Succeeded",
+     "conditions": [
+      {
+       "lastProbeTime": null,
+       "lastTransitionTime": "2026-12-21T17:51:02Z",
+       "message": "pod sandbox is not ready",
+       "observedGeneration": 1,
+       "reason": "PodSandboxNotReady",
+       "status": "False",
+       "type": "PodReadyToStartContainers"
+      },
+      {
+       "lastProbeTime": null,
+       "lastTransitionTime": "2026-12-21T17:48:39Z",
+       "observedGeneration": 1,
+       "reason": "PodCompleted",
+       "status": "True",
+       "type": "Initialized"
+      },
+      {
+       "lastProbeTime": null,
+       "lastTransitionTime": "2026-12-21T17:51:00Z",
+       "observedGeneration": 1,
+       "reason": "PodCompleted",
+       "status": "False",
+       "type": "Ready"
+      },
+      {
+       "lastProbeTime": null,
+       "lastTransitionTime": "2026-12-21T17:51:00Z",
+       "observedGeneration": 1,
+       "reason": "PodCompleted",
+       "status": "False",
+       "type": "ContainersReady"
+      },
+      {
+       "lastProbeTime": null,
+       "lastTransitionTime": "2026-12-21T17:48:31Z",
+       "observedGeneration": 1,
+       "status": "True",
+       "type": "PodScheduled"
+      }
+     ],
+     "containerStatuses": [
+      {
+       "containerID": "containerd://10b8ed0293842705c8f8212cec5e55cbabba99127738d98fa701e908a8000a59",
+       "image": "docker.io/rancher/klipper-helm:v0.14.2-build20261207",
+       "imageID": "docker.io/rancher/klipper-helm@sha256:16eb9e59f826bc37a35fd1d128203100dbc75dce31d18e7a284fe7a35415b163",
+       "lastState": {},
+       "name": "helm",
+       "ready": false,
+       "restartCount": 0,
+       "started": false,
+       "state": {
+        "terminated": {
+         "containerID": "containerd://10b8ed0293842705c8f8212cec5e55cbabba99127738d98fa701e908a8000a59",
+         "exitCode": 0,
+         "finishedAt": "2026-12-21T17:50:58Z",
+         "message": "Installing helm chart\n",
+         "reason": "Completed",
+         "startedAt": "2026-12-21T17:50:57Z"
+        }
+       }
+      }
+     ]
+    }
+   },
+   {
+    "kind": "Pod",
+    "metadata": {
+     "name": "helm-install-traefik-z465f",
+     "namespace": "kube-system",
+     "uid": "328b8fa4-26f2-4209-8a24-3c778c87bf4e",
+     "creationTimestamp": "2026-12-21T17:48:31Z",
+     "ownerReferences": [
+      {
+       "apiVersion": "batch/v1",
+       "blockOwnerDeletion": true,
+       "controller": true,
+       "kind": "Job",
+       "name": "helm-install-traefik",
+       "uid": "8f0856a3-4f72-4b2d-a440-4a29a2c41180"
+      }
+     ]
+    },
+    "spec": {
+     "volumes": []
+    },
+    "status": {
+     "phase": "Succeeded",
+     "conditions": [
+      {
+       "lastProbeTime": null,
+       "lastTransitionTime": "2026-12-21T17:51:03Z",
+       "message": "pod sandbox is not ready",
+       "observedGeneration": 1,
+       "reason": "PodSandboxNotReady",
+       "status": "False",
+       "type": "PodReadyToStartContainers"
+      },
+      {
+       "lastProbeTime": null,
+       "lastTransitionTime": "2026-12-21T17:48:40Z",
+       "observedGeneration": 1,
+       "reason": "PodCompleted",
+       "status": "True",
+       "type": "Initialized"
+      },
+      {
+       "lastProbeTime": null,
+       "lastTransitionTime": "2026-12-21T17:51:02Z",
+       "observedGeneration": 1,
+       "reason": "PodCompleted",
+       "status": "False",
+       "type": "Ready"
+      },
+      {
+       "lastProbeTime": null,
+       "lastTransitionTime": "2026-12-21T17:51:02Z",
+       "observedGeneration": 1,
+       "reason": "PodCompleted",
+       "status": "False",
+       "type": "ContainersReady"
+      },
+      {
+       "lastProbeTime": null,
+       "lastTransitionTime": "2026-12-21T17:48:31Z",
+       "observedGeneration": 1,
+       "status": "True",
+       "type": "PodScheduled"
+      }
+     ],
+     "containerStatuses": [
+      {
+       "containerID": "containerd://c3003d38dbb958544fec1785ff03f2324bf7f8db9181d112ae595c9c83b6a3a3",
+       "image": "docker.io/rancher/klipper-helm:v0.14.2-build20261207",
+       "imageID": "docker.io/rancher/klipper-helm@sha256:16eb9e59f826bc37a35fd1d128203100dbc75dce31d18e7a284fe7a35415b163",
+       "lastState": {},
+       "name": "helm",
+       "ready": false,
+       "restartCount": 0,
+       "started": false,
+       "state": {
+        "terminated": {
+         "containerID": "containerd://c3003d38dbb958544fec1785ff03f2324bf7f8db9181d112ae595c9c83b6a3a3",
+         "exitCode": 0,
+         "finishedAt": "2026-12-21T17:51:00Z",
+         "message": "Installing helm chart\n",
+         "reason": "Completed",
+         "startedAt": "2026-12-21T17:51:00Z"
+        }
+       }
+      }
+     ]
+    }
+   },
+   {
+    "kind": "Pod",
+    "metadata": {
+     "name": "local-path-provisioner-6bdf7ff66-46zj9",
+     "namespace": "kube-system",
+     "uid": "c07c3618-e574-4672-a8f5-8fc0508bb8cd",
+     "creationTimestamp": "2026-12-21T17:48:31Z",
+     "ownerReferences": [
+      {
+       "apiVersion": "apps/v1",
+       "blockOwnerDeletion": true,
+       "controller": true,
+       "kind": "ReplicaSet",
+       "name": "local-path-provisioner-6bdf7ff66",
+       "uid": "ce2321d7-e953-4a14-8391-5a26d6a9f159"
+      }
+     ]
+    },
+    "spec": {
+     "volumes": []
+    },
+    "status": {
+     "phase": "Running",
+     "conditions": [
+      {
+       "lastProbeTime": null,
+       "lastTransitionTime": "2026-12-21T17:48:55Z",
+       "observedGeneration": 1,
+       "status": "True",
+       "type": "PodReadyToStartContainers"
+      },
+      {
+       "lastProbeTime": null,
+       "lastTransitionTime": "2026-12-21T17:48:41Z",
+       "observedGeneration": 1,
+       "status": "True",
+       "type": "Initialized"
+      },
+      {
+       "lastProbeTime": null,
+       "lastTransitionTime": "2026-12-21T17:50:59Z",
+       "observedGeneration": 1,
+       "status": "True",
+       "type": "Ready"
+      },
+      {
+       "lastProbeTime": null,
+       "lastTransitionTime": "2026-12-21T17:50:59Z",
+       "observedGeneration": 1,
+       "status": "True",
+       "type": "ContainersReady"
+      },
+      {
+       "lastProbeTime": null,
+       "lastTransitionTime": "2026-12-21T17:48:31Z",
+       "observedGeneration": 1,
+       "status": "True",
+       "type": "PodScheduled"
+      }
+     ],
+     "containerStatuses": [
+      {
+       "containerID": "containerd://14af1266ce9292ce231f9c09687cbae8f8b263c4b3ad25c764179c2cf0fe40e9",
+       "image": "docker.io/rancher/local-path-provisioner:v0.0.38",
+       "imageID": "docker.io/rancher/local-path-provisioner@sha256:fda898fc822433e0e6372c66eca1959c135d666a1677123782b6ce5364a2769c",
+       "lastState": {},
+       "name": "local-path-provisioner",
+       "ready": true,
+       "restartCount": 0,
+       "started": true,
+       "state": {
+        "running": {
+         "startedAt": "2026-12-21T17:50:59Z"
+        }
+       }
+      }
+     ]
+    }
+   },
+   {
+    "kind": "Pod",
+    "metadata": {
+     "name": "metrics-server-7ff696777f-pz8kg",
+     "namespace": "kube-system",
+     "uid": "5236efd6-4bdc-4fb7-9ab7-99974a46754d",
+     "creationTimestamp": "2026-12-21T17:48:31Z",
+     "ownerReferences": [
+      {
+       "apiVersion": "apps/v1",
+       "blockOwnerDeletion": true,
+       "controller": true,
+       "kind": "ReplicaSet",
+       "name": "metrics-server-7ff696777f",
+       "uid": "364873db-1bb9-4207-a2a0-62fd1edd6ed2"
+      }
+     ]
+    },
+    "spec": {
+     "volumes": []
+    },
+    "status": {
+     "phase": "Running",
+     "conditions": [
+      {
+       "lastProbeTime": null,
+       "lastTransitionTime": "2026-12-21T17:48:54Z",
+       "observedGeneration": 1,
+       "status": "True",
+       "type": "PodReadyToStartContainers"
+      },
+      {
+       "lastProbeTime": null,
+       "lastTransitionTime": "2026-12-21T17:48:41Z",
+       "observedGeneration": 1,
+       "status": "True",
+       "type": "Initialized"
+      },
+      {
+       "lastProbeTime": null,
+       "lastTransitionTime": "2026-12-21T17:51:38Z",
+       "observedGeneration": 1,
+       "status": "True",
+       "type": "Ready"
+      },
+      {
+       "lastProbeTime": null,
+       "lastTransitionTime": "2026-12-21T17:51:38Z",
+       "observedGeneration": 1,
+       "status": "True",
+       "type": "ContainersReady"
+      },
+      {
+       "lastProbeTime": null,
+       "lastTransitionTime": "2026-12-21T17:48:31Z",
+       "observedGeneration": 1,
+       "status": "True",
+       "type": "PodScheduled"
+      }
+     ],
+     "containerStatuses": [
+      {
+       "containerID": "containerd://69292e47861dd91e5fd5f72e9881801c237ded2830eb1aa0e2a18d7c6bf72436",
+       "image": "docker.io/rancher/mirrored-metrics-server:v0.9.1",
+       "imageID": "docker.io/rancher/mirrored-metrics-server@sha256:9b0ba1926e1d3089673f45461c3c1416109dea33b3ba3434048defd380df329b",
+       "lastState": {},
+       "name": "metrics-server",
+       "ready": true,
+       "restartCount": 0,
+       "started": true,
+       "state": {
+        "running": {
+         "startedAt": "2026-12-21T17:51:22Z"
+        }
+       }
+      }
+     ]
+    }
+   },
+   {
+    "kind": "Pod",
+    "metadata": {
+     "name": "svclb-traefik-191e3e9e-7b4rx",
+     "namespace": "kube-system",
+     "uid": "eb672195-bc82-40c0-8adf-a147b1a073aa",
+     "creationTimestamp": "2026-12-21T17:51:00Z",
+     "ownerReferences": [
+      {
+       "apiVersion": "apps/v1",
+       "blockOwnerDeletion": true,
+       "controller": true,
+       "kind": "DaemonSet",
+       "name": "svclb-traefik-191e3e9e",
+       "uid": "390ec7c8-379f-4e88-88d2-4a41794115c8"
+      }
+     ]
+    },
+    "spec": {
+     "volumes": []
+    },
+    "status": {
+     "phase": "Running",
+     "conditions": [
+      {
+       "lastProbeTime": null,
+       "lastTransitionTime": "2026-12-21T17:51:03Z",
+       "observedGeneration": 1,
+       "status": "True",
+       "type": "PodReadyToStartContainers"
+      },
+      {
+       "lastProbeTime": null,
+       "lastTransitionTime": "2026-12-21T17:51:00Z",
+       "observedGeneration": 1,
+       "status": "True",
+       "type": "Initialized"
+      },
+      {
+       "lastProbeTime": null,
+       "lastTransitionTime": "2026-12-21T17:51:13Z",
+       "observedGeneration": 1,
+       "status": "True",
+       "type": "Ready"
+      },
+      {
+       "lastProbeTime": null,
+       "lastTransitionTime": "2026-12-21T17:51:13Z",
+       "observedGeneration": 1,
+       "status": "True",
+       "type": "ContainersReady"
+      },
+      {
+       "lastProbeTime": null,
+       "lastTransitionTime": "2026-12-21T17:51:00Z",
+       "observedGeneration": 1,
+       "status": "True",
+       "type": "PodScheduled"
+      }
+     ],
+     "containerStatuses": [
+      {
+       "containerID": "containerd://f5ca0e4e751ddba35b2ca53d42165a6bd4488580215445868c96e9f7fd50a3a7",
+       "image": "docker.io/rancher/klipper-lb:v0.4.18",
+       "imageID": "docker.io/rancher/klipper-lb@sha256:fb8981e8c235a6e276dc94033948e60f1a82219c579629b957dfa1d640b64a72",
+       "lastState": {},
+       "name": "lb-tcp-443",
+       "ready": true,
+       "restartCount": 0,
+       "started": true,
+       "state": {
+        "running": {
+         "startedAt": "2026-12-21T17:51:12Z"
+        }
+       }
+      },
+      {
+       "containerID": "containerd://a64b0f6d4125d5d2263864625a8c0d427b0b07ac44fcd83b21f8c88e74ff399d",
+       "image": "docker.io/rancher/klipper-lb:v0.4.18",
+       "imageID": "docker.io/rancher/klipper-lb@sha256:fb8981e8c235a6e276dc94033948e60f1a82219c579629b957dfa1d640b64a72",
+       "lastState": {},
+       "name": "lb-tcp-80",
+       "ready": true,
+       "restartCount": 0,
+       "started": true,
+       "state": {
+        "running": {
+         "startedAt": "2026-12-21T17:51:11Z"
+        }
+       }
+      }
+     ]
+    }
+   },
+   {
+    "kind": "Pod",
+    "metadata": {
+     "name": "svclb-traefik-191e3e9e-8xxk5",
+     "namespace": "kube-system",
+     "uid": "249a2d31-667d-475d-97e7-e4ee036377e1",
+     "creationTimestamp": "2026-12-21T17:51:00Z",
+     "ownerReferences": [
+      {
+       "apiVersion": "apps/v1",
+       "blockOwnerDeletion": true,
+       "controller": true,
+       "kind": "DaemonSet",
+       "name": "svclb-traefik-191e3e9e",
+       "uid": "390ec7c8-379f-4e88-88d2-4a41794115c8"
+      }
+     ]
+    },
+    "spec": {
+     "volumes": []
+    },
+    "status": {
+     "phase": "Running",
+     "conditions": [
+      {
+       "lastProbeTime": null,
+       "lastTransitionTime": "2026-12-21T17:51:04Z",
+       "observedGeneration": 1,
+       "status": "True",
+       "type": "PodReadyToStartContainers"
+      },
+      {
+       "lastProbeTime": null,
+       "lastTransitionTime": "2026-12-21T17:51:01Z",
+       "observedGeneration": 1,
+       "status": "True",
+       "type": "Initialized"
+      },
+      {
+       "lastProbeTime": null,
+       "lastTransitionTime": "2026-12-21T17:59:25Z",
+       "observedGeneration": 1,
+       "status": "False",
+       "type": "Ready"
+      },
+      {
+       "lastProbeTime": null,
+       "lastTransitionTime": "2026-12-21T17:51:17Z",
+       "observedGeneration": 1,
+       "status": "True",
+       "type": "ContainersReady"
+      },
+      {
+       "lastProbeTime": null,
+       "lastTransitionTime": "2026-12-21T17:51:00Z",
+       "observedGeneration": 1,
+       "status": "True",
+       "type": "PodScheduled"
+      }
+     ],
+     "containerStatuses": [
+      {
+       "containerID": "containerd://b1c5d4569797aff1a49fe40df990ff05c12db1fb1a2df44d46f00331ac8fe101",
+       "image": "docker.io/rancher/klipper-lb:v0.4.18",
+       "imageID": "docker.io/rancher/klipper-lb@sha256:fb8981e8c235a6e276dc94033948e60f1a82219c579629b957dfa1d640b64a72",
+       "lastState": {},
+       "name": "lb-tcp-443",
+       "ready": true,
+       "restartCount": 0,
+       "started": true,
+       "state": {
+        "running": {
+         "startedAt": "2026-12-21T17:51:17Z"
+        }
+       }
+      },
+      {
+       "containerID": "containerd://15c9469ea37cf964986d5e727aa1a2140b654736a17ca82b2801682ab8ca4df4",
+       "image": "docker.io/rancher/klipper-lb:v0.4.18",
+       "imageID": "docker.io/rancher/klipper-lb@sha256:fb8981e8c235a6e276dc94033948e60f1a82219c579629b957dfa1d640b64a72",
+       "lastState": {},
+       "name": "lb-tcp-80",
+       "ready": true,
+       "restartCount": 0,
+       "started": true,
+       "state": {
+        "running": {
+         "startedAt": "2026-12-21T17:51:17Z"
+        }
+       }
+      }
+     ]
+    }
+   },
+   {
+    "kind": "Pod",
+    "metadata": {
+     "name": "svclb-traefik-191e3e9e-djnkb",
+     "namespace": "kube-system",
+     "uid": "f9222363-1bbc-42b7-94a0-d2b316a27613",
+     "creationTimestamp": "2026-12-21T17:51:00Z",
+     "ownerReferences": [
+      {
+       "apiVersion": "apps/v1",
+       "blockOwnerDeletion": true,
+       "controller": true,
+       "kind": "DaemonSet",
+       "name": "svclb-traefik-191e3e9e",
+       "uid": "390ec7c8-379f-4e88-88d2-4a41794115c8"
+      }
+     ]
+    },
+    "spec": {
+     "volumes": []
+    },
+    "status": {
+     "phase": "Running",
+     "conditions": [
+      {
+       "lastProbeTime": null,
+       "lastTransitionTime": "2026-12-21T17:51:12Z",
+       "observedGeneration": 1,
+       "status": "True",
+       "type": "PodReadyToStartContainers"
+      },
+      {
+       "lastProbeTime": null,
+       "lastTransitionTime": "2026-12-21T17:51:01Z",
+       "observedGeneration": 1,
+       "status": "True",
+       "type": "Initialized"
+      },
+      {
+       "lastProbeTime": null,
+       "lastTransitionTime": "2026-12-21T17:51:23Z",
+       "observedGeneration": 1,
+       "status": "True",
+       "type": "Ready"
+      },
+      {
+       "lastProbeTime": null,
+       "lastTransitionTime": "2026-12-21T17:51:23Z",
+       "observedGeneration": 1,
+       "status": "True",
+       "type": "ContainersReady"
+      },
+      {
+       "lastProbeTime": null,
+       "lastTransitionTime": "2026-12-21T17:51:00Z",
+       "observedGeneration": 1,
+       "status": "True",
+       "type": "PodScheduled"
+      }
+     ],
+     "containerStatuses": [
+      {
+       "containerID": "containerd://89873ef0c8a1c4dc5c1140b5f29e2fafb09afc4f534c4bfd5b1220101159a210",
+       "image": "docker.io/rancher/klipper-lb:v0.4.18",
+       "imageID": "docker.io/rancher/klipper-lb@sha256:fb8981e8c235a6e276dc94033948e60f1a82219c579629b957dfa1d640b64a72",
+       "lastState": {},
+       "name": "lb-tcp-443",
+       "ready": true,
+       "restartCount": 0,
+       "started": true,
+       "state": {
+        "running": {
+         "startedAt": "2026-12-21T17:51:23Z"
+        }
+       }
+      },
+      {
+       "containerID": "containerd://66c98e886006c2e4a5847e8b90293c4a48ba23a1d98342868803667505bb6083",
+       "image": "docker.io/rancher/klipper-lb:v0.4.18",
+       "imageID": "docker.io/rancher/klipper-lb@sha256:fb8981e8c235a6e276dc94033948e60f1a82219c579629b957dfa1d640b64a72",
+       "lastState": {},
+       "name": "lb-tcp-80",
+       "ready": true,
+       "restartCount": 0,
+       "started": true,
+       "state": {
+        "running": {
+         "startedAt": "2026-12-21T17:51:23Z"
+        }
+       }
+      }
+     ]
+    }
+   },
+   {
+    "kind": "Pod",
+    "metadata": {
+     "name": "traefik-7496c46d56-4n657",
+     "namespace": "kube-system",
+     "uid": "8900b2ae-547f-4b80-8404-98a851272b6f",
+     "creationTimestamp": "2026-12-21T17:51:00Z",
+     "ownerReferences": [
+      {
+       "apiVersion": "apps/v1",
+       "blockOwnerDeletion": true,
+       "controller": true,
+       "kind": "ReplicaSet",
+       "name": "traefik-7496c46d56",
+       "uid": "ba6923df-8949-4899-b18d-0b2504fa3b52"
+      }
+     ]
+    },
+    "spec": {
+     "volumes": []
+    },
+    "status": {
+     "phase": "Running",
+     "conditions": [
+      {
+       "lastProbeTime": null,
+       "lastTransitionTime": "2026-12-21T17:51:04Z",
+       "observedGeneration": 1,
+       "status": "True",
+       "type": "PodReadyToStartContainers"
+      },
+      {
+       "lastProbeTime": null,
+       "lastTransitionTime": "2026-12-21T17:51:00Z",
+       "observedGeneration": 1,
+       "status": "True",
+       "type": "Initialized"
+      },
+      {
+       "lastProbeTime": null,
+       "lastTransitionTime": "2026-12-21T17:59:25Z",
+       "observedGeneration": 1,
+       "status": "False",
+       "type": "Ready"
+      },
+      {
+       "lastProbeTime": null,
+       "lastTransitionTime": "2026-12-21T17:51:32Z",
+       "observedGeneration": 1,
+       "status": "True",
+       "type": "ContainersReady"
+      },
+      {
+       "lastProbeTime": null,
+       "lastTransitionTime": "2026-12-21T17:51:00Z",
+       "observedGeneration": 1,
+       "status": "True",
+       "type": "PodScheduled"
+      }
+     ],
+     "containerStatuses": [
+      {
+       "containerID": "containerd://5d7084eb7f5b76bdbe189a8389ce414985ed490f50135d119d3ea3ac3cc2a45f",
+       "image": "docker.io/rancher/mirrored-library-traefik:3.8.1",
+       "imageID": "docker.io/rancher/mirrored-library-traefik@sha256:e7db1d52872c35deece0a5094549bd49ff8f63f940b88b92b9fc6a48a80c729a",
+       "lastState": {},
+       "name": "traefik",
+       "ready": true,
+       "restartCount": 0,
+       "started": true,
+       "state": {
+        "running": {
+         "startedAt": "2026-12-21T17:51:22Z"
+        }
+       }
+      }
+     ]
+    }
+   },
+   {
+    "kind": "Pod",
+    "metadata": {
+     "name": "bad-5c4f4c9784-vvj9x",
+     "namespace": "plain",
+     "uid": "5299a4be-7331-4930-9525-bb18122e3f05",
+     "creationTimestamp": "2026-12-21T17:48:47Z",
+     "ownerReferences": [
+      {
+       "apiVersion": "apps/v1",
+       "blockOwnerDeletion": true,
+       "controller": true,
+       "kind": "ReplicaSet",
+       "name": "bad-5c4f4c9784",
+       "uid": "cf49a686-132d-4f82-ba29-9b4297ab1ac4"
+      }
+     ]
+    },
+    "spec": {
+     "volumes": []
+    },
+    "status": {
+     "phase": "Pending",
+     "conditions": [
+      {
+       "lastProbeTime": null,
+       "lastTransitionTime": "2026-12-21T17:48:56Z",
+       "observedGeneration": 1,
+       "status": "True",
+       "type": "PodReadyToStartContainers"
+      },
+      {
+       "lastProbeTime": null,
+       "lastTransitionTime": "2026-12-21T17:48:47Z",
+       "observedGeneration": 1,
+       "status": "True",
+       "type": "Initialized"
+      },
+      {
+       "lastProbeTime": null,
+       "lastTransitionTime": "2026-12-21T17:48:47Z",
+       "message": "containers with unready status: [c]",
+       "observedGeneration": 1,
+       "reason": "ContainersNotReady",
+       "status": "False",
+       "type": "Ready"
+      },
+      {
+       "lastProbeTime": null,
+       "lastTransitionTime": "2026-12-21T17:48:47Z",
+       "message": "containers with unready status: [c]",
+       "observedGeneration": 1,
+       "reason": "ContainersNotReady",
+       "status": "False",
+       "type": "ContainersReady"
+      },
+      {
+       "lastProbeTime": null,
+       "lastTransitionTime": "2026-12-21T17:48:47Z",
+       "observedGeneration": 1,
+       "status": "True",
+       "type": "PodScheduled"
+      }
+     ],
+     "containerStatuses": [
+      {
+       "image": "nginx:gibt-es-nicht",
+       "imageID": "",
+       "lastState": {},
+       "name": "c",
+       "ready": false,
+       "restartCount": 0,
+       "started": false,
+       "state": {
+        "waiting": {
+         "message": "Back-off pulling image \"nginx:gibt-es-nicht\": ErrImagePull: rpc error: code = NotFound desc = failed to pull and unpack image \"docker.io/library/nginx:gibt-es-nicht\": failed to resolve reference \"docker.io/library/nginx:gibt-es-nicht\": docker.io/library/nginx:gibt-es-nicht: not found",
+         "reason": "ImagePullBackOff"
+        }
+       }
+      }
+     ]
+    }
+   },
+   {
+    "kind": "Pod",
+    "metadata": {
+     "name": "crash-7796495465-bbk7b",
+     "namespace": "plain",
+     "uid": "09145498-44bb-4d46-81a3-99a8416fc2d2",
+     "creationTimestamp": "2026-12-21T17:48:47Z",
+     "ownerReferences": [
+      {
+       "apiVersion": "apps/v1",
+       "blockOwnerDeletion": true,
+       "controller": true,
+       "kind": "ReplicaSet",
+       "name": "crash-7796495465",
+       "uid": "d7b1be75-7212-48e1-a07e-199052b7662b"
+      }
+     ]
+    },
+    "spec": {
+     "volumes": []
+    },
+    "status": {
+     "phase": "Running",
+     "conditions": [
+      {
+       "lastProbeTime": null,
+       "lastTransitionTime": "2026-12-21T17:48:56Z",
+       "observedGeneration": 1,
+       "status": "True",
+       "type": "PodReadyToStartContainers"
+      },
+      {
+       "lastProbeTime": null,
+       "lastTransitionTime": "2026-12-21T17:48:47Z",
+       "observedGeneration": 1,
+       "status": "True",
+       "type": "Initialized"
+      },
+      {
+       "lastProbeTime": null,
+       "lastTransitionTime": "2026-12-21T17:55:26Z",
+       "message": "containers with unready status: [c]",
+       "observedGeneration": 1,
+       "reason": "ContainersNotReady",
+       "status": "False",
+       "type": "Ready"
+      },
+      {
+       "lastProbeTime": null,
+       "lastTransitionTime": "2026-12-21T17:55:26Z",
+       "message": "containers with unready status: [c]",
+       "observedGeneration": 1,
+       "reason": "ContainersNotReady",
+       "status": "False",
+       "type": "ContainersReady"
+      },
+      {
+       "lastProbeTime": null,
+       "lastTransitionTime": "2026-12-21T17:48:47Z",
+       "observedGeneration": 1,
+       "status": "True",
+       "type": "PodScheduled"
+      }
+     ],
+     "containerStatuses": [
+      {
+       "containerID": "containerd://df2aeb7e83d274edf30bb5b53c5173b1a23eb78c7b5737fd6073daad4c2bc5a6",
+       "image": "sha256:65ad0d468eb1c558bf7f4e64e790f586e9eda649ee9f130cd0e835b292bbc5ac",
+       "imageID": "docker.io/library/busybox@sha256:9ae97d36d26566ff84e8893c64a6dc4fe8ca6d1144bf5b87b2b85a32def253c7",
+       "lastState": {
+        "terminated": {
+         "containerID": "containerd://df2aeb7e83d274edf30bb5b53c5173b1a23eb78c7b5737fd6073daad4c2bc5a6",
+         "exitCode": 1,
+         "finishedAt": "2026-12-21T17:55:26Z",
+         "reason": "Error",
+         "startedAt": "2026-12-21T17:55:26Z"
+        }
+       },
+       "name": "c",
+       "ready": false,
+       "restartCount": 6,
+       "started": false,
+       "state": {
+        "waiting": {
+         "message": "back-off 5m0s restarting failed container=c pod=crash-7796495465-bbk7b_plain(09145498-44bb-4d46-81a3-99a8416fc2d2)",
+         "reason": "CrashLoopBackOff"
+        }
+       }
+      }
+     ]
+    }
+   },
+   {
+    "kind": "Pod",
+    "metadata": {
+     "name": "db-0",
+     "namespace": "plain",
+     "uid": "abc52174-7171-40c8-9b1f-e3ee0fd87895",
+     "creationTimestamp": "2026-12-21T17:48:47Z",
+     "ownerReferences": [
+      {
+       "apiVersion": "apps/v1",
+       "blockOwnerDeletion": true,
+       "controller": true,
+       "kind": "StatefulSet",
+       "name": "db",
+       "uid": "b38eb3ba-4ce1-4b2d-9988-53097e9fbbb7"
+      }
+     ]
+    },
+    "spec": {
+     "volumes": [
+      {
+       "name": "d",
+       "persistentVolumeClaim": {
+        "claimName": "d-db-0"
+       }
+      }
+     ]
+    },
+    "status": {
+     "phase": "Running",
+     "conditions": [
+      {
+       "lastProbeTime": null,
+       "lastTransitionTime": "2026-12-21T17:51:15Z",
+       "observedGeneration": 1,
+       "status": "True",
+       "type": "PodReadyToStartContainers"
+      },
+      {
+       "lastProbeTime": null,
+       "lastTransitionTime": "2026-12-21T17:51:14Z",
+       "observedGeneration": 1,
+       "status": "True",
+       "type": "Initialized"
+      },
+      {
+       "lastProbeTime": null,
+       "lastTransitionTime": "2026-12-21T17:51:28Z",
+       "observedGeneration": 1,
+       "status": "True",
+       "type": "Ready"
+      },
+      {
+       "lastProbeTime": null,
+       "lastTransitionTime": "2026-12-21T17:51:28Z",
+       "observedGeneration": 1,
+       "status": "True",
+       "type": "ContainersReady"
+      },
+      {
+       "lastProbeTime": null,
+       "lastTransitionTime": "2026-12-21T17:51:14Z",
+       "observedGeneration": 1,
+       "status": "True",
+       "type": "PodScheduled"
+      }
+     ],
+     "containerStatuses": [
+      {
+       "containerID": "containerd://1591f410b035b64eb6a3e6701de657bb713a0448e93e15e4601be7e4b86a7e2a",
+       "image": "docker.io/library/redis:7.2.4",
+       "imageID": "docker.io/library/redis@sha256:5a93f6b2e391b78e8bd3f9e7e1e1e06aeb5295043b4703fb88392835cec924a0",
+       "lastState": {},
+       "name": "db",
+       "ready": true,
+       "restartCount": 0,
+       "started": true,
+       "state": {
+        "running": {
+         "startedAt": "2026-12-21T17:51:28Z"
+        }
+       }
+      }
+     ]
+    }
+   },
+   {
+    "kind": "Pod",
+    "metadata": {
+     "name": "lonely",
+     "namespace": "plain",
+     "uid": "5b3aabd6-d96f-4bc2-882d-55f22ac2f239",
+     "creationTimestamp": "2026-12-21T17:48:47Z"
+    },
+    "spec": {
+     "volumes": []
+    },
+    "status": {
+     "phase": "Running",
+     "conditions": [
+      {
+       "lastProbeTime": null,
+       "lastTransitionTime": "2026-12-21T17:48:55Z",
+       "observedGeneration": 1,
+       "status": "True",
+       "type": "PodReadyToStartContainers"
+      },
+      {
+       "lastProbeTime": null,
+       "lastTransitionTime": "2026-12-21T17:48:47Z",
+       "observedGeneration": 1,
+       "status": "True",
+       "type": "Initialized"
+      },
+      {
+       "lastProbeTime": null,
+       "lastTransitionTime": "2026-12-21T17:49:46Z",
+       "observedGeneration": 1,
+       "status": "True",
+       "type": "Ready"
+      },
+      {
+       "lastProbeTime": null,
+       "lastTransitionTime": "2026-12-21T17:49:46Z",
+       "observedGeneration": 1,
+       "status": "True",
+       "type": "ContainersReady"
+      },
+      {
+       "lastProbeTime": null,
+       "lastTransitionTime": "2026-12-21T17:48:47Z",
+       "observedGeneration": 1,
+       "status": "True",
+       "type": "PodScheduled"
+      }
+     ],
+     "containerStatuses": [
+      {
+       "containerID": "containerd://8c1132a4757f152bf522dea72d24bc1e91758c5f1a410c3f9934a7df7f27645e",
+       "image": "docker.io/library/busybox:1.36",
+       "imageID": "docker.io/library/busybox@sha256:73aaf090f3d85aa34ee199857f03fa3a95c8ede2ffd4cc2cdb5b94e566b11662",
+       "lastState": {},
+       "name": "c",
+       "ready": true,
+       "restartCount": 0,
+       "started": true,
+       "state": {
+        "running": {
+         "startedAt": "2026-12-21T17:49:46Z"
+        }
+       }
+      }
+     ]
+    }
+   },
+   {
+    "kind": "Pod",
+    "metadata": {
+     "name": "nicht-bereit",
+     "namespace": "plain",
+     "uid": "257d361c-6f78-4e4d-948e-04a8ecd046dd",
+     "creationTimestamp": "2026-12-21T17:50:26Z"
+    },
+    "spec": {
+     "volumes": []
+    },
+    "status": {
+     "phase": "Running",
+     "conditions": [
+      {
+       "lastProbeTime": null,
+       "lastTransitionTime": "2026-12-21T17:50:29Z",
+       "observedGeneration": 1,
+       "status": "True",
+       "type": "PodReadyToStartContainers"
+      },
+      {
+       "lastProbeTime": null,
+       "lastTransitionTime": "2026-12-21T17:50:26Z",
+       "observedGeneration": 1,
+       "status": "True",
+       "type": "Initialized"
+      },
+      {
+       "lastProbeTime": null,
+       "lastTransitionTime": "2026-12-21T17:50:26Z",
+       "message": "containers with unready status: [c]",
+       "observedGeneration": 1,
+       "reason": "ContainersNotReady",
+       "status": "False",
+       "type": "Ready"
+      },
+      {
+       "lastProbeTime": null,
+       "lastTransitionTime": "2026-12-21T17:50:26Z",
+       "message": "containers with unready status: [c]",
+       "observedGeneration": 1,
+       "reason": "ContainersNotReady",
+       "status": "False",
+       "type": "ContainersReady"
+      },
+      {
+       "lastProbeTime": null,
+       "lastTransitionTime": "2026-12-21T17:50:26Z",
+       "observedGeneration": 1,
+       "status": "True",
+       "type": "PodScheduled"
+      }
+     ],
+     "containerStatuses": [
+      {
+       "containerID": "containerd://038d9643671477914803e2c9406930ba9eef607015df99e46e7c08fb6099664c",
+       "image": "docker.io/library/busybox:1.36",
+       "imageID": "docker.io/library/busybox@sha256:73aaf090f3d85aa34ee199857f03fa3a95c8ede2ffd4cc2cdb5b94e566b11662",
+       "lastState": {},
+       "name": "c",
+       "ready": false,
+       "restartCount": 0,
+       "started": true,
+       "state": {
+        "running": {
+         "startedAt": "2026-12-21T17:50:31Z"
+        }
+       }
+      }
+     ]
+    }
+   },
+   {
+    "kind": "Pod",
+    "metadata": {
+     "name": "scheitert-9rx5f",
+     "namespace": "plain",
+     "uid": "7f7177f5-3533-4478-9e63-ed0e55e5395e",
+     "creationTimestamp": "2026-12-21T17:50:26Z",
+     "ownerReferences": [
+      {
+       "apiVersion": "batch/v1",
+       "blockOwnerDeletion": true,
+       "controller": true,
+       "kind": "Job",
+       "name": "scheitert",
+       "uid": "69af06d0-4c57-4ef3-a246-9931b0fc05b6"
+      }
+     ]
+    },
+    "spec": {
+     "volumes": []
+    },
+    "status": {
+     "phase": "Failed",
+     "conditions": [
+      {
+       "lastProbeTime": null,
+       "lastTransitionTime": "2026-12-21T17:50:37Z",
+       "message": "pod sandbox is not ready",
+       "observedGeneration": 1,
+       "reason": "PodSandboxNotReady",
+       "status": "False",
+       "type": "PodReadyToStartContainers"
+      },
+      {
+       "lastProbeTime": null,
+       "lastTransitionTime": "2026-12-21T17:50:26Z",
+       "observedGeneration": 1,
+       "status": "True",
+       "type": "Initialized"
+      },
+      {
+       "lastProbeTime": null,
+       "lastTransitionTime": "2026-12-21T17:50:35Z",
+       "observedGeneration": 1,
+       "reason": "PodFailed",
+       "status": "False",
+       "type": "Ready"
+      },
+      {
+       "lastProbeTime": null,
+       "lastTransitionTime": "2026-12-21T17:50:35Z",
+       "observedGeneration": 1,
+       "reason": "PodFailed",
+       "status": "False",
+       "type": "ContainersReady"
+      },
+      {
+       "lastProbeTime": null,
+       "lastTransitionTime": "2026-12-21T17:50:26Z",
+       "observedGeneration": 1,
+       "status": "True",
+       "type": "PodScheduled"
+      }
+     ],
+     "containerStatuses": [
+      {
+       "containerID": "containerd://21ebfbcf21b344e1dc1951acf28e3004e47589eb96a520150b7a6ad0e3bfe802",
+       "image": "docker.io/library/busybox:1.36",
+       "imageID": "docker.io/library/busybox@sha256:73aaf090f3d85aa34ee199857f03fa3a95c8ede2ffd4cc2cdb5b94e566b11662",
+       "lastState": {},
+       "name": "c",
+       "ready": false,
+       "restartCount": 0,
+       "started": false,
+       "state": {
+        "terminated": {
+         "containerID": "containerd://21ebfbcf21b344e1dc1951acf28e3004e47589eb96a520150b7a6ad0e3bfe802",
+         "exitCode": 1,
+         "finishedAt": "2026-12-21T17:50:33Z",
+         "reason": "Error",
+         "startedAt": "2026-12-21T17:50:33Z"
+        }
+       }
+      }
+     ]
+    }
+   },
+   {
+    "kind": "Pod",
+    "metadata": {
+     "name": "wartet",
+     "namespace": "plain",
+     "uid": "9b6d8718-6bac-4975-9e2d-0ee33019c46f",
+     "creationTimestamp": "2026-12-21T17:50:26Z"
+    },
+    "spec": {
+     "volumes": [
+      {
+       "name": "v",
+       "persistentVolumeClaim": {
+        "claimName": "ohne-klasse"
+       }
+      }
+     ]
+    },
+    "status": {
+     "phase": "Pending",
+     "conditions": [
+      {
+       "lastProbeTime": null,
+       "lastTransitionTime": "2026-12-21T17:50:26Z",
+       "message": "0/3 nodes are available: pod has unbound immediate PersistentVolumeClaims. not found",
+       "observedGeneration": 1,
+       "reason": "Unschedulable",
+       "status": "False",
+       "type": "PodScheduled"
+      }
+     ]
+    }
+   },
+   {
+    "kind": "Pod",
+    "metadata": {
+     "name": "web-7d59d6f84c-c6zp7",
+     "namespace": "plain",
+     "uid": "2f2bdf5b-12f3-40f2-b987-03769a1c5072",
+     "creationTimestamp": "2026-12-21T17:48:47Z",
+     "ownerReferences": [
+      {
+       "apiVersion": "apps/v1",
+       "blockOwnerDeletion": true,
+       "controller": true,
+       "kind": "ReplicaSet",
+       "name": "web-7d59d6f84c",
+       "uid": "5651fae2-2426-4713-9773-02e9d10de1dd"
+      }
+     ]
+    },
+    "spec": {
+     "volumes": []
+    },
+    "status": {
+     "phase": "Running",
+     "conditions": [
+      {
+       "lastProbeTime": null,
+       "lastTransitionTime": "2026-12-21T17:48:55Z",
+       "observedGeneration": 1,
+       "status": "True",
+       "type": "PodReadyToStartContainers"
+      },
+      {
+       "lastProbeTime": null,
+       "lastTransitionTime": "2026-12-21T17:49:49Z",
+       "observedGeneration": 1,
+       "status": "True",
+       "type": "Initialized"
+      },
+      {
+       "lastProbeTime": null,
+       "lastTransitionTime": "2026-12-21T17:50:57Z",
+       "observedGeneration": 1,
+       "status": "True",
+       "type": "Ready"
+      },
+      {
+       "lastProbeTime": null,
+       "lastTransitionTime": "2026-12-21T17:50:57Z",
+       "observedGeneration": 1,
+       "status": "True",
+       "type": "ContainersReady"
+      },
+      {
+       "lastProbeTime": null,
+       "lastTransitionTime": "2026-12-21T17:48:47Z",
+       "observedGeneration": 1,
+       "status": "True",
+       "type": "PodScheduled"
+      }
+     ],
+     "containerStatuses": [
+      {
+       "containerID": "containerd://199bd80387984cf6f337516e0f0fc3d8653582cba16e540b82de7d83e6d353fa",
+       "image": "docker.io/library/nginx:1.27.0",
+       "imageID": "docker.io/library/nginx@sha256:98f8ec75657d21b924fe4f69b6b9bff2f6550ea48838af479d8894a852000e40",
+       "lastState": {},
+       "name": "web",
+       "ready": true,
+       "restartCount": 0,
+       "started": true,
+       "state": {
+        "running": {
+         "startedAt": "2026-12-21T17:50:57Z"
+        }
+       }
+      }
+     ],
+     "initContainerStatuses": [
+      {
+       "containerID": "containerd://71d25430388602fafbc64a0824eed171ab920501d7d059c0bcda10454a1ba3be",
+       "image": "docker.io/library/busybox:1.36",
+       "imageID": "docker.io/library/busybox@sha256:73aaf090f3d85aa34ee199857f03fa3a95c8ede2ffd4cc2cdb5b94e566b11662",
+       "lastState": {},
+       "name": "init",
+       "ready": true,
+       "restartCount": 0,
+       "started": false,
+       "state": {
+        "terminated": {
+         "containerID": "containerd://71d25430388602fafbc64a0824eed171ab920501d7d059c0bcda10454a1ba3be",
+         "exitCode": 0,
+         "finishedAt": "2026-12-21T17:49:46Z",
+         "reason": "Completed",
+         "startedAt": "2026-12-21T17:49:46Z"
+        }
+       }
+      }
+     ]
+    }
+   },
+   {
+    "kind": "Pod",
+    "metadata": {
+     "name": "web-7d59d6f84c-h7ctk",
+     "namespace": "plain",
+     "uid": "c9e7036d-f21f-4168-8842-1d6e769f4cc5",
+     "creationTimestamp": "2026-12-21T17:48:47Z",
+     "ownerReferences": [
+      {
+       "apiVersion": "apps/v1",
+       "blockOwnerDeletion": true,
+       "controller": true,
+       "kind": "ReplicaSet",
+       "name": "web-7d59d6f84c",
+       "uid": "5651fae2-2426-4713-9773-02e9d10de1dd"
+      }
+     ]
+    },
+    "spec": {
+     "volumes": []
+    },
+    "status": {
+     "phase": "Running",
+     "conditions": [
+      {
+       "lastProbeTime": null,
+       "lastTransitionTime": "2026-12-21T17:48:56Z",
+       "observedGeneration": 1,
+       "status": "True",
+       "type": "PodReadyToStartContainers"
+      },
+      {
+       "lastProbeTime": null,
+       "lastTransitionTime": "2026-12-21T17:49:31Z",
+       "observedGeneration": 1,
+       "status": "True",
+       "type": "Initialized"
+      },
+      {
+       "lastProbeTime": null,
+       "lastTransitionTime": "2026-12-21T17:59:25Z",
+       "observedGeneration": 1,
+       "status": "False",
+       "type": "Ready"
+      },
+      {
+       "lastProbeTime": null,
+       "lastTransitionTime": "2026-12-21T17:51:02Z",
+       "observedGeneration": 1,
+       "status": "True",
+       "type": "ContainersReady"
+      },
+      {
+       "lastProbeTime": null,
+       "lastTransitionTime": "2026-12-21T17:48:47Z",
+       "observedGeneration": 1,
+       "status": "True",
+       "type": "PodScheduled"
+      }
+     ],
+     "containerStatuses": [
+      {
+       "containerID": "containerd://7cb1e56950590d3ae1bf26e60705ee9d7d93520196acd3b681702391c2836f76",
+       "image": "docker.io/library/nginx:1.27.0",
+       "imageID": "docker.io/library/nginx@sha256:98f8ec75657d21b924fe4f69b6b9bff2f6550ea48838af479d8894a852000e40",
+       "lastState": {},
+       "name": "web",
+       "ready": true,
+       "restartCount": 0,
+       "started": true,
+       "state": {
+        "running": {
+         "startedAt": "2026-12-21T17:51:02Z"
+        }
+       }
+      }
+     ],
+     "initContainerStatuses": [
+      {
+       "containerID": "containerd://5ee92aa441ff14626794eecd3c5430603b86776c51359369ea91f01b968ee3c0",
+       "image": "docker.io/library/busybox:1.36",
+       "imageID": "docker.io/library/busybox@sha256:73aaf090f3d85aa34ee199857f03fa3a95c8ede2ffd4cc2cdb5b94e566b11662",
+       "lastState": {},
+       "name": "init",
+       "ready": true,
+       "restartCount": 0,
+       "started": false,
+       "state": {
+        "terminated": {
+         "containerID": "containerd://5ee92aa441ff14626794eecd3c5430603b86776c51359369ea91f01b968ee3c0",
+         "exitCode": 0,
+         "finishedAt": "2026-12-21T17:49:30Z",
+         "reason": "Completed",
+         "startedAt": "2026-12-21T17:49:30Z"
+        }
+       }
+      }
+     ]
+    }
+   }
+  ],
+  "deployments.apps": [
+   {
+    "kind": "Deployment",
+    "metadata": {
+     "name": "argocd-applicationset-controller",
+     "namespace": "argocd",
+     "uid": "81d047fd-03e5-47e0-9e4f-f105762259d7",
+     "creationTimestamp": "2026-12-21T17:48:48Z"
+    },
+    "spec": {
+     "replicas": 1
+    },
+    "status": {
+     "conditions": [
+      {
+       "lastTransitionTime": "2026-12-21T17:50:57Z",
+       "lastUpdateTime": "2026-12-21T17:50:57Z",
+       "message": "Deployment has minimum availability.",
+       "reason": "MinimumReplicasAvailable",
+       "status": "True",
+       "type": "Available"
+      },
+      {
+       "lastTransitionTime": "2026-12-21T17:48:48Z",
+       "lastUpdateTime": "2026-12-21T17:50:57Z",
+       "message": "ReplicaSet \"argocd-applicationset-controller-66bb86dc56\" has successfully progressed.",
+       "reason": "NewReplicaSetAvailable",
+       "status": "True",
+       "type": "Progressing"
+      }
+     ],
+     "availableReplicas": 1
+    }
+   },
+   {
+    "kind": "Deployment",
+    "metadata": {
+     "name": "argocd-redis",
+     "namespace": "argocd",
+     "uid": "b01923d7-31d5-439c-869c-74c732ba6209",
+     "creationTimestamp": "2026-12-21T17:48:48Z"
+    },
+    "spec": {
+     "replicas": 1
+    },
+    "status": {
+     "conditions": [
+      {
+       "lastTransitionTime": "2026-12-21T17:48:48Z",
+       "lastUpdateTime": "2026-12-21T17:51:12Z",
+       "message": "ReplicaSet \"argocd-redis-858d85dc4f\" has successfully progressed.",
+       "reason": "NewReplicaSetAvailable",
+       "status": "True",
+       "type": "Progressing"
+      },
+      {
+       "lastTransitionTime": "2026-12-21T17:59:25Z",
+       "lastUpdateTime": "2026-12-21T17:59:25Z",
+       "message": "Deployment does not have minimum availability.",
+       "reason": "MinimumReplicasUnavailable",
+       "status": "False",
+       "type": "Available"
+      }
+     ]
+    }
+   },
+   {
+    "kind": "Deployment",
+    "metadata": {
+     "name": "argocd-repo-server",
+     "namespace": "argocd",
+     "uid": "a8cdefe4-88b5-49de-9dcf-0e940ab59470",
+     "creationTimestamp": "2026-12-21T17:48:48Z"
+    },
+    "spec": {
+     "replicas": 1
+    },
+    "status": {
+     "conditions": [
+      {
+       "lastTransitionTime": "2026-12-21T17:51:08Z",
+       "lastUpdateTime": "2026-12-21T17:51:08Z",
+       "message": "Deployment has minimum availability.",
+       "reason": "MinimumReplicasAvailable",
+       "status": "True",
+       "type": "Available"
+      },
+      {
+       "lastTransitionTime": "2026-12-21T17:48:48Z",
+       "lastUpdateTime": "2026-12-21T17:51:08Z",
+       "message": "ReplicaSet \"argocd-repo-server-bbbd46774\" has successfully progressed.",
+       "reason": "NewReplicaSetAvailable",
+       "status": "True",
+       "type": "Progressing"
+      }
+     ],
+     "availableReplicas": 1
+    }
+   },
+   {
+    "kind": "Deployment",
+    "metadata": {
+     "name": "cert-manager",
+     "namespace": "cert-manager",
+     "uid": "469e1523-a6b3-4ae8-8566-0201647f5be8",
+     "creationTimestamp": "2026-12-21T17:50:25Z"
+    },
+    "spec": {
+     "replicas": 1
+    },
+    "status": {
+     "conditions": [
+      {
+       "lastTransitionTime": "2026-12-21T17:51:05Z",
+       "lastUpdateTime": "2026-12-21T17:51:05Z",
+       "message": "Deployment has minimum availability.",
+       "reason": "MinimumReplicasAvailable",
+       "status": "True",
+       "type": "Available"
+      },
+      {
+       "lastTransitionTime": "2026-12-21T17:50:25Z",
+       "lastUpdateTime": "2026-12-21T17:51:05Z",
+       "message": "ReplicaSet \"cert-manager-798996689\" has successfully progressed.",
+       "reason": "NewReplicaSetAvailable",
+       "status": "True",
+       "type": "Progressing"
+      }
+     ],
+     "availableReplicas": 1
+    }
+   },
+   {
+    "kind": "Deployment",
+    "metadata": {
+     "name": "cert-manager-cainjector",
+     "namespace": "cert-manager",
+     "uid": "82e5aa2e-2200-4206-bdc3-9cdec678c579",
+     "creationTimestamp": "2026-12-21T17:50:25Z"
+    },
+    "spec": {
+     "replicas": 1
+    },
+    "status": {
+     "conditions": [
+      {
+       "lastTransitionTime": "2026-12-21T17:50:25Z",
+       "lastUpdateTime": "2026-12-21T17:51:17Z",
+       "message": "ReplicaSet \"cert-manager-cainjector-7d97b8d879\" has successfully progressed.",
+       "reason": "NewReplicaSetAvailable",
+       "status": "True",
+       "type": "Progressing"
+      },
+      {
+       "lastTransitionTime": "2026-12-21T17:59:25Z",
+       "lastUpdateTime": "2026-12-21T17:59:25Z",
+       "message": "Deployment does not have minimum availability.",
+       "reason": "MinimumReplicasUnavailable",
+       "status": "False",
+       "type": "Available"
+      }
+     ]
+    }
+   },
+   {
+    "kind": "Deployment",
+    "metadata": {
+     "name": "cert-manager-webhook",
+     "namespace": "cert-manager",
+     "uid": "1ca59337-d8c5-44e6-aaa4-bea5c483d720",
+     "creationTimestamp": "2026-12-21T17:50:25Z"
+    },
+    "spec": {
+     "replicas": 1
+    },
+    "status": {
+     "conditions": [
+      {
+       "lastTransitionTime": "2026-12-21T17:51:31Z",
+       "lastUpdateTime": "2026-12-21T17:51:31Z",
+       "message": "Deployment has minimum availability.",
+       "reason": "MinimumReplicasAvailable",
+       "status": "True",
+       "type": "Available"
+      },
+      {
+       "lastTransitionTime": "2026-12-21T17:50:25Z",
+       "lastUpdateTime": "2026-12-21T17:51:31Z",
+       "message": "ReplicaSet \"cert-manager-webhook-7d46b4ff76\" has successfully progressed.",
+       "reason": "NewReplicaSetAvailable",
+       "status": "True",
+       "type": "Progressing"
+      }
+     ],
+     "availableReplicas": 1
+    }
+   },
+   {
+    "kind": "Deployment",
+    "metadata": {
+     "name": "chart-podinfo",
+     "namespace": "chart",
+     "uid": "6dbf5fab-7fbd-4225-8703-4494b8550ceb",
+     "creationTimestamp": "2026-12-21T17:51:25Z"
+    },
+    "spec": {
+     "replicas": 1
+    },
+    "status": {
+     "conditions": [
+      {
+       "lastTransitionTime": "2026-12-21T17:51:25Z",
+       "lastUpdateTime": "2026-12-21T17:51:25Z",
+       "message": "Deployment has minimum availability.",
+       "reason": "MinimumReplicasAvailable",
+       "status": "True",
+       "type": "Available"
+      },
+      {
+       "lastTransitionTime": "2026-12-21T17:51:25Z",
+       "lastUpdateTime": "2026-12-21T17:51:28Z",
+       "message": "ReplicaSet \"chart-podinfo-d5bcd5fb\" has successfully progressed.",
+       "reason": "NewReplicaSetAvailable",
+       "status": "True",
+       "type": "Progressing"
+      }
+     ],
+     "availableReplicas": 1
+    }
+   },
+   {
+    "kind": "Deployment",
+    "metadata": {
+     "name": "pi-podinfo",
+     "namespace": "helmed",
+     "uid": "4ece54c0-241f-442e-b583-8583d8601923",
+     "creationTimestamp": "2026-12-21T17:50:26Z"
+    },
+    "spec": {
+     "replicas": 1
+    },
+    "status": {
+     "conditions": [
+      {
+       "lastTransitionTime": "2026-12-21T17:50:26Z",
+       "lastUpdateTime": "2026-12-21T17:50:26Z",
+       "message": "Deployment has minimum availability.",
+       "reason": "MinimumReplicasAvailable",
+       "status": "True",
+       "type": "Available"
+      },
+      {
+       "lastTransitionTime": "2026-12-21T17:50:26Z",
+       "lastUpdateTime": "2026-12-21T17:51:34Z",
+       "message": "ReplicaSet \"pi-podinfo-5d5749cdb9\" has successfully progressed.",
+       "reason": "NewReplicaSetAvailable",
+       "status": "True",
+       "type": "Progressing"
+      }
+     ],
+     "availableReplicas": 1
+    }
+   },
+   {
+    "kind": "Deployment",
+    "metadata": {
+     "name": "coredns",
+     "namespace": "kube-system",
+     "uid": "a1ddbff6-f4fc-4d58-90b2-0f55cce4f06a",
+     "creationTimestamp": "2026-12-21T17:48:26Z"
+    },
+    "spec": {
+     "replicas": 1
+    },
+    "status": {
+     "conditions": [
+      {
+       "lastTransitionTime": "2026-12-21T17:48:31Z",
+       "lastUpdateTime": "2026-12-21T17:48:31Z",
+       "message": "Deployment has minimum availability.",
+       "reason": "MinimumReplicasAvailable",
+       "status": "True",
+       "type": "Available"
+      },
+      {
+       "lastTransitionTime": "2026-12-21T17:48:31Z",
+       "lastUpdateTime": "2026-12-21T17:51:22Z",
+       "message": "ReplicaSet \"coredns-b665f9f77\" has successfully progressed.",
+       "reason": "NewReplicaSetAvailable",
+       "status": "True",
+       "type": "Progressing"
+      }
+     ],
+     "availableReplicas": 1
+    }
+   },
+   {
+    "kind": "Deployment",
+    "metadata": {
+     "name": "local-path-provisioner",
+     "namespace": "kube-system",
+     "uid": "b43d9a96-b997-4209-b7e5-c71df79ae8e9",
+     "creationTimestamp": "2026-12-21T17:48:26Z"
+    },
+    "spec": {
+     "replicas": 1
+    },
+    "status": {
+     "conditions": [
+      {
+       "lastTransitionTime": "2026-12-21T17:48:31Z",
+       "lastUpdateTime": "2026-12-21T17:48:31Z",
+       "message": "Deployment has minimum availability.",
+       "reason": "MinimumReplicasAvailable",
+       "status": "True",
+       "type": "Available"
+      },
+      {
+       "lastTransitionTime": "2026-12-21T17:48:31Z",
+       "lastUpdateTime": "2026-12-21T17:50:59Z",
+       "message": "ReplicaSet \"local-path-provisioner-6bdf7ff66\" has successfully progressed.",
+       "reason": "NewReplicaSetAvailable",
+       "status": "True",
+       "type": "Progressing"
+      }
+     ],
+     "availableReplicas": 1
+    }
+   },
+   {
+    "kind": "Deployment",
+    "metadata": {
+     "name": "metrics-server",
+     "namespace": "kube-system",
+     "uid": "b987e4a1-ad18-4bf8-a071-c7db362262e3",
+     "creationTimestamp": "2026-12-21T17:48:26Z"
+    },
+    "spec": {
+     "replicas": 1
+    },
+    "status": {
+     "conditions": [
+      {
+       "lastTransitionTime": "2026-12-21T17:48:31Z",
+       "lastUpdateTime": "2026-12-21T17:48:31Z",
+       "message": "Deployment has minimum availability.",
+       "reason": "MinimumReplicasAvailable",
+       "status": "True",
+       "type": "Available"
+      },
+      {
+       "lastTransitionTime": "2026-12-21T17:48:31Z",
+       "lastUpdateTime": "2026-12-21T17:51:38Z",
+       "message": "ReplicaSet \"metrics-server-7ff696777f\" has successfully progressed.",
+       "reason": "NewReplicaSetAvailable",
+       "status": "True",
+       "type": "Progressing"
+      }
+     ],
+     "availableReplicas": 1
+    }
+   },
+   {
+    "kind": "Deployment",
+    "metadata": {
+     "name": "traefik",
+     "namespace": "kube-system",
+     "uid": "6e992ce9-a3e0-4757-be5c-e57b8bea2bef",
+     "creationTimestamp": "2026-12-21T17:51:00Z"
+    },
+    "spec": {
+     "replicas": 1
+    },
+    "status": {
+     "conditions": [
+      {
+       "lastTransitionTime": "2026-12-21T17:51:00Z",
+       "lastUpdateTime": "2026-12-21T17:51:32Z",
+       "message": "ReplicaSet \"traefik-7496c46d56\" has successfully progressed.",
+       "reason": "NewReplicaSetAvailable",
+       "status": "True",
+       "type": "Progressing"
+      },
+      {
+       "lastTransitionTime": "2026-12-21T17:59:25Z",
+       "lastUpdateTime": "2026-12-21T17:59:25Z",
+       "message": "Deployment does not have minimum availability.",
+       "reason": "MinimumReplicasUnavailable",
+       "status": "False",
+       "type": "Available"
+      }
+     ]
+    }
+   },
+   {
+    "kind": "Deployment",
+    "metadata": {
+     "name": "bad",
+     "namespace": "plain",
+     "uid": "844f9b9d-2848-416b-9fd1-1ac8f2be132a",
+     "creationTimestamp": "2026-12-21T17:48:47Z"
+    },
+    "spec": {
+     "replicas": 1
+    },
+    "status": {
+     "conditions": [
+      {
+       "lastTransitionTime": "2026-12-21T17:48:47Z",
+       "lastUpdateTime": "2026-12-21T17:48:47Z",
+       "message": "Deployment does not have minimum availability.",
+       "reason": "MinimumReplicasUnavailable",
+       "status": "False",
+       "type": "Available"
+      },
+      {
+       "lastTransitionTime": "2026-12-21T17:58:48Z",
+       "lastUpdateTime": "2026-12-21T17:58:48Z",
+       "message": "ReplicaSet \"bad-5c4f4c9784\" has timed out progressing.",
+       "reason": "ProgressDeadlineExceeded",
+       "status": "False",
+       "type": "Progressing"
+      }
+     ]
+    }
+   },
+   {
+    "kind": "Deployment",
+    "metadata": {
+     "name": "crash",
+     "namespace": "plain",
+     "uid": "2c5f5d89-b005-4a62-87e8-e50b14f4670f",
+     "creationTimestamp": "2026-12-21T17:48:47Z"
+    },
+    "spec": {
+     "replicas": 1
+    },
+    "status": {
+     "conditions": [
+      {
+       "lastTransitionTime": "2026-12-21T17:48:47Z",
+       "lastUpdateTime": "2026-12-21T17:49:31Z",
+       "message": "ReplicaSet \"crash-7796495465\" has successfully progressed.",
+       "reason": "NewReplicaSetAvailable",
+       "status": "True",
+       "type": "Progressing"
+      },
+      {
+       "lastTransitionTime": "2026-12-21T17:55:26Z",
+       "lastUpdateTime": "2026-12-21T17:55:26Z",
+       "message": "Deployment does not have minimum availability.",
+       "reason": "MinimumReplicasUnavailable",
+       "status": "False",
+       "type": "Available"
+      }
+     ]
+    }
+   },
+   {
+    "kind": "Deployment",
+    "metadata": {
+     "name": "web",
+     "namespace": "plain",
+     "uid": "d1f23f6d-bfdb-4a6b-9ad7-47945530eeb7",
+     "creationTimestamp": "2026-12-21T17:48:47Z"
+    },
+    "spec": {
+     "replicas": 2
+    },
+    "status": {
+     "conditions": [
+      {
+       "lastTransitionTime": "2026-12-21T17:48:47Z",
+       "lastUpdateTime": "2026-12-21T17:51:02Z",
+       "message": "ReplicaSet \"web-7d59d6f84c\" has successfully progressed.",
+       "reason": "NewReplicaSetAvailable",
+       "status": "True",
+       "type": "Progressing"
+      },
+      {
+       "lastTransitionTime": "2026-12-21T17:59:25Z",
+       "lastUpdateTime": "2026-12-21T17:59:25Z",
+       "message": "Deployment does not have minimum availability.",
+       "reason": "MinimumReplicasUnavailable",
+       "status": "False",
+       "type": "Available"
+      }
+     ],
+     "availableReplicas": 1
+    }
+   }
+  ],
+  "statefulsets.apps": [
+   {
+    "kind": "StatefulSet",
+    "metadata": {
+     "name": "argocd-application-controller",
+     "namespace": "argocd",
+     "uid": "27f6737b-f6da-4a3b-8f86-420924680afc",
+     "creationTimestamp": "2026-12-21T17:48:48Z"
+    },
+    "spec": {
+     "replicas": 1
+    },
+    "status": {
+     "availableReplicas": 1
+    }
+   },
+   {
+    "kind": "StatefulSet",
+    "metadata": {
+     "name": "db",
+     "namespace": "plain",
+     "uid": "b38eb3ba-4ce1-4b2d-9988-53097e9fbbb7",
+     "creationTimestamp": "2026-12-21T17:48:47Z"
+    },
+    "spec": {
+     "replicas": 1
+    },
+    "status": {
+     "availableReplicas": 1
+    }
+   }
+  ],
+  "daemonsets.apps": [
+   {
+    "kind": "DaemonSet",
+    "metadata": {
+     "name": "svclb-traefik-191e3e9e",
+     "namespace": "kube-system",
+     "uid": "390ec7c8-379f-4e88-88d2-4a41794115c8",
+     "creationTimestamp": "2026-12-21T17:51:00Z"
+    },
+    "spec": {},
+    "status": {
+     "desiredNumberScheduled": 2,
+     "numberAvailable": 2
+    }
+   }
+  ],
+  "jobs.batch": [
+   {
+    "kind": "Job",
+    "metadata": {
+     "name": "helm-install-gateway-api-crd",
+     "namespace": "kube-system",
+     "uid": "2baddc34-d5a4-4467-8a13-c6511078a624",
+     "creationTimestamp": "2026-12-21T17:48:27Z",
+     "ownerReferences": [
+      {
+       "apiVersion": "helm.cattle.io/v1",
+       "blockOwnerDeletion": false,
+       "controller": false,
+       "kind": "HelmChart",
+       "name": "gateway-api-crd",
+       "uid": "c067a566-ac73-420d-ad93-784cc1b21782"
+      }
+     ]
+    },
+    "spec": {
+     "suspend": false
+    },
+    "status": {
+     "conditions": [
+      {
+       "lastProbeTime": "2026-12-21T17:48:31Z",
+       "lastTransitionTime": "2026-12-21T17:48:31Z",
+       "message": "Job resumed",
+       "reason": "JobResumed",
+       "status": "False",
+       "type": "Suspended"
+      },
+      {
+       "lastProbeTime": "2026-12-21T17:51:04Z",
+       "lastTransitionTime": "2026-12-21T17:51:04Z",
+       "message": "Reached expected number of succeeded pods",
+       "reason": "CompletionsReached",
+       "status": "True",
+       "type": "SuccessCriteriaMet"
+      },
+      {
+       "lastProbeTime": "2026-12-21T17:51:04Z",
+       "lastTransitionTime": "2026-12-21T17:51:04Z",
+       "message": "Reached expected number of succeeded pods",
+       "reason": "CompletionsReached",
+       "status": "True",
+       "type": "Complete"
+      }
+     ]
+    }
+   },
+   {
+    "kind": "Job",
+    "metadata": {
+     "name": "helm-install-traefik",
+     "namespace": "kube-system",
+     "uid": "8f0856a3-4f72-4b2d-a440-4a29a2c41180",
+     "creationTimestamp": "2026-12-21T17:48:27Z",
+     "ownerReferences": [
+      {
+       "apiVersion": "helm.cattle.io/v1",
+       "blockOwnerDeletion": false,
+       "controller": false,
+       "kind": "HelmChart",
+       "name": "traefik",
+       "uid": "1c8afa01-e5b7-4ff8-9d22-7607a5e8685c"
+      }
+     ]
+    },
+    "spec": {
+     "suspend": false
+    },
+    "status": {
+     "conditions": [
+      {
+       "lastProbeTime": "2026-12-21T17:48:31Z",
+       "lastTransitionTime": "2026-12-21T17:48:31Z",
+       "message": "Job resumed",
+       "reason": "JobResumed",
+       "status": "False",
+       "type": "Suspended"
+      },
+      {
+       "lastProbeTime": "2026-12-21T17:51:04Z",
+       "lastTransitionTime": "2026-12-21T17:51:04Z",
+       "message": "Reached expected number of succeeded pods",
+       "reason": "CompletionsReached",
+       "status": "True",
+       "type": "SuccessCriteriaMet"
+      },
+      {
+       "lastProbeTime": "2026-12-21T17:51:04Z",
+       "lastTransitionTime": "2026-12-21T17:51:04Z",
+       "message": "Reached expected number of succeeded pods",
+       "reason": "CompletionsReached",
+       "status": "True",
+       "type": "Complete"
+      }
+     ]
+    }
+   },
+   {
+    "kind": "Job",
+    "metadata": {
+     "name": "helm-install-traefik-crd",
+     "namespace": "kube-system",
+     "uid": "f6ad5258-d0b0-4d73-93eb-5a9370099eea",
+     "creationTimestamp": "2026-12-21T17:48:27Z",
+     "ownerReferences": [
+      {
+       "apiVersion": "helm.cattle.io/v1",
+       "blockOwnerDeletion": false,
+       "controller": false,
+       "kind": "HelmChart",
+       "name": "traefik-crd",
+       "uid": "6814ec89-b5b6-4a0b-9222-d3917bf5e46f"
+      }
+     ]
+    },
+    "spec": {
+     "suspend": false
+    },
+    "status": {
+     "conditions": [
+      {
+       "lastProbeTime": "2026-12-21T17:48:39Z",
+       "lastTransitionTime": "2026-12-21T17:48:39Z",
+       "message": "Job resumed",
+       "reason": "JobResumed",
+       "status": "False",
+       "type": "Suspended"
+      },
+      {
+       "lastProbeTime": "2026-12-21T17:51:03Z",
+       "lastTransitionTime": "2026-12-21T17:51:03Z",
+       "message": "Reached expected number of succeeded pods",
+       "reason": "CompletionsReached",
+       "status": "True",
+       "type": "SuccessCriteriaMet"
+      },
+      {
+       "lastProbeTime": "2026-12-21T17:51:03Z",
+       "lastTransitionTime": "2026-12-21T17:51:03Z",
+       "message": "Reached expected number of succeeded pods",
+       "reason": "CompletionsReached",
+       "status": "True",
+       "type": "Complete"
+      }
+     ]
+    }
+   },
+   {
+    "kind": "Job",
+    "metadata": {
+     "name": "scheitert",
+     "namespace": "plain",
+     "uid": "69af06d0-4c57-4ef3-a246-9931b0fc05b6",
+     "creationTimestamp": "2026-12-21T17:50:26Z"
+    },
+    "spec": {
+     "suspend": false
+    },
+    "status": {
+     "conditions": [
+      {
+       "lastProbeTime": "2026-12-21T17:50:38Z",
+       "lastTransitionTime": "2026-12-21T17:50:38Z",
+       "message": "Job has reached the specified backoff limit",
+       "reason": "BackoffLimitExceeded",
+       "status": "True",
+       "type": "FailureTarget"
+      },
+      {
+       "lastProbeTime": "2026-12-21T17:50:38Z",
+       "lastTransitionTime": "2026-12-21T17:50:38Z",
+       "message": "Job has reached the specified backoff limit",
+       "reason": "BackoffLimitExceeded",
+       "status": "True",
+       "type": "Failed"
+      }
+     ]
+    }
+   }
+  ],
+  "persistentvolumeclaims": [
+   {
+    "kind": "PersistentVolumeClaim",
+    "metadata": {
+     "name": "d-db-0",
+     "namespace": "plain",
+     "uid": "67ef4433-09c8-48f1-ae0d-257acf096902",
+     "creationTimestamp": "2026-12-21T17:48:47Z"
+    },
+    "spec": {},
+    "status": {
+     "phase": "Bound",
+     "conditions": [
+      {
+       "lastProbeTime": null,
+       "lastTransitionTime": "2026-12-21T17:51:13Z",
+       "message": "A pod is currently referencing this PVC",
+       "reason": "PodUsingPVC",
+       "status": "False",
+       "type": "Unused"
+      }
+     ]
+    }
+   },
+   {
+    "kind": "PersistentVolumeClaim",
+    "metadata": {
+     "name": "ohne-klasse",
+     "namespace": "plain",
+     "uid": "23a8dcd4-2949-4c23-b42b-dc2db82c7fce",
+     "creationTimestamp": "2026-12-21T17:50:26Z"
+    },
+    "spec": {},
+    "status": {
+     "phase": "Pending"
+    }
+   }
+  ],
+  "applications.argoproj.io": [
+   {
+    "kind": "Application",
+    "metadata": {
+     "name": "chart",
+     "namespace": "argocd",
+     "uid": "0491e127-ad86-4469-a66b-8980184c5f5c",
+     "creationTimestamp": "2026-12-21T17:48:51Z"
+    },
+    "spec": {},
+    "status": {
+     "sync": {
+      "revision": "6.7.0",
+      "status": "Synced"
+     },
+     "health": {
+      "lastTransitionTime": "2026-12-21T17:51:28Z",
+      "status": "Healthy"
+     },
+     "operationState": {
+      "message": "successfully synced (all tasks run)",
+      "phase": "Succeeded"
+     }
+    }
+   },
+   {
+    "kind": "Application",
+    "metadata": {
+     "name": "parent",
+     "namespace": "argocd",
+     "uid": "e95b2b17-79e5-4444-9603-26e3477a5d5f",
+     "creationTimestamp": "2026-12-21T17:48:51Z"
+    },
+    "spec": {},
+    "status": {
+     "conditions": [
+      {
+       "lastTransitionTime": "2026-12-21T17:58:10Z",
+       "message": "Failed to load target state: failed to generate manifest for source 1 of 1: rpc error: code = Unknown desc = Manifest generation error (cached): failed to execute helm template command: failed running helm: `helm template parent . --namespace argocd --kube-version 1.37.4 --set spec.destination.server=https://kubernetes.default.svc <api versions removed> --include-crds` failed exit status 1: Error: applications/templates/applications.yaml:12:30\n  executing \"applications/templates/applications.yaml\" at <.destination.namespace>:\n    nil pointer evaluating interface {}.namespace\n\nUse --debug flag to render out invalid YAML",
+       "type": "ComparisonError"
+      }
+     ],
+     "sync": {
+      "revision": "HEAD",
+      "status": "Unknown"
+     },
+     "health": {
+      "lastTransitionTime": "2026-12-21T17:51:25Z",
+      "status": "Healthy"
+     }
+    }
+   }
+  ],
+  "certificates.cert-manager.io": [
+   {
+    "kind": "Certificate",
+    "metadata": {
+     "name": "gut",
+     "namespace": "plain",
+     "uid": "f4ebc60a-f61f-4977-a42b-104ea2d19da6",
+     "creationTimestamp": "2026-12-21T17:51:36Z"
+    },
+    "spec": {},
+    "status": {
+     "conditions": [
+      {
+       "lastTransitionTime": "2026-12-21T17:51:36Z",
+       "message": "Certificate is up to date and has not expired",
+       "observedGeneration": 1,
+       "reason": "Ready",
+       "status": "True",
+       "type": "Ready"
+      }
+     ],
+     "notAfter": "2027-03-21T17:51:36Z",
+     "renewalTime": "2027-02-19T17:51:36Z"
+    }
+   },
+   {
+    "kind": "Certificate",
+    "metadata": {
+     "name": "haengt",
+     "namespace": "plain",
+     "uid": "4fc308c9-44e2-44bf-a35d-492de675b645",
+     "creationTimestamp": "2026-12-21T17:51:36Z"
+    },
+    "spec": {},
+    "status": {
+     "conditions": [
+      {
+       "lastTransitionTime": "2026-12-21T17:51:36Z",
+       "message": "Issuing certificate as Secret does not exist",
+       "observedGeneration": 1,
+       "reason": "DoesNotExist",
+       "status": "True",
+       "type": "Issuing"
+      },
+      {
+       "lastTransitionTime": "2026-12-21T17:51:36Z",
+       "message": "Issuing certificate as Secret does not exist",
+       "observedGeneration": 1,
+       "reason": "DoesNotExist",
+       "status": "False",
+       "type": "Ready"
+      }
+     ]
+    }
+   },
+   {
+    "kind": "Certificate",
+    "metadata": {
+     "name": "kurz",
+     "namespace": "plain",
+     "uid": "52ada035-0df4-4483-b55a-8e1d006ae830",
+     "creationTimestamp": "2026-12-21T17:51:36Z"
+    },
+    "spec": {},
+    "status": {
+     "conditions": [
+      {
+       "lastTransitionTime": "2026-12-21T17:51:36Z",
+       "message": "Certificate is up to date and has not expired",
+       "observedGeneration": 1,
+       "reason": "Ready",
+       "status": "True",
+       "type": "Ready"
+      }
+     ],
+     "notAfter": "2026-12-22T17:51:36Z",
+     "renewalTime": "2026-12-22T09:51:36Z"
+    }
+   }
+  ]
+ }
+}

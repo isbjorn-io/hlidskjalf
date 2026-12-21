@@ -84,7 +84,22 @@ def _error(message: str) -> ClusterError:
     return ClusterError("The cluster cannot be queried: {reason}", kind="unknown", reason=reason)
 
 
+# The first match counts. A missing permission for "certificates" is not a problem with TLS.
 _ERRORS = (
+    (
+        r"doesn't have a resource type|could not find the requested resource",
+        "absent",
+        lambda kind, reason: ClusterError(
+            "The cluster does not know this: {reason}", kind=kind, reason=reason
+        ),
+    ),
+    (
+        r"forbidden",
+        "forbidden",
+        lambda kind, reason: ClusterError(
+            "A permission is missing in the cluster: {reason}", kind=kind, reason=reason
+        ),
+    ),
     (
         r"x509|certificate|tls:",
         "certificate",
@@ -103,13 +118,6 @@ _ERRORS = (
         r"unauthorized|must be logged in",
         "unauthorized",
         lambda kind, _: ClusterError("The cluster rejected the login.", kind=kind),
-    ),
-    (
-        r"forbidden",
-        "forbidden",
-        lambda kind, reason: ClusterError(
-            "A permission is missing in the cluster: {reason}", kind=kind, reason=reason
-        ),
     ),
     (
         r"timed? ?out|deadline exceeded|i/o timeout",
