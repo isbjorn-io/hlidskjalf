@@ -7,6 +7,7 @@ Stand: Arbeitsbereiche lassen sich anlegen, öffnen und löschen, Server eintrag
 - [Konzept](docs/konzept.md)
 - [Umsetzungsplan Schritt 1](docs/plan-schritt-1.md)
 - [Umsetzungsplan Schritt 2](docs/plan-schritt-2.md)
+- [Umsetzungsplan Schritt 3](docs/plan-schritt-3.md)
 
 ## Entwicklung
 
