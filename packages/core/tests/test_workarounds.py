@@ -105,6 +105,10 @@ def carry(workspace, database, given):
     return jobs.run(workspace, database, name, "a", checks, lambda _: None)
 
 
+def offers(workspace, database):
+    return workarounds.offers(workspace, workarounds._stored(database, "a")[2])
+
+
 def test_blocking_and_unblocking(workspace, database, modules):
     status = carry(workspace, database, module_plan())
     assert status.state == "done", status
@@ -270,7 +274,7 @@ def store(database, *findings, **blocks):
 
 def test_a_plan_for_a_block(workspace, database):
     store(database, FINDING)
-    assert workarounds.offers(workspace, database, "a") == {"tls": [CVE]}
+    assert offers(workspace, database) == {"tls": [CVE]}
     given = workarounds.block(workspace, database, "a", "tls")
     assert plans.load(database, given.id) == given and given.executable
     assert given.approved() == {"action": "block", "modules": [{"name": "tls", "cves": [CVE]}]}
@@ -288,7 +292,7 @@ def test_own_entries_of_the_workspace(workspace, database):
     file = workspace.root / policies.POLICIES_FILE
     entry = {"cve": "CVE-2026-1000", "module": "foo_bar", "source": "https://example.org"}
     file.write_text(json.dumps({"version": 1, "module_workarounds": [entry]}))
-    assert workarounds.offers(workspace, database, "a") == {"foo_bar": ["CVE-2026-1000"]}
+    assert offers(workspace, database) == {"foo_bar": ["CVE-2026-1000"]}
     assert workarounds.block(workspace, database, "a", "foo_bar").executable
     for wrong in ({"module": "a/b"}, {"cve": "x"}, {"module": "foo-bar"}):
         file.write_text(json.dumps({"version": 1, "module_workarounds": [entry | wrong]}))

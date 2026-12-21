@@ -260,9 +260,11 @@ class CveView(QWidget):
     """All vulnerabilities of a workspace in the order in which they should be dealt with."""
 
     hints_changed = Signal(bool)
+    plan_requested = Signal(object)
 
     def __init__(self) -> None:
         super().__init__()
+        self._plannable = False
         self.all: list[Entry] = []
         self.search = QLineEdit()
         self.search.setPlaceholderText(tr("CVE, package, server or text"))
@@ -298,6 +300,8 @@ class CveView(QWidget):
         self.details.setTextInteractionFlags(Qt.TextInteractionFlag.TextSelectableByMouse)
         self.link = QPushButton(tr("Open description in the browser"))
         self.link.clicked.connect(self._open_link)
+        self.plan = QPushButton(tr("Plan remedy…"))
+        self.plan.clicked.connect(lambda: self.plan_requested.emit(self.selected()))
         self.where = table(tr("Server"), tr("Package"), tr("Installed"), tr("Remedy"))
         self.where.horizontalHeader().setSectionResizeMode(QHeaderView.ResizeMode.Stretch)
 
@@ -309,6 +313,7 @@ class CveView(QWidget):
         about = QHBoxLayout()
         about.addWidget(self.details, 1)
         about.addWidget(self.link)
+        about.addWidget(self.plan)
         below = QWidget()
         lower = QVBoxLayout(below)
         lower.setContentsMargins(0, 0, 0, 0)
@@ -393,6 +398,7 @@ class CveView(QWidget):
 
     def _show_details(self) -> None:
         entry = self.selected()
+        self.set_plannable(self._plannable)
         self.link.setVisible(bool(entry and entry.finding.url.startswith("https://")))
         if entry is None:
             self.details.setText(tr("Select a vulnerability to see where it occurs."))
@@ -417,6 +423,13 @@ class CveView(QWidget):
                 for host, found in entry.where
             ),
         )
+
+    def set_plannable(self, on: bool) -> None:
+        self._plannable = on
+        entry = self.selected()
+        # Images are replaced where they are built, not on the server.
+        own = bool(entry and any(not found.image for _, found in entry.where))
+        self.plan.setEnabled(own and on)
 
     def _open_link(self) -> None:
         if (entry := self.selected()) and entry.finding.url.startswith("https://"):

@@ -36,16 +36,14 @@ from PySide6.QtWidgets import (
 )
 
 from hlidskjalf.background import Background
-from hlidskjalf.dialogs import plain_label
+from hlidskjalf.changer import Board
+from hlidskjalf.changes import PlansView, ProtocolView
+from hlidskjalf.dialogs import PRODUCTION_COLOR, PRODUCTION_STYLE, plain_label
 from hlidskjalf.i18n import explain, tr
 from hlidskjalf.states import describe, describe_rating, describe_report, level_word, moment
 from hlidskjalf.views import CveView, ServerDetails, UncheckedView, light, now, table
 
 LISTS_DELAY_MS = 200
-PRODUCTION_COLOR = "#b3261e"
-PRODUCTION_STYLE = (
-    f"background: {PRODUCTION_COLOR}; color: white; font-weight: bold; padding: 4px 10px;"
-)
 WARNING_STYLE = "background: #fff3cd; color: #4d3800; padding: 6px 10px;"
 
 
@@ -131,6 +129,8 @@ class WorkspacePage(QWidget):
     settings_requested = Signal()
     terminal_requested = Signal(str)
     exposed_changed = Signal(str, bool)
+    # Without a vulnerability it is about the selected server.
+    plan_requested = Signal(object)
 
     def __init__(self) -> None:
         super().__init__()
@@ -174,6 +174,8 @@ class WorkspacePage(QWidget):
         self.check.clicked.connect(self.check_requested)
         self.cancel = QPushButton(tr("Stop"))
         self.cancel.clicked.connect(self.cancel_requested)
+        self.plan = QPushButton(tr("Plan change…"))
+        self.plan.clicked.connect(lambda: self.plan_requested.emit(None))
         self.credentials = QPushButton(tr("Credentials…"))
         self.credentials.clicked.connect(self.credentials_requested)
         self.settings = QPushButton(tr("Settings…"))
@@ -198,7 +200,11 @@ class WorkspacePage(QWidget):
         self.details.exposed_changed.connect(self.exposed_changed)
         self.cves = CveView()
         self.cves.hints_changed.connect(lambda _: self._collect_cves())
+        self.cves.plan_requested.connect(self.plan_requested)
         self.unchecked = UncheckedView()
+        self.plans = PlansView()
+        self.plans.plan_requested.connect(lambda: self.plan_requested.emit(None))
+        self.protocol = ProtocolView()
         # Results often arrive one after the other. The lists are built once for all of them.
         self._lists_timer = QTimer(self, singleShot=True, interval=LISTS_DELAY_MS)
         self._lists_timer.timeout.connect(self._fill_lists)
@@ -216,6 +222,7 @@ class WorkspacePage(QWidget):
             self.refresh,
             self.check,
             self.cancel,
+            self.plan,
             self.add,
             self.imports,
             self.remove,
@@ -250,6 +257,8 @@ class WorkspacePage(QWidget):
             (first, tr("Overview")),
             (self.cves, tr("CVEs")),
             (self.unchecked, tr("Not checked")),
+            (self.plans, tr("Plans")),
+            (self.protocol, tr("Log")),
         ):
             index = self.tabs.addTab(widget, title)
             for side in (QTabBar.ButtonPosition.LeftSide, QTabBar.ButtonPosition.RightSide):
@@ -439,6 +448,14 @@ class WorkspacePage(QWidget):
         )
         return answer == QMessageBox.StandardButton.Yes
 
+    # --- changes ------------------------------------------------------------
+
+    def show_board(self, board: Board) -> None:
+        self.plans.show_board(board)
+        count = len(board.plans)
+        self.tabs.setTabText(3, tr("Plans ({count})", count=count) if count else tr("Plans"))
+        self._update_buttons()
+
     def set_collecting(self, collecting: bool) -> None:
         self._collecting = collecting
         self._update_buttons()
@@ -457,6 +474,8 @@ class WorkspacePage(QWidget):
         self.refresh.setEnabled(not self._collecting and bool(self.hosts))
         self.check.setEnabled(not self._collecting and bool(self.hosts))
         self.cancel.setEnabled(self._collecting)
+        self.plan.setEnabled(bool(self.hosts) and self.plans.plan.isEnabled())
+        self.cves.set_plannable(self.plan.isEnabled())
         for button in (self.add, self.imports, self.credentials, self.settings, self.delete):
             button.setEnabled(not self._busy)
         self.remove.setEnabled(not self._busy and bool(self.selected()))

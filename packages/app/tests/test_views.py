@@ -152,11 +152,11 @@ def test_a_running_terminal_is_not_closed_without_asking(app, window, monkeypatc
     window.page.table.selectRow(0)
     window.page.details.terminal.click()
     until(app, lambda: window.page.running_terminals() == 1)
-    assert window.page.tabs.currentIndex() == 3
-    window.page.tabs.tabCloseRequested.emit(3)
+    assert window.page.tabs.currentIndex() == 5
+    window.page.tabs.tabCloseRequested.emit(5)
     window._leave()
     window.close()
     assert asked == [1, 1, 1] and window.isVisible() and window.workspace
     window.page.confirm_closing = lambda count: True
     window._leave()
-    assert window.page.running_terminals() == 0 and window.page.tabs.count() == 3
+    assert window.page.running_terminals() == 0 and window.page.tabs.count() == 5

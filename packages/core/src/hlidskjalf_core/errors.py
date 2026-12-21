@@ -5,12 +5,14 @@ The template and its parameters stay separate, so that a user interface can
 translate the template before filling it in.
 """
 
+from hlidskjalf_core.text import Text
+
 
 class HlidError(Exception):
     def __init__(self, template: str, **params: object) -> None:
         self.template = template
         self.params = params
-        super().__init__(template.format(**params))
+        super().__init__(str(Text(template, **params)))
 
 
 class WorkspaceError(HlidError):

@@ -41,4 +41,5 @@ def main(argv: Sequence[str] | None = None) -> int:
 
     window = MainWindow()
     window.show()
+    window.resume_changes()
     return app.exec()

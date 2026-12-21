@@ -3,29 +3,45 @@
 
 from __future__ import annotations
 
+import datetime as dt
 from collections.abc import Callable
 from pathlib import Path
 from typing import Any
 
 from hlidskjalf_core import credentials, inventory, sshconfig, workspace
+from hlidskjalf_core.change import protocol, workarounds
+from hlidskjalf_core.change.models import Plan
 from hlidskjalf_core.collect import service
 from hlidskjalf_core.cve import service as cve
 from hlidskjalf_core.cve.models import Report
+from hlidskjalf_core.cve.overview import Entry as CveEntry
+from hlidskjalf_core.cve.workarounds import blocks as blocked_modules
 from hlidskjalf_core.errors import HlidError
 from hlidskjalf_core.registry import Registry
 from hlidskjalf_core.secrets import SecretServiceStore, SecretStore, missing
 from hlidskjalf_core.workspace import Workspace
 from PySide6.QtCore import QFile, QFileSystemWatcher, Qt, QTimer
 from PySide6.QtGui import QCloseEvent
-from PySide6.QtWidgets import QFileDialog, QMainWindow, QMessageBox, QStackedWidget
+from PySide6.QtWidgets import (
+    QFileDialog,
+    QMainWindow,
+    QMessageBox,
+    QStackedWidget,
+    QVBoxLayout,
+    QWidget,
+)
 
 from hlidskjalf.background import Background
+from hlidskjalf.changer import Board, Changer, Request, Run, blocked
+from hlidskjalf.changes import RunBar, run_title
 from hlidskjalf.collector import Collector
 from hlidskjalf.dialogs import (
     AddHostDialog,
+    ApprovalDialog,
     CredentialsDialog,
     DeleteWorkspaceDialog,
     NewWorkspaceDialog,
+    PlanDialog,
     SettingsDialog,
     SshImportDialog,
     import_summary,
@@ -48,7 +64,9 @@ class MainWindow(QMainWindow):
         self.workspace: Workspace | None = None
         self._credentials_dialog: CredentialsDialog | None = None
         self.background = Background(self)
+        self._reading = Background(self)  # the log, which must not block changes of the inventory
         self.collector = Collector(self.registry, self.secrets, self)
+        self.changer = Changer(self.registry, self.secrets, self)
         self._minutes_left = 0
         self._clock = QTimer(self, interval=MINUTE_MS)
         self._clock.timeout.connect(self._minute_passed)
@@ -79,10 +97,32 @@ class MainWindow(QMainWindow):
         self.page.settings_requested.connect(self._ask_settings)
         self.page.terminal_requested.connect(self.open_terminal)
         self.page.exposed_changed.connect(self.set_exposed)
+        self.page.plan_requested.connect(self._ask_plan)
+        self.page.protocol.server_requested.connect(self._load_server)
+        plans = self.page.plans
+        plans.check_requested.connect(lambda hosts: self.changer.check(self.workspace, hosts))
+        plans.cancel_requested.connect(lambda: self.changer.cancel(self.workspace))
+        plans.discard_requested.connect(lambda host: self.changer.discard(self.workspace, host))
+        plans.move_requested.connect(
+            lambda host, step: self.changer.move(self.workspace, host, step)
+        )
+        plans.approve_requested.connect(self.approve)
+        self.runs = RunBar()
+        self.runs.open_requested.connect(self._show_run)
+        self.runs.stop_requested.connect(self.changer.stop)
+        self.runs.dismiss_requested.connect(self.changer.dismiss)
+        self.runs.look_requested.connect(lambda found: self.changer.load(found, resume=True))
+        self.changer.changed.connect(self._show_changes)
+        self.changer.finished.connect(self._change_ended)
         self.pages = QStackedWidget()
         self.pages.addWidget(self.start)
         self.pages.addWidget(self.page)
-        self.setCentralWidget(self.pages)
+        middle = QWidget()
+        layout = QVBoxLayout(middle)
+        layout.setContentsMargins(0, 0, 0, 0)
+        layout.addWidget(self.runs)
+        layout.addWidget(self.pages, 1)
+        self.setCentralWidget(middle)
         self.resize(1200, 800)
 
         self._watcher = QFileSystemWatcher(self)
@@ -139,6 +179,9 @@ class MainWindow(QMainWindow):
         self.pages.setCurrentWidget(self.page)
         self._load_states()
         self._refresh_hosts()
+        self._show_changes(opened.id)
+        self.changer.load(opened, resume=True)
+        self._load_records()
         self._clock.start()
         self.refresh(automatic=True)
 
@@ -195,6 +238,134 @@ class MainWindow(QMainWindow):
 
         # An unreadable inventory is already reported when the list is loaded.
         self._run(work, lambda known: self.page.show_older(*known), lambda _: None)
+
+    # --- changes --------------------------------------------------------------
+
+    def resume_changes(self) -> None:
+        """Find out in all workspaces what became of changes when the app was closed."""
+        try:
+            entries = self.registry.entries()
+        except HlidError:
+            return  # the start page shows it already
+        for entry in entries:
+            if entry.workspace:
+                self.changer.load(entry.workspace, resume=True)
+
+    def _ask_plan(self, entry: CveEntry | None) -> None:
+        hosts = [host.name for host in self.page.hosts]
+        blocks: dict[str, dict[str, list[str]]] = {}
+        unblocks: dict[str, list[str]] = {}
+        try:
+            for host in hosts:
+                offered = workarounds.offers(self.workspace, self.page.reports.get(host))
+                for module, cves in offered.items():
+                    blocks.setdefault(module, {})[host] = cves
+        except HlidError as exc:
+            self.show_error(exc)
+            return
+        for host in hosts:
+            state = self.page.states.get(host)
+            for name, found in blocked_modules(state.snapshot if state else None).items():
+                if found.own:
+                    unblocks.setdefault(name, []).append(host)
+        packages: dict[str, set[str]] = {}
+        chosen = [self.page.selected()]
+        if entry:
+            own = [(host, found) for host, found in entry.where if not found.image]
+            chosen = [host for host, _ in own]
+            for host, found in own:
+                # A new kernel is a new package, so the installed one is not updated.
+                if found.fixed and not found.package.startswith(("linux", "kernel")):
+                    packages.setdefault(host, set()).update(found.packages)
+        dialog = PlanDialog(
+            hosts,
+            chosen,
+            packages=packages,
+            blocks=blocks,
+            unblocks=unblocks,
+            cve=entry.finding.id if entry else "",
+            unfixed=bool(entry) and not any(found.fixed for _, found in entry.where),
+            parent=self,
+        )
+        if dialog.exec():
+            self.plan(dialog.hosts(), dialog.request())
+
+    def plan(self, hosts: list[str], request: Request) -> None:
+        self.page.tabs.setCurrentWidget(self.page.plans)
+        self.changer.plan(self.workspace, hosts, request)
+
+    def approve(self) -> None:
+        """Ask for the approval, after another look at servers whose checks are old."""
+        current = self.workspace
+        board = self.changer.board(current)
+        hosts = board.chosen()
+        if old := board.outdated(hosts):
+
+            def checked() -> None:
+                # Only if everything was looked at, and the user is still there.
+                here = self.workspace and self.workspace.id == current.id
+                if here and not board.outdated(hosts) and hosts == board.chosen():
+                    self._ask_approval(board, hosts)
+
+            self.changer.check(current, old, checked)
+        else:
+            self._ask_approval(board, hosts)
+
+    def _ask_approval(self, board: Board, hosts: list[str]) -> None:
+        if not hosts or blocked(board, hosts) or board.running or board.working:
+            return
+        checks = {host: board.preflight(host) for host in hosts}
+        plans = [board.plans[host] for host in hosts]
+        dialog = ApprovalDialog(self.workspace, plans, checks, board.reboots, self)
+        if not dialog.exec():
+            return
+        if board.outdated(hosts, dt.timedelta()):
+            self.show_message(
+                tr("Approve change"),
+                tr("The checks are more than 15 minutes old by now. Please approve again."),
+            )
+            return
+        self.changer.start(self.workspace, hosts, dialog.typed_name(), dialog.removals())
+
+    def _show_changes(self, workspace_id: str) -> None:
+        self.runs.show_runs(self.changer.runs)
+        if self.workspace and self.workspace.id == workspace_id:
+            self.page.show_board(self.changer.board(self.workspace))
+
+    def _show_run(self, run: Run) -> None:
+        if not self.workspace or self.workspace.id != run.workspace.id:
+            if not self._may_close_terminals():
+                return
+            self.open_workspace(run.workspace.root)
+        self.page.tabs.setCurrentWidget(self.page.plans)
+
+    def _change_ended(self, run: Run) -> None:
+        if self.workspace and self.workspace.id == run.workspace.id:
+            self._load_records()
+            # A round that is under way may still have seen the state before.
+            self.collector.cancel()
+            self.refresh(automatic=True)
+
+    def _load_records(self) -> None:
+        current = self.workspace
+
+        def work() -> list[protocol.Record]:
+            with self.registry.database(current) as database:
+                return protocol.records(database)
+
+        self._run(work, self.page.protocol.show_records, background=self._reading)
+
+    def _load_server(self, server: protocol.ServerRecord) -> None:
+        current = self.workspace
+
+        def work() -> tuple[Plan | None, str]:
+            with self.registry.database(current) as database:
+                return server.load_plan(database), server.output(database)
+
+        def done(found: tuple[Plan | None, str]) -> None:
+            self.page.protocol.show_server(server, *found)
+
+        self._run(work, done, background=self._reading)
 
     # --- terminal and settings ----------------------------------------------
 
@@ -324,6 +495,7 @@ class MainWindow(QMainWindow):
         work: Callable[[], Any],
         done: Callable[[Any], None],
         failed: Callable[[Exception], None] | None = None,
+        background: Background | None = None,
     ) -> None:
         """Run work for the open workspace and drop the result if another one is open by then."""
         started_for = self.workspace.root
@@ -336,7 +508,7 @@ class MainWindow(QMainWindow):
 
             return call
 
-        self.background.run(work, if_current(done), if_current(failed))
+        (background or self.background).run(work, if_current(done), if_current(failed))
 
     # --- changing servers ---------------------------------------------------
 
@@ -366,6 +538,7 @@ class MainWindow(QMainWindow):
     def delete_workspace(self, *, trash_folder: bool) -> None:
         current = self.workspace
         self.collector.stop()
+        self._reading.wait()
 
         def done(problem: Exception | None) -> None:
             messages = []
@@ -385,6 +558,7 @@ class MainWindow(QMainWindow):
                         path=current.root,
                     )
                 )
+            self.changer.forget(current)
             self.close_workspace()
             if messages:
                 self.show_message(tr("Delete workspace"), "\n\n".join(messages))
@@ -439,6 +613,12 @@ class MainWindow(QMainWindow):
             self.remove_host(name)
 
     def _ask_delete(self) -> None:
+        if self.changer.busy(self.workspace):
+            self.show_message(
+                tr("Delete workspace"),
+                tr("A plan or a change is being worked on in this workspace. Please wait."),
+            )
+            return
         dialog = DeleteWorkspaceDialog(self.workspace, self)
         if dialog.exec():
             self.delete_workspace(trash_folder=dialog.trash_folder.isChecked())
@@ -465,8 +645,27 @@ class MainWindow(QMainWindow):
         if not self._may_close_terminals():
             event.ignore()
             return
+        names = [run_title(run) for run in self.changer.runs if not (run.finished or run.resumed)]
+        if names and not self._confirm_leaving(names):
+            event.ignore()
+            return
         self.page.close_terminals()
+        self.changer.close()
         # A running import must not be cut off while it writes.
         self.background.wait()
+        self._reading.wait()
         self.collector.stop()
         super().closeEvent(event)
+
+    def _confirm_leaving(self, names: list[str]) -> bool:
+        answer = QMessageBox.question(
+            self,
+            tr("A change is running"),
+            tr(
+                "Changes are being carried out in: {names}. The server that has begun goes on by "
+                "itself, and its result is looked up at the next start. An approved reboot that "
+                "has not begun and the servers after it do not take place. Close?",
+                names=", ".join(names),
+            ),
+        )
+        return answer == QMessageBox.StandardButton.Yes

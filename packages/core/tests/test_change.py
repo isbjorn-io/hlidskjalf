@@ -14,6 +14,7 @@ from pathlib import Path
 
 import pytest
 from hlidskjalf_core.change import approval, jobs, worker
+from hlidskjalf_core.change import plan as plans
 from hlidskjalf_core.change.models import CHECKS, Change, Check, Plan, Preflight, Result
 from hlidskjalf_core.errors import ChangeError
 from hlidskjalf_core.storage import Database
@@ -409,13 +410,40 @@ def test_dnf_verifies_what_it_cannot_name(monkeypatch):
     assert result["state"] == "failed" and result["missing"] == ["new.noarch"]
 
 
-def test_the_app_cannot_start_jobs_yet():
-    """The user interface for approvals follows later. See docs/plan-schritt-2.md."""
+def test_only_one_place_in_the_app_starts_changes():
+    """An approval is given in one function, and only the approval dialog leads there."""
     root = Path(__file__).resolve().parents[3] / "packages"
-    files = [*(root / "app/src").rglob("*.py"), *(root / "core/src").rglob("*.py")]
-    users = [
-        file.name
-        for file in files
-        if "change" not in file.parts and "hlidskjalf_core.change" in file.read_text()
-    ]
-    assert files and users == []
+    texts = {file.name: file.read_text() for file in (root / "app/src").rglob("*.py")}
+    assert len(texts) > 5
+    counts = {
+        "approval.approve(": ["changer.py"],
+        "rollout.run(": ["changer.py"],
+        "changer.start(": ["window.py"],
+        "jobs.run(": [],
+    }
+    for call, files in counts.items():
+        found = [name for name, text in texts.items() for _ in range(text.count(call))]
+        assert found == files, call
+    dialog = texts["window.py"].split("def _ask_approval")[1].split("    def ")[0]
+    assert dialog.index("dialog.exec()") < dialog.index("changer.start(")
+
+
+def test_plans_wait_until_they_are_started_or_too_old(database):
+    def add(name, host, hours, **values):
+        plan = make_plan(**values).model_copy(
+            update={
+                "id": name,
+                "host": host,
+                "created_at": dt.datetime.now(dt.UTC) - dt.timedelta(hours=hours),
+            }
+        )
+        database.add_plan(plan.id, host, plan.created_at, plan.model_dump(mode="json"))
+
+    add("old", "a", 25)
+    add("first", "b", 3)
+    add("second", "c", 2)
+    add("newer", "b", 1)
+    assert [plan.id for plan in plans.pending(database)] == ["second", "newer"]
+    now = dt.datetime.now(dt.UTC)
+    database.add_job("job", "b", now, {"plan": "newer"}, "approval")
+    assert [plan.id for plan in plans.pending(database)] == ["second"], "not the one before it"

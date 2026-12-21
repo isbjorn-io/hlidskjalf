@@ -12,7 +12,7 @@ from pathlib import Path
 from typing import Any
 
 from hlidskjalf_core.change import forecast, jobs, policies
-from hlidskjalf_core.change.models import Cve, ModuleBlock, Plan, Scope
+from hlidskjalf_core.change.models import APPROVAL_AGE, Cve, ModuleBlock, Plan, Scope
 from hlidskjalf_core.collect.models import HostSnapshot
 from hlidskjalf_core.collect.parse import parse_document
 from hlidskjalf_core.collect.service import HOST, PACKAGES
@@ -115,6 +115,16 @@ def removable(plan: Plan, snapshot: HostSnapshot) -> list[ModuleBlock]:
         for entry in marks.blocks(snapshot).values()
         if entry.own and entry.cves and fixed.issuperset(entry.cves)
     ]
+
+
+def pending(database: Database) -> list[Plan]:
+    """The newest plan of each server, unless it was started or is too old."""
+    limit = dt.datetime.now(dt.UTC) - APPROVAL_AGE
+    newest: dict[str, tuple[Any, bool]] = {}
+    for payload, started in database.plans_since(limit):
+        newest.pop(payload["host"], None)
+        newest[payload["host"]] = (payload, started)
+    return [Plan.model_validate(payload) for payload, started in newest.values() if not started]
 
 
 def compare(

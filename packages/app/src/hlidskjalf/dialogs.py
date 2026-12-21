@@ -2,9 +2,11 @@
 from __future__ import annotations
 
 import re
+from collections.abc import Collection, Mapping
 from pathlib import Path
 from typing import Any
 
+from hlidskjalf_core.change.models import Plan, Preflight
 from hlidskjalf_core.credentials import KINDS, entry_name
 from hlidskjalf_core.inventory import Host, ImportResult
 from hlidskjalf_core.rating.thresholds import Limit, Thresholds
@@ -26,13 +28,21 @@ from PySide6.QtWidgets import (
     QListWidget,
     QListWidgetItem,
     QPushButton,
+    QRadioButton,
     QScrollArea,
     QSpinBox,
     QVBoxLayout,
     QWidget,
 )
 
-from hlidskjalf.i18n import tr
+from hlidskjalf.changer import Request
+from hlidskjalf.i18n import say, tr
+from hlidskjalf.states import check_title, effect, plan_notes, plan_title, result_word
+
+PRODUCTION_COLOR = "#b3261e"
+PRODUCTION_STYLE = (
+    f"background: {PRODUCTION_COLOR}; color: white; font-weight: bold; padding: 4px 10px;"
+)
 
 _Button = QDialogButtonBox.StandardButton
 
@@ -429,3 +439,230 @@ def import_summary(result: ImportResult) -> tuple[str, str]:
         if entries:
             details.append("\n".join([title, *(f"  {entry}" for entry in entries)]))
     return "\n".join(text), "\n\n".join(details)
+
+
+class PlanDialog(_Dialog):
+    """What should be planned, and for which servers. Nothing is changed by it."""
+
+    def __init__(
+        self,
+        hosts: list[str],
+        chosen: Collection[str],
+        *,
+        packages: Mapping[str, Collection[str]] | None = None,
+        blocks: Mapping[str, Mapping[str, Collection[str]]] | None = None,
+        unblocks: Mapping[str, Collection[str]] | None = None,
+        cve: str = "",
+        unfixed: bool = False,
+        parent: QWidget | None = None,
+    ) -> None:
+        """`packages` are those of the vulnerability `cve`, for each server.
+
+        `blocks` holds the servers and their vulnerabilities for each module that can be
+        blocked, `unblocks` the servers for each own block. `unfixed`: there is no update.
+        """
+        super().__init__(tr("Plan change"), parent)
+        self._packages = packages or {}
+        self._options: list[tuple[QRadioButton, dict[str, Any], set[str]]] = []
+        every = set(hosts)
+        self.names = QLineEdit()
+        self.names.setPlaceholderText(tr("package names, separated by commas"))
+        self.removals = QCheckBox(tr("Allow the removal of packages if an update needs it"))
+        self.removals.setToolTip(tr("Every removal still has to be confirmed separately."))
+        if cve:
+            self.body.addWidget(plain_label(cve))
+        self._add(tr("Security updates"), {"scope": "security"}, every)
+        self._add(tr("All updates"), {"scope": "all"}, every)
+        if self._packages:
+            text = tr("Only the packages of this vulnerability")
+            self._add(text, {"scope": "packages", "names": self._packages}, set(self._packages))
+        self.own = self._add(tr("Only these packages:"), {"scope": "packages"}, every)
+        self.body.addWidget(self.names)
+        self.body.addWidget(self.removals)
+        for module, found in (blocks or {}).items():
+            cves = ", ".join(sorted({cve for listed in found.values() for cve in listed}))
+            button = self._add(
+                tr(
+                    "Block the kernel module {name} until there is a fix ({cves})",
+                    name=module,
+                    cves=cves,
+                ),
+                {"action": "block", "module": module},
+                set(found),
+            )
+            if unfixed and cve in cves:
+                button.setChecked(True)
+        for module, names in (unblocks or {}).items():
+            self._add(
+                tr("Remove the block of the kernel module {name}", name=module),
+                {"action": "unblock", "module": module},
+                set(names),
+            )
+        self.list = QListWidget()
+        for name in hosts:
+            item = QListWidgetItem(name, self.list)
+            on = name in chosen
+            item.setCheckState(Qt.CheckState.Checked if on else Qt.CheckState.Unchecked)
+        self.body.addWidget(plain_label(tr("Servers:")))
+        self.body.addWidget(self.list, 1)
+        self.body.addWidget(
+            plain_label(
+                tr(
+                    "For updates, the servers fetch the current package data. "
+                    "Apart from that, planning changes nothing on them."
+                )
+            )
+        )
+        self.ok.setText(tr("Create plan"))
+        self.body.addWidget(self.buttons)
+        if not any(button.isChecked() for button, _, _ in self._options):
+            self._options[0][0].setChecked(True)
+        for button, _, _ in self._options:
+            button.toggled.connect(self._validate)
+        self.names.textEdited.connect(lambda _: self.own.setChecked(True))
+        self.names.textChanged.connect(self._validate)
+        self.list.itemChanged.connect(self._validate)
+        self._validate()
+
+    def _add(self, text: str, values: dict[str, Any], hosts: set[str]) -> QRadioButton:
+        button = QRadioButton(text)
+        self._options.append((button, values, hosts))
+        self.body.addWidget(button)
+        return button
+
+    def _current(self) -> tuple[QRadioButton, dict[str, Any], set[str]]:
+        return next(option for option in self._options if option[0].isChecked())
+
+    def _validate(self) -> None:
+        button, values, possible = self._current()
+        self.list.blockSignals(True)
+        for row in range(self.list.count()):
+            item = self.list.item(row)
+            flags = Qt.ItemFlag.ItemIsUserCheckable
+            if item.text() in possible:
+                flags |= Qt.ItemFlag.ItemIsEnabled
+            item.setFlags(flags)
+        self.list.blockSignals(False)
+        self.removals.setEnabled("action" not in values)
+        named = button is not self.own or bool(self._names())
+        self.ok.setEnabled(bool(self.hosts()) and named)
+
+    def _names(self) -> list[str]:
+        return [name for name in re.split(r"[,\s]+", self.names.text()) if name]
+
+    def hosts(self) -> list[str]:
+        """The ticked servers for which the choice makes sense."""
+        items = (self.list.item(row) for row in range(self.list.count()))
+        return [
+            item.text()
+            for item in items
+            if item.flags() & Qt.ItemFlag.ItemIsEnabled
+            and item.checkState() == Qt.CheckState.Checked
+        ]
+
+    def request(self) -> Request:
+        button, values, _ = self._current()
+        if button is self.own:
+            values = values | {"names": {host: self._names() for host in self.hosts()}}
+        removals = self.removals.isChecked() and "action" not in values
+        return Request(**values, removals=removals)
+
+
+class ApprovalDialog(_Dialog):
+    """The decision. Everything that speaks against it is in here."""
+
+    def __init__(
+        self,
+        workspace: Workspace,
+        plans: list[Plan],
+        preflights: Mapping[str, Preflight],
+        reboots: Collection[str],
+        parent: QWidget | None = None,
+    ) -> None:
+        super().__init__(tr("Approve change"), parent)
+        self.setMinimumWidth(720)
+        name = workspace.config.name
+        self._production = workspace.config.production
+        self._name = name
+        self.boxes: dict[str, dict[str, QCheckBox]] = {}
+        self.confirmation = QLineEdit()
+        if self._production:
+            marker = QLabel(tr("PRODUCTION"))
+            marker.setStyleSheet(PRODUCTION_STYLE)
+            self.body.addWidget(marker)
+        self.body.addWidget(
+            plain_label(tr("Workspace {name}. The servers are changed in this order:", name=name))
+        )
+        inner = QWidget()
+        listed = QVBoxLayout(inner)
+        for number, plan in enumerate(plans, start=1):
+            title = plain_label(f"{number}. {plan.host}")
+            title.setStyleSheet("font-weight: bold;")
+            listed.addWidget(title)
+            listed.addWidget(
+                plain_label("\n".join(_summary(plan, preflights[plan.host], plan.host in reboots)))
+            )
+            for change in plan.removed:
+                box = QCheckBox(
+                    tr(
+                        "Remove {package} {version} from {host}",
+                        package=change.name,
+                        version=change.old,
+                        host=plan.host,
+                    )
+                )
+                box.toggled.connect(self._validate)
+                self.boxes.setdefault(plan.host, {})[change.name] = box
+                listed.addWidget(box)
+        listed.addStretch()
+        area = QScrollArea()
+        area.setWidget(inner)
+        area.setWidgetResizable(True)
+        area.setMinimumHeight(280)
+        self.body.addWidget(area, 1)
+        self.body.addWidget(
+            plain_label(
+                tr(
+                    "Please make sure that there is a current backup or snapshot of each server. "
+                    "Hlidskjalf cannot undo an update."
+                )
+            )
+        )
+        if self._production:
+            text = tr("Type the name “{name}” to confirm:", name=name)
+            self.body.addWidget(plain_label(text))
+            self.body.addWidget(self.confirmation)
+        self.ok.setText(tr("Approve and carry out"))
+        # Enter must not be enough for this.
+        self.ok.setAutoDefault(False)
+        self.ok.setDefault(False)
+        self.buttons.button(_Button.Cancel).setDefault(True)
+        self.body.addWidget(self.buttons)
+        self.confirmation.textChanged.connect(self._validate)
+        self._validate()
+
+    def removals(self) -> dict[str, list[str]]:
+        return {
+            host: [name for name, box in boxes.items() if box.isChecked()]
+            for host, boxes in self.boxes.items()
+        }
+
+    def typed_name(self) -> str:
+        return self.confirmation.text().strip()
+
+    def _validate(self) -> None:
+        ticked = all(box.isChecked() for boxes in self.boxes.values() for box in boxes.values())
+        self.ok.setEnabled(ticked and (not self._production or self.typed_name() == self._name))
+
+
+def _summary(plan: Plan, checked: Preflight, reboot: bool) -> list[str]:
+    lines = [plan_title(plan), effect(plan)]
+    if reboot:
+        lines.append(tr("The server is restarted afterwards."))
+    else:
+        lines.append(tr("The server is not restarted."))
+    lines += plan_notes(plan, reboot=reboot)[1:]
+    lines += [
+        f"{check_title(c.name)} ({result_word(c.result)}): {say(c.text)}" for c in checked.open
+    ]
+    return lines

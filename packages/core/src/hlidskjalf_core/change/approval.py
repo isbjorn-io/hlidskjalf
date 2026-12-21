@@ -110,7 +110,7 @@ def plan_for(
         raise ChangeError(
             "{host} needs a new approval, the checks found something that was not in it: {reason}",
             host=host,
-            reason="; ".join(str(check.text) for check in added),
+            reason=[check.text for check in added],
         )
     return plan
 

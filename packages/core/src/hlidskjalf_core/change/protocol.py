@@ -78,6 +78,13 @@ def records(database: Database) -> list[Record]:
     return [entry for entry in found if entry]
 
 
+def unfinished(database: Database) -> bool:
+    """Whether something happened on a server that nobody has followed to its end."""
+    return bool(database.open_jobs()) or any(
+        server.unfinished for entry in records(database) for server in entry.servers
+    )
+
+
 def record(database: Database, name: str) -> Record | None:
     result: Record | None = None
     servers: dict[str, ServerRecord] = {}

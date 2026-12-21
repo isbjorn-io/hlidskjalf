@@ -82,8 +82,6 @@ Geprüft am 2026-12-21 mit echten Updates auf VMs mit Ubuntu 24.04, Debian 13, A
 
 Nur auf Debian geprüft: Bei voller Platte startet nichts. Läuft sie während des Updates voll, gilt der Auftrag als fehlgeschlagen. Ist die Paketverwaltung kurz belegt, wartet er. Nur auf AlmaLinux 8 geprüft: Anmeldung mit hinterlegtem sudo-Passwort und Ablehnung ohne Passwort.
 
-Aus der Oberfläche ist die Ausführung noch nicht erreichbar, ein Test stellt das sicher.
-
 ### 2. Plan
 
 Berechnung der ganzen Transaktion für `apt`, `dnf` 4 und `dnf` 5. Zu jedem Paket stehen alte und neue Version, Quelle und die dadurch behobenen CVEs. Außerdem nennt der Plan, welche CVEs offen bleiben und warum.
@@ -181,8 +179,6 @@ Geprüft am 2026-12-21 auf VMs in einem produktiven Arbeitsbereich:
 - App während des Updates auf Fedora geschlossen: Das Update lief zu Ende, sein Ergebnis kam später ins Protokoll. AlmaLinux 8 blieb unverändert.
 - Alle Updates auf Ubuntu und AlmaLinux 9 nacheinander: beide Server wurden wie geplant aktualisiert.
 
-Gestartet werden kann ein Ablauf bis Paket 7 nur aus Tests.
-
 ### 5. Nachprüfung und Neustart
 
 Eine volle Abfrage vor und nach der Änderung, verglichen werden Paketversionen, Dienste, offene Ports, Container und Ampel. Neu Fehlerhaftes gilt als Fehler und hält den Ablauf an. Beim Neustart wartet die App auf eine neue Boot-Kennung und prüft den laufenden Kernel.
@@ -250,9 +246,29 @@ Reiter für Pläne und Protokoll, Auswahl aus CVE-Liste und Übersicht, Vorprüf
 
 Fertig, wenn der kTLS-Fall über zwei Arbeitsbereiche allein in der Oberfläche durchführbar ist, einer davon produktiv.
 
+Umgesetzt mit diesen Festlegungen:
+
+- Geplant wird aus der Übersicht oder aus der CVE-Liste. Aus der CVE-Liste sind die betroffenen Server schon angehakt. Gibt es kein Update, aber einen Workaround, ist dieser vorgewählt.
+- Die Auswahl „nur die Pakete dieser Schwachstelle“ fehlt bei Kernel-CVEs. Ein neuer Kernel ist ein neues Paket, das installierte wird dabei nicht aktualisiert.
+- Auf einen Plan folgt sofort die Vorprüfung. Ist sie beim Freigeben älter als 10 Minuten, läuft sie erst erneut, dann öffnet sich der Dialog.
+- Der Freigabedialog zeigt je Server die Wirkung, den Neustart und jeden offenen Punkt der Vorprüfung. Jedes Paket, das entfernt würde, hat dort einen eigenen Haken. Voreingestellte Taste ist „Abbrechen“.
+- Eine Leiste über allen Seiten zeigt laufende und beendete Abläufe aller Arbeitsbereiche, bis der Nutzer sie schließt.
+- Während eines Ablaufs lässt sich im selben Arbeitsbereich nichts planen. Löschen lässt er sich dann auch nicht.
+- Pläne bleiben 24 Stunden in der Liste, auch nach einem Neustart der App. Ein verworfener Plan taucht nach dem Neustart wieder auf, weil Pläne in der Datenbank unveränderlich sind. Vor der Freigabe wird er neu geprüft.
+- Beim Start der App und beim Öffnen eines Arbeitsbereichs fragt die App nach, wie frühere Änderungen ausgingen. Bleibt das offen, zeigt die Leiste es an.
+- Freigaben und Abläufe beginnen an genau einer Stelle im Code, ein Test stellt das sicher. Ob eine Freigabe gilt, entscheidet weiterhin der Kern und nicht der Dialog.
+
+Geprüft am 2026-12-21 auf VMs, nur durch Klicks und Eingaben in der Oberfläche:
+
+- Testumgebung mit Debian 13, produktiver Arbeitsbereich mit Ubuntu 24.04 und AlmaLinux 9. Auf Debian und Ubuntu wurde das Modul `tls` gesperrt, beide Abläufe liefen gleichzeitig.
+- Auf Debian folgten die Sicherheitsupdates mit Neustart. Danach war die CVE aus der Liste verschwunden und die Sperre entfernt. Offen blieben 975 CVEs, genau so viele wie im Plan. Auf Ubuntu gibt es noch keine Korrektur, dort steht die CVE als abgemildert in der Liste.
+- App während der Sicherheitsupdates auf Ubuntu geschlossen und neu gestartet: Das Ergebnis kam ins Protokoll, AlmaLinux blieb unverändert und sein Plan wartet weiter.
+
+Die Bedienung wurde ohne Bildschirm geprüft, anhand von Bildern der Fenster. Auf einem echten Desktop hat sie noch niemand ausprobiert.
+
 ## Reihenfolge
 
-1, 2, 3, 4, 5, dann 6. Die Oberfläche (7) wächst ab Paket 2 mit. Bis die Oberfläche eine Freigabe anbietet, kann die App nichts verändern: Die Ausführung ist so lange nur aus Tests erreichbar.
+1, 2, 3, 4, 5, dann 6. Die Oberfläche (7) wächst ab Paket 2 mit.
 
 ## Tests
 

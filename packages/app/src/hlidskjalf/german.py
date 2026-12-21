@@ -819,4 +819,220 @@ GERMAN = {
     "mitigated, {name} is blocked: {remedy}": ("abgemildert, {name} ist gesperrt: {remedy}"),
     "Workarounds": ("Workarounds"),
     "Kernel modules": ("Kernel-Module"),
+    "A change is running": "Eine Änderung läuft",
+    "A plan or a change is being worked on in this workspace. Please wait.": (
+        "In diesem Arbeitsbereich wird gerade ein Plan erstellt oder eine Änderung "
+        "ausgeführt. Bitte warten."
+    ),
+    "After a reboot, the block of these modules is removed: {names}": (
+        "Nach einem Neustart wird die Sperre dieser Module entfernt: {names}"
+    ),
+    "After the change": "Nach der Änderung",
+    "Afterwards": "Danach",
+    "All servers are finished and were checked afterwards.": (
+        "Alle Server sind fertig und wurden danach geprüft."
+    ),
+    "All updates": "Alle Updates",
+    "Allow the removal of packages if an update needs it": (
+        "Entfernen von Paketen erlauben, wenn ein Update es verlangt"
+    ),
+    "An earlier change has ended. Its result is in the log.": (
+        "Eine frühere Änderung ist beendet. Das Ergebnis steht im Protokoll."
+    ),
+    "Approve and carry out": "Freigeben und ausführen",
+    "Approve and carry out…": "Freigeben und ausführen…",
+    "Approve change": "Änderung freigeben",
+    "Approved": "Freigegeben",
+    "Block kernel module {name}": "Kernel-Modul {name} sperren",
+    "Block the kernel module {name} until there is a fix ({cves})": (
+        "Kernel-Modul {name} sperren, bis es eine Korrektur gibt ({cves})"
+    ),
+    "By": "Von",
+    "Change": "Änderung",
+    "Changes are being carried out in: {names}. The server that has begun goes on by "
+    "itself, and its result is looked up at the next start. An approved reboot that "
+    "has not begun and the servers after it do not take place. Close?": (
+        "Änderungen laufen in: {names}. Der begonnene Server macht allein weiter, sein "
+        "Ergebnis wird beim nächsten Start nachgeholt. Ein freigegebener, noch nicht "
+        "begonnener Neustart und die folgenden Server entfallen. Schließen?"
+    ),
+    "Check": "Prüfpunkt",
+    "Check again": "Erneut prüfen",
+    "Checked: {time}": "Geprüft: {time}",
+    "Checks": "Vorprüfung",
+    "Close": "Schließen",
+    "Configuration files": "Konfigurationsdateien",
+    "Create plan": "Plan erstellen",
+    "Created: {time}": "Erstellt: {time}",
+    "Details": "Einzelheiten",
+    "Discard": "Verwerfen",
+    "Download: {size}": "Download: {size}",
+    "Effect": "Wirkung",
+    "Ended: {time}": "Beendet: {time}",
+    "Every removal still has to be confirmed separately.": (
+        "Jedes Entfernen muss trotzdem einzeln bestätigt werden."
+    ),
+    "For updates, the servers fetch the current package data. Apart from that, "
+    "planning changes nothing on them.": (
+        "Bei Updates holen die Server die aktuellen Paketdaten. Sonst ändert das Planen "
+        "dort nichts."
+    ),
+    "Held packages": "Gehaltene Pakete",
+    "If the module is in use, the block only takes effect after a reboot.": (
+        "Ist das Modul in Benutzung, wirkt die Sperre erst nach einem Neustart."
+    ),
+    "It is still unknown how an earlier change ended.": (
+        "Wie eine frühere Änderung ausging, ist noch unbekannt."
+    ),
+    "Kernel module": "Kernel-Modul",
+    "Lock": "Sperre",
+    "Log": "Protokoll",
+    "Look again": "Erneut nachsehen",
+    "Looking up how an earlier change ended.": (
+        "Das Ergebnis einer früheren Änderung wird abgefragt."
+    ),
+    "Looks at the ticked servers again. Nothing is changed.": (
+        "Prüft die angehakten Server erneut. Dabei ändert sich nichts."
+    ),
+    "Maintenance window": "Wartungsfenster",
+    "Move down": "Nach unten",
+    "Move up": "Nach oben",
+    "New": "Neu",
+    "No further server begins after this one.": "Danach beginnt kein weiterer Server.",
+    "Only the packages of this vulnerability": "Nur die Pakete dieser Schwachstelle",
+    "Only these packages:": "Nur diese Pakete:",
+    "Only these packages: {names}": "Nur diese Pakete: {names}",
+    "Output": "Ausgabe",
+    "Package data": "Paketdaten",
+    "Package manager": "Paketverwaltung",
+    "Package state": "Paketstand",
+    "Packages": "Pakete",
+    "Packages: {count}": "Pakete: {count}",
+    "Permissions": "Rechte",
+    "Plan": "Plan",
+    "Plan change": "Änderung planen",
+    "Plan change…": "Änderung planen…",
+    "Plan remedy…": "Abhilfe planen…",
+    "Plans": "Pläne",
+    "Plans ({count})": "Pläne ({count})",
+    "Please make sure that there is a current backup or snapshot of each server. "
+    "Hlidskjalf cannot undo an update.": (
+        "Bitte vorher sicherstellen, dass es von jedem Server ein aktuelles Backup oder "
+        "einen Snapshot gibt. Hlidskjalf kann ein Update nicht rückgängig machen."
+    ),
+    "Reboot started: {time}": "Neustart begonnen: {time}",
+    "Remove block of {name}": "Sperre von {name} entfernen",
+    "Remove the block of the kernel module {name}": "Sperre des Kernel-Moduls {name} entfernen",
+    "Remove {package} {version} from {host}": "{package} {version} von {host} entfernen",
+    "Result": "Ergebnis",
+    "Security updates": "Sicherheitsupdates",
+    "Servers:": "Server:",
+    "Show": "Anzeigen",
+    "Source": "Quelle",
+    "Started: {time}": "Begonnen: {time}",
+    "Step": "Schritt",
+    "Stopped before {host}. Nothing was changed there.": (
+        "Vor {host} angehalten. Dort wurde nichts geändert."
+    ),
+    "The app was closed while {host} was being changed.": (
+        "Die App wurde geschlossen, während {host} geändert wurde."
+    ),
+    "The block of the kernel module was removed.": "Die Sperre des Kernel-Moduls wurde entfernt.",
+    "The change begins.": "Die Änderung beginnt.",
+    "The checks are more than 15 minutes old by now. Please approve again.": (
+        "Die Vorprüfung ist inzwischen älter als 15 Minuten. Bitte erneut freigeben."
+    ),
+    "The checks do not allow a change of: {names}. Untick these servers, or remove "
+    "the cause and check again.": (
+        "Die Vorprüfung lässt keine Änderung zu bei: {names}. Bitte den Haken dieser "
+        "Server entfernen oder die Ursache beheben und erneut prüfen."
+    ),
+    "The current server is finished first. The ones after it are not touched.": (
+        "Der laufende Server wird zu Ende geführt. Die folgenden bleiben unberührt."
+    ),
+    "The package data may be outdated: {reason}": (
+        "Die Paketdaten sind vielleicht veraltet: {reason}"
+    ),
+    "The server is not restarted.": "Der Server wird nicht neu gestartet.",
+    "The server is restarted afterwards.": "Der Server wird danach neu gestartet.",
+    "The servers are changed one after the other, from top to bottom. The next one "
+    "only begins if the one before is fine afterwards.": (
+        "Die Server werden nacheinander von oben nach unten geändert. Der nächste beginnt"
+        " erst, wenn der vorige danach in Ordnung ist."
+    ),
+    "There is no end yet: it is still running, or the app was cut off.": (
+        "Noch kein Ende: Die Änderung läuft noch, oder die App wurde unterbrochen."
+    ),
+    "There is no executable plan: {reason}": "Es gibt keinen ausführbaren Plan: {reason}",
+    "There is no plan. Nothing is changed without one.": (
+        "Es gibt keinen Plan. Ohne Plan wird nichts geändert."
+    ),
+    "Without a reboot, {count} vulnerabilities stay open although they are fixed.": (
+        "Ohne Neustart bleiben {count} Schwachstellen offen, obwohl die Korrektur installiert ist."
+    ),
+    "Workaround": "Workaround",
+    "Workspace {name}. The servers are changed in this order:": (
+        "Arbeitsbereich {name}. Die Server werden in dieser Reihenfolge geändert:"
+    ),
+    "approved, not started": "freigegeben, nicht begonnen",
+    "being changed": "wird geändert",
+    "being planned": "wird geplant",
+    "blocked": "blockiert",
+    "blocked: {names}": "blockiert: {names}",
+    "cannot be checked": "nicht prüfbar",
+    "carried out": "ausgeführt",
+    "checked": "geprüft",
+    "checking": "wird geprüft",
+    "compared": "verglichen",
+    "comparing with the state before": "wird mit dem Stand davor verglichen",
+    "effect unknown": "Wirkung unbekannt",
+    "end unknown": "Ausgang unbekannt",
+    "ended": "beendet",
+    "failed": "fehlgeschlagen",
+    "finished": "fertig",
+    "fixed": "behoben",
+    "fixed {fixed}, after a reboot {later}, open {open}": (
+        "behoben {fixed}, nach Neustart {later}, offen {open}"
+    ),
+    "held in policies.yaml": "in policies.yaml gehalten",
+    "held on the server": "auf dem Server gehalten",
+    "in a container image": "in einem Container-Image",
+    "incomplete": "unvollständig",
+    "interrupted": "unterbrochen",
+    "mitigated, {name} is blocked": "abgemildert, {name} ist gesperrt",
+    "new": "neu",
+    "no": "nein",
+    "no answer, the change may be running": "keine Antwort, die Änderung läuft vielleicht",
+    "not checked": "nicht geprüft",
+    "not possible": "nicht möglich",
+    "not released for this server yet": "für diesen Server noch nicht freigegeben",
+    "not started": "nicht begonnen",
+    "not updated": "nicht aktualisiert",
+    "nothing to update": "nichts zu aktualisieren",
+    "only Red Hat says so": "nur laut Red Hat",
+    "only possible by removing packages, or blocked by dependencies": (
+        "nur mit Entfernen von Paketen möglich oder durch Abhängigkeiten verhindert"
+    ),
+    "package is held": "Paket ist gehalten",
+    "package names, separated by commas": "Paketnamen, durch Kommas getrennt",
+    "passed": "bestanden",
+    "passed, open points: {count}": "bestanden, offene Punkte: {count}",
+    "plan outdated, nothing changed": "Plan veraltet, nichts geändert",
+    "refused by the server, nothing changed": "vom Server abgelehnt, nichts geändert",
+    "removals: {count}": "davon entfernt: {count}",
+    "removing the block": "Sperre wird entfernt",
+    "restarting": "startet neu",
+    "risk accepted: {reason}": "Risiko akzeptiert: {reason}",
+    "running": "läuft",
+    "started, end unknown": "begonnen, Ausgang unbekannt",
+    "stays open": "bleibt offen",
+    "update": "Update",
+    "update is not in the package sources of the server": (
+        "Update fehlt in den Paketquellen des Servers"
+    ),
+    "update is not part of this plan": "Update gehört nicht zu diesem Plan",
+    "waiting": "wartet",
+    "warning": "Warnung",
+    "will be removed": "wird entfernt",
+    "{host} ({number} of {count}): {step}": "{host} ({number} von {count}): {step}",
 }

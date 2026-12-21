@@ -43,7 +43,7 @@ from hlidskjalf_core.storage import (
     UNBLOCK,
     Database,
 )
-from hlidskjalf_core.text import Text
+from hlidskjalf_core.text import Text, sentences
 from hlidskjalf_core.workspace import Workspace
 
 # Large servers take many minutes to start.
@@ -185,7 +185,7 @@ def _servers(context: _Context, approved: Approval) -> End:
 
 
 def _failed(host: str, error: HlidError) -> End:
-    params = {key: str(value) for key, value in error.params.items()}
+    params = {key: value if sentences(value) else str(value) for key, value in error.params.items()}
     return End(state="failed", host=host, reason=Text(error.template, **params))
 
 
@@ -245,15 +245,14 @@ def _server(context: _Context, approval: str, item: ApprovedPlan) -> End | None:
     if not found.passed:
         # What is unknown only matters here if nothing worse was found.
         failed = [check for check in found.problems if check.result is Result.FAILED]
-        texts = dict.fromkeys(str(check.text) for check in failed or found.problems)
-        reason = "; ".join(texts)
+        texts = {str(check.text): check.text for check in failed or found.problems}
         return End(
             state="failed",
             host=host,
             reason=Text(
                 "After the change on {host} not everything is fine: {reason}",
                 host=host,
-                reason=reason,
+                reason=list(texts.values()),
             ),
         )
     if plan.unblock and rebooted and not control.leave.is_set():

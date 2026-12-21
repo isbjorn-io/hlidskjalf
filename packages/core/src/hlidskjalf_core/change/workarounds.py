@@ -27,9 +27,8 @@ def known(workspace: Workspace) -> list[Workaround]:
     return [*workarounds.KNOWN, *(Workaround(**entry.model_dump()) for entry in own)]
 
 
-def offers(workspace: Workspace, database: Database, host: str) -> dict[str, list[str]]:
-    """Modules that could be blocked on this server, with its open vulnerabilities."""
-    _, _, report = _stored(database, host)
+def offers(workspace: Workspace, report: Report | None) -> dict[str, list[str]]:
+    """Modules that could be blocked on a server, with its open vulnerabilities."""
     found: dict[str, list[str]] = {}
     for entry in known(workspace):
         if report and any(f.id == entry.cve and not f.workaround for f in report.findings):

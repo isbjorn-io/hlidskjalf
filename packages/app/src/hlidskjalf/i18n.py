@@ -4,6 +4,7 @@
 from __future__ import annotations
 
 from hlidskjalf_core.errors import HlidError
+from hlidskjalf_core.text import Text, sentences
 from PySide6.QtCore import QCoreApplication, QLibraryInfo, QLocale, QTranslator
 
 from hlidskjalf.german import GERMAN
@@ -19,9 +20,18 @@ def tr(text: str, **params: object) -> str:
     return text.format(**params) if params else text
 
 
+def say(text: Text) -> str:
+    """A sentence from the core. It may contain further sentences."""
+    params = {}
+    for name, value in text.params.items():
+        found = sentences(value)
+        params[name] = value if found is None else "; ".join(say(entry) for entry in found)
+    return tr(text.template, **params)
+
+
 def explain(error: BaseException) -> str:
     if isinstance(error, HlidError):
-        return tr(error.template, **error.params)
+        return say(Text(error.template, **error.params))
     return f"{type(error).__name__}: {error}"
 
 

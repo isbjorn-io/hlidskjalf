@@ -194,6 +194,16 @@ class Database:
         row = self._connection.execute("SELECT payload FROM plans WHERE id = ?", (name,)).fetchone()
         return json.loads(row[0]) if row else None
 
+    def plans_since(self, moment: dt.datetime) -> list[tuple[Any, bool]]:
+        """Plans and whether they were started, oldest first."""
+        rows = self._connection.execute(
+            "SELECT payload, EXISTS (SELECT 1 FROM jobs "
+            "WHERE json_extract(jobs.request, '$.plan') = plans.id) "
+            "FROM plans WHERE created_at >= ? ORDER BY created_at",
+            (_stamp(moment),),
+        )
+        return [(json.loads(payload), bool(started)) for payload, started in rows]
+
     def add_job(
         self, name: str, host: str, created_at: dt.datetime, request: Any, approval: str
     ) -> bool:
