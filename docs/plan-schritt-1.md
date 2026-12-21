@@ -33,7 +33,29 @@ Folgen für den Plan:
 - Fedora braucht einen eigenen Weg über `dnf updateinfo`. Das zeigt nur CVEs, für die es schon ein Update gibt. Die App muss diese Einschränkung nennen.
 - Eine RPM-Datenbank kann groß sein, auf einem Desktop mit 3.906 Paketen 271 MB. Sie wird komprimiert und nur nach Änderungen übertragen.
 
-Noch offen: Kernel-Pakete auf echten Servern (Container haben keine), ältere RPM-Datenbanken (Berkeley DB) und eine konsistente Kopie, während auf dem Server Pakete installiert werden.
+### Kernel auf echten VMs
+
+Geprüft am selben Tag auf VMs aus den offiziellen Cloud-Images: lokaler Abgleich mit Dateien, die ein Benutzer ohne besondere Rechte kopiert hat, gegen einen Trivy-Lauf direkt auf der VM.
+
+| System | Kernel | Funde lokal | Funde auf der VM | Abweichung |
+|---|---|---|---|---|
+| Ubuntu 24.04.5 | 6.8.0-155 | 18.717 | 18.717 | 0 |
+| Ubuntu 24.04.5, zweiter Kernel 6.8.0-31 | 6.8.0-155 | 31.160 | 31.160 | 0 |
+| Debian 13.8 | 6.12.122 | 1.053 | 1.053 | 0 |
+| AlmaLinux 9.9 | 5.14.0-741.27.1 | 1.335 | 1.335 | 0 |
+
+AlmaLinux 8.10 mit dem älteren RPM-Format stimmt als Container ebenfalls überein (83 Funde). CentOS 7 wird gelesen (1.842 Funde), ein Vergleichslauf fehlt.
+
+Gleiche Ergebnisse heißen nicht, dass sie vollständig sind. Daraus folgen feste Vorgaben für die Pakete 3 und 4:
+
+1. **Debian-Kernel:** Trivy findet dort keine einzige Kernel-Lücke, auch nicht direkt auf der VM, weil das Kernelpaket den Quellnamen `linux-signed-amd64` trägt. Wird er in der lokalen Kopie durch `linux` ersetzt, erscheinen 402 Funde. Mit einer testweise auf 6.12.100-1 gesetzten Version wird auch CVE-2026-145930 mit Fix in 6.12.122-1 gemeldet.
+2. **AlmaLinux:** Die Daten enthalten nur Lücken, für die es schon ein Update gibt. CVE-2026-145930 fehlt deshalb. Dieselben Pakete gegen die Daten von Red Hat geprüft ergeben „betroffen, kein Fix“. Für Rocky ist das nicht geprüft.
+   Entscheidung: Bei AlmaLinux und Rocky läuft ein zweiter Abgleich gegen die Red-Hat-Daten. Was nur dort auftaucht, steht getrennt als „laut Red Hat betroffen, noch kein Fix“ und gilt als Hinweis, weil beide eigene Pakete bauen.
+3. **Mehrere Kernel:** Trivy bewertet jeden installierten Kernel und jedes Kernel-Teilpaket einzeln. Gezählt wird nur der laufende Kernel laut `uname -r`, je CVE einmal. Im Ubuntu-Test werden so aus 30.713 Kernel-Zeilen 2.610. Ist ein neuerer Kernel installiert, aber nicht gestartet, meldet die App „Neustart nötig“.
+4. **RPM-Datenbank:** `rpmdb.sqlite` und `rpmdb.sqlite-wal` werden zusammen kopiert. Trivy wertet die zweite Datei nicht aus, sie muss vorher lokal eingearbeitet werden. 60 Kopien während einer laufenden Installation waren alle konsistent. Ohne die zweite Datei fehlten bis zu 68 von 458 Paketen.
+5. **Trivy im Paket:** Mitgeliefert wird das statisch gebaute Trivy des Herstellers. Die Datenbank belegt entpackt 2 GB.
+
+Die Übertragung blieb mit 88 KB (Debian), 172 KB (Ubuntu) und 7 bis 11 MB (AlmaLinux) klein.
 
 ## Aufbau des Repositories
 
@@ -71,7 +93,7 @@ Fertig, wenn Ubuntu, Debian und Alma auf Test-VMs vollständige Daten liefern un
 
 Trivy mit eigenem Datenbank-Cache, Fedora über `dnf updateinfo`, Images per Digest, dazu KEV und EPSS. Rangfolge und Vollständigkeitsprüfung aus `cve-triage.py`. Neue CVEs werden gegen den gespeicherten Bestand geprüft, ohne die Server zu kontaktieren.
 
-Fertig, wenn der Abgleich auf jeder Test-VM denselben Befund liefert wie ein Scan direkt auf ihr, einschließlich Kernel, und jede Lücke mit Grund aufgeführt ist.
+Fertig, wenn der Abgleich auf jeder Test-VM mindestens die Funde eines Scans direkt auf ihr liefert, die Vorgaben aus dem Vorabtest als Tests hinterlegt sind (vor allem der Debian-Kernel) und jede Lücke mit Grund aufgeführt ist.
 
 ### 5. Bewertung
 
@@ -95,7 +117,7 @@ Fertig, wenn es sich auf einem frischen Fedora ohne weitere Schritte installiere
 
 1 und 2 zuerst, danach 3. Die Pakete 4 und 5 bauen beide auf 3 auf und sind voneinander unabhängig. 6 wächst ab Paket 2 mit, 7 schließt ab.
 
-Vor Paket 3 werden die offenen Punkte aus dem Vorabtest auf VMs geklärt. Scheitert der Kernel-Abgleich, muss der Weg für den CVE-Abgleich neu entschieden werden, denn die Abnahme von Version 1 hängt daran.
+Der Kernel-Abgleich wurde vor Paket 3 auf VMs geprüft und funktioniert, siehe Vorabtest. Der Weg für den CVE-Abgleich bleibt damit bestehen.
 
 ## Tests
 
