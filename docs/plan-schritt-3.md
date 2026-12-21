@@ -18,23 +18,34 @@ Nicht in Schritt 3: Upgrades von Kubernetes selbst (nur Anzeige), Aufbau von Clu
 | Hlidskjalf: Stücklisten und Abgleich von Images | gilt unverändert, sobald der Digest bekannt ist |
 | Hlidskjalf: Plan, Freigabe, Ablauf, Nachprüfung | wird für Cluster erweitert, die Regeln bleiben gleich |
 
-## Noch nicht vorab geprüft
+## Vorab geprüft
 
-Für die ersten beiden Schritte gab es vor dem Plan einen Versuch auf VMs. Hier fehlt er, weil noch kein Test-Cluster zur Verfügung steht. Er ist deshalb Paket 1. Die Antworten können die folgenden Pakete ändern:
+Versuch am 2026-12-21 mit k3s v1.37.4 auf VMs mit Ubuntu 24.04: ein Cluster mit drei Nodes samt ArgoCD 3.6.7 und einer mit einem Node samt Flux.
 
-| Frage | Betrifft |
+| Frage | Ergebnis |
 |---|---|
-| Reicht ein Leserecht ohne Secrets für alle Punkte der Gesundheit? | Paket 2 |
-| Steht zu jedem laufenden Image ein Digest fest, der sich in der Registry wiederfindet, auch bei Images für mehrere Architekturen? | Paket 3 |
-| Lassen sich Eigentümer sicher erkennen, auch bei verschachtelten ArgoCD-Anwendungen und bei Helm unter ArgoCD? | Paket 4 |
-| Zeigt ein Probelauf auf dem Server genau das, was später geschieht? | Paket 6 |
-| Wie verhält sich drain bei PodDisruptionBudgets, lokalen Volumes und einem Cluster mit nur einem Node? | Paket 7 |
-| Übersteht ein Update-Auftrag auf einem k3s-Node den Neustart von k3s? | Paket 7 |
+| Reicht ein Leserecht ohne Secrets für die Gesundheit? | Für Nodes, Pods, Anwendungen, ArgoCD und Flux ja. Der Füllstand von Volumes braucht das Recht `nodes/proxy`, das auch Zugriff auf den Kubelet gibt. Zertifikate liegen in Secrets. |
+| Steht zu jedem laufenden Image ein Digest fest? | Ja, sobald der Container gestartet ist. Der Digest gehört zur Liste aller Architekturen und ist in der Registry abrufbar. Welche Architektur läuft, steht am Node und muss Trivy mitgegeben werden. Ohne Digest bleiben nur Container, deren Image nicht geladen werden konnte. |
+| Lassen sich Eigentümer sicher erkennen? | Ja, wenn die Reihenfolge stimmt: ArgoCD, dann Flux, dann Helm. ArgoCD schreibt `argocd.argoproj.io/tracking-id` an jedes Objekt, auch an verschachtelte Anwendungen. Ein Chart unter ArgoCD trägt zwar `managed-by: Helm`, aber keinen Release-Namen. Ein HelmRelease von Flux trägt beides. |
+| Zeigt ein Probelauf genau das, was später geschieht? | Bei Manifesten ja, neun Objekte waren danach gleich. Nur an einem neu angelegten Pod ergänzt der Cluster noch Felder. `kubectl diff` verdeckt Werte aus Secrets von sich aus, `helm` nur mit `--hide-secret`. |
+| Wie verhält sich drain in schwierigen Fällen? | Siehe unten. |
+| Übersteht ein Auftrag den Neustart von k3s? | Ja, auf Servern und Agents. Der Node war nach einem Neustart in 22 Sekunden wieder bereit. |
+
+Zu drain im Einzelnen:
+
+- Blockiert ein PodDisruptionBudget, wiederholt `kubectl drain` den Versuch endlos, auch im Probelauf. Ein Zeitlimit ist deshalb Pflicht. Läuft es ab, bleibt der Node gesperrt.
+- Pods ohne Controller und Pods mit `emptyDir` verweigert drain ohne eigene Schalter. Mit ihnen sind der Pod oder die Daten danach weg.
+- Ein Pod mit lokalem Volume bleibt `Pending`, bis sein Node zurück ist. Danach startet er mit seinen Daten.
+- In einem Cluster mit einem Node bleibt nach drain alles `Pending`. Dort bringt drain nichts.
+- Auch bei eingehaltenem PodDisruptionBudget schlugen beim Räumen 2 von 200 Anfragen fehl. Der Pod wird beendet, bevor alle Nodes ihn aus der Verteilung genommen haben. Das muss die Anwendung selbst abfangen, zum Beispiel mit einem `preStop`-Hook.
+
+Nebenbei fiel auf: `kubectl` liest eine persönliche Datei `kuberc`, die zum Beispiel jeder Abfrage unbemerkt einen anderen Namespace geben kann. Die App schaltet sie für ihre Aufrufe ab.
 
 ## Festlegungen
 
 - **Zugriff:** Die App ruft `kubectl` und `helm` als Programme auf, so wie Ansible und Trivy. Kontext und Pfad der kubeconfig gibt sie bei jedem Aufruf ausdrücklich an. Den gerade aktiven Kontext des Nutzers verwendet sie nie, damit kein Befehl im falschen Cluster landet.
-- **Fremde kubeconfig:** Eine kubeconfig kann Programme starten (`exec`). Beim Eintragen zeigt die App, welche das sind, und fragt nach.
+- **Fremde kubeconfig:** Eine kubeconfig kann Programme starten (`exec`). Beim Eintragen zeigt die App, welche das sind, und fragt nach. Ändert sich der Aufruf, fragt sie erneut. Die Zustimmung gilt nur auf diesem Rechner und steht nicht im Arbeitsbereich.
+- **Verwechslung:** Die App merkt sich beim Eintragen die Kennung des Clusters. Führt der Kontext später zu einem anderen Cluster, fragt sie ihn nicht ab.
 - **Secrets:** Die App liest keine Secrets. Schon das Auflisten liefert ihre Inhalte. Einzige Ausnahme ist Helm, siehe nächster Punkt.
 - **Helm:** Helm legt den Stand seiner Releases in Secrets ab. Ohne dieses Recht bleibt der Bereich „nicht geprüft“. Ob die App Helm verwenden darf, stellt der Nutzer pro Cluster ein, voreingestellt ist nein. In Diffs sind Werte aus Secrets immer verdeckt.
 - **GitOps:** Verwaltet ArgoCD oder Flux eine Anwendung, ändert die App sie nie direkt im Cluster. Sie öffnet einen Merge Request und führt ihn nicht zusammen. Das bleibt beim Nutzer in GitLab.
@@ -52,21 +63,31 @@ k3s auf Wegwerf-VMs, einmal mit drei Nodes und einmal mit einem, dazu ArgoCD, Fl
 
 Fertig, wenn alle Fragen beantwortet sind und ein Test belegt, dass kein Aufruf ohne ausdrücklichen Kontext möglich ist.
 
+Umsetzung:
+
+- `clusters.yaml` enthält Name, Pfad der kubeconfig, Kontext, Kennung des Clusters und die Erlaubnis für Helm. Das Git-Repository entfällt hier. Es steht in den Objekten von ArgoCD und Flux und wird in Paket 4 von dort gelesen.
+- Eine kubeconfig im Ordner des Arbeitsbereichs lehnt die App ab, weil der Ordner zum Weitergeben gedacht ist.
+- Nur ein Modul startet `kubectl`. Es lässt bisher ausschließlich lesende Befehle zu und keine Abfrage von Secrets. `helm` kommt mit Paket 6 dazu.
+- Weicht `kubectl` um mehr als eine Nebenversion vom Cluster ab oder fehlt ein Leserecht, steht das unter „nicht geprüft“. Die ClusterRole zum Kopieren liegt bei.
+- Das Gegenstück zu GitLab arbeitet auf einem echten Git-Repository und lehnt das Zusammenführen über die API ab.
+
+Geprüft: Anbindung an beide Cluster mit Leserecht und als Administrator, dazu falscher Port, ungültiges Token, fehlendes CA-Zertifikat und ein Anmeldeprogramm mit und ohne Zustimmung. Ein Merge Request im Gegenstück kam über eine verschachtelte ArgoCD-Anwendung im Cluster an. Eine Oberfläche gibt es noch nicht, sie beginnt mit Paket 2.
+
 ### 2. Gesundheit
 
-Nodes, fehlerhafte und ständig neu startende Pods, volle Volumes, ablaufende Zertifikate, Abweichungen in ArgoCD und Flux, Version und Supportende von Kubernetes. Ampel mit Grund wie bei den Servern, gleicher Takt.
+Nodes, fehlerhafte und ständig neu startende Pods, nicht gebundene Volumes, ablaufende Zertifikate (API-Server und cert-manager), Abweichungen in ArgoCD und Flux, Version und Supportende von Kubernetes. Ampel mit Grund wie bei den Servern, gleicher Takt. Der Füllstand von Volumes bleibt „nicht geprüft“, weil `nodes/proxy` dafür ein zu weites Recht ist. Er kommt in Schritt 4 aus Prometheus.
 
 Fertig, wenn jede Regel Tests für rot, gelb, grün und „nicht prüfbar“ hat und die Abfrage im Cluster nachweislich nichts verändert.
 
 ### 3. CVEs in Images
 
-Laufende Images aller Pods samt Init-Containern nach Digest zusammenfassen, Stückliste einmal je Digest, Abgleich wie bisher. In der CVE-Liste stehen betroffene Anwendungen neben den Servern. Private Images mit Anmeldung gehören dazu, die Zugangsdaten kommen aus dem Schlüsselbund und nicht aus dem Cluster.
+Laufende Images aller Pods samt Init-Containern nach Digest und Architektur zusammenfassen, Stückliste einmal je Kombination, Abgleich wie bisher. In der CVE-Liste stehen betroffene Anwendungen neben den Servern. Private Images mit Anmeldung gehören dazu, die Zugangsdaten kommen aus dem Schlüsselbund und nicht aus dem Cluster.
 
 Fertig, wenn die Funde mit einem direkten Trivy-Lauf übereinstimmen und jedes nicht untersuchte Image genannt wird.
 
 ### 4. Herkunft und offene Merge Requests
 
-Zu jeder Anwendung ermitteln, wer sie verwaltet: ArgoCD, Flux, Helm oder niemand. Bei GitOps auch Repository, Pfad und Zweig. Offene Merge Requests von Renovate zuordnen und neben der CVE zeigen.
+Zu jeder Anwendung ermitteln, wer sie verwaltet: ArgoCD, Flux, Helm oder niemand, in dieser Reihenfolge. Was k3s selbst mitbringt, wird eigens gekennzeichnet. Bei GitOps auch Repository, Pfad und Zweig. Offene Merge Requests von Renovate zuordnen und neben der CVE zeigen.
 
 Fertig, wenn die Zuordnung in allen Testfällen stimmt und zweideutige Fälle als unklar gemeldet werden.
 
@@ -84,9 +105,9 @@ Fertig, wenn ein fehlerhaftes Image den Ablauf anhält, der alte Stand weiterlä
 
 ### 7. Betriebssystem der Nodes
 
-Nodes den Servern im Inventar zuordnen. Je Node: Vorprüfung samt PodDisruptionBudgets, freien Kapazitäten und lokalen Volumes, dann cordon, drain, Update wie in Schritt 2, Neustart, uncordon, Nachprüfung. Bleibt etwas hängen, hält der Ablauf an und die App zeigt, welche Nodes noch gesperrt sind. Auch nach einem Absturz der App muss das erkennbar sein.
+Nodes den Servern im Inventar zuordnen. Je Node: Vorprüfung samt PodDisruptionBudgets, freien Kapazitäten und lokalen Volumes, dann cordon, drain, Update wie in Schritt 2, Neustart, uncordon, Nachprüfung. Bleibt etwas hängen, hält der Ablauf an und die App zeigt, welche Nodes noch gesperrt sind. Auch nach einem Absturz der App muss das erkennbar sein. Pods ohne Controller und Daten in `emptyDir`, die verloren gehen, nennt der Plan einzeln vor der Freigabe. Bei nur einem Node entfällt drain, der Plan nennt dann den Ausfall.
 
-Fertig, wenn ein rollierendes Kernel-Update über drei Nodes läuft, während eine Testanwendung ununterbrochen antwortet, und ein blockierendes PodDisruptionBudget den Ablauf sauber anhält.
+Fertig, wenn ein rollierendes Kernel-Update über drei Nodes läuft, während eine Testanwendung mit `preStop`-Hook ununterbrochen antwortet, und ein blockierendes PodDisruptionBudget den Ablauf sauber anhält.
 
 ### 8. Oberfläche und Abnahme
 

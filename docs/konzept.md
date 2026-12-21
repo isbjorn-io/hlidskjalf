@@ -50,7 +50,7 @@ Ein Arbeitsbereich ist ein Ordner, der in Git liegen kann. Git bedient der Nutze
 beispiel/
   workspace.yaml     Name, produktiv ja/nein, Takt, LLM-Adresse, Berichtsdesign
   inventory/         Ansible-Inventar
-  clusters.yaml      kubeconfig-Pfad, Kontext, Git-Repository
+  clusters.yaml      kubeconfig-Pfad, Kontext, Kennung des Clusters
   policies.yaml      Sperren, akzeptierte Risiken, Wartungsfenster
   playbooks/         eigene Playbooks
 ```

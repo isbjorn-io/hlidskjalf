@@ -41,3 +41,11 @@ class ChangeError(HlidError):
 
 class CollectError(HlidError):
     """Servers cannot be queried at all."""
+
+
+class ClusterError(HlidError):
+    """A cluster cannot be queried. `kind` says why, for example "refused"."""
+
+    def __init__(self, template: str, *, kind: str = "", **params: object) -> None:
+        super().__init__(template, **params)
+        self.kind = kind

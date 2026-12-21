@@ -9,6 +9,7 @@ from dataclasses import dataclass
 from pathlib import Path
 
 from hlidskjalf_core import workspace as workspaces
+from hlidskjalf_core.cluster.clusters import Trust
 from hlidskjalf_core.errors import SecretsUnavailable, StorageError, WorkspaceError
 from hlidskjalf_core.files import write_atomic
 from hlidskjalf_core.paths import data_dir
@@ -65,6 +66,10 @@ class Registry:
     def files(self, workspace: Workspace) -> Path:
         """Larger files of one workspace. They are deleted together with it."""
         return self._data(workspace) / "files"
+
+    def trust(self, workspace: Workspace) -> Trust:
+        """The login programs of clusters that the user has agreed to."""
+        return Trust(self._data(workspace) / "programs.json")
 
     def delete(self, workspace: Workspace, store: SecretStore) -> SecretsUnavailable | None:
         """Delete local data and credentials. The folder itself is not touched.

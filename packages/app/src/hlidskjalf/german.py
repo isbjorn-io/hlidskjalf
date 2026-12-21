@@ -1035,4 +1035,44 @@ GERMAN = {
     "warning": "Warnung",
     "will be removed": "wird entfernt",
     "{host} ({number} of {count}): {step}": "{host} ({number} von {count}): {step}",
+    "A permission is missing in the cluster: {reason}": "Im Cluster fehlt ein Recht: {reason}",
+    "The answer of the cluster is unreadable.": "Die Antwort des Clusters ist nicht lesbar.",
+    "The certificate of the cluster is not valid: {reason}": (
+        "Das Zertifikat des Clusters ist nicht gültig: {reason}"
+    ),
+    "The cluster cannot be queried: {reason}": "Der Cluster kann nicht abgefragt werden: {reason}",
+    "The cluster cannot be reached: {reason}": "Der Cluster ist nicht erreichbar: {reason}",
+    "The cluster does not answer.": "Der Cluster antwortet nicht.",
+    "The cluster rejected the login.": "Der Cluster hat die Anmeldung abgelehnt.",
+    "The context {context} leads to another cluster than the one that was added as "
+    "{name}. Nothing is read from it.": (
+        "Der Kontext {context} führt zu einem anderen Cluster als dem, der als {name} "
+        "eingetragen wurde. Er wird nicht abgefragt."
+    ),
+    "The context {name} is not in {path}.": "Der Kontext {name} steht nicht in {path}.",
+    "The kubeconfig is in the folder of the workspace. It holds credentials, and the "
+    "folder is meant to be passed on. Please move it somewhere else.": (
+        "Die kubeconfig liegt im Ordner des Arbeitsbereichs. Sie enthält Zugangsdaten, "
+        "und der Ordner ist zum Weitergeben gedacht. Bitte an einen anderen Ort "
+        "verschieben."
+    ),
+    "The kubeconfig starts a program to log in that was not agreed to: {command}": (
+        "Die kubeconfig startet zur Anmeldung ein Programm, dem nicht zugestimmt wurde: {command}"
+    ),
+    "The kubeconfig switches off the check of the cluster's certificate.": (
+        "Die kubeconfig schaltet die Prüfung des Cluster-Zertifikats ab."
+    ),
+    "The program that logs in to the cluster failed: {reason}": (
+        "Das Programm zur Anmeldung am Cluster ist fehlgeschlagen: {reason}"
+    ),
+    "These credentials must not read everything that is needed: {names}": (
+        "Mit diesen Zugangsdaten ist nicht alles lesbar, was gebraucht wird: {names}"
+    ),
+    "kubectl was not found.": "kubectl wurde nicht gefunden.",
+    "kubectl {client} is not made for a cluster with version {server}.": (
+        "kubectl {client} ist für einen Cluster mit Version {server} nicht vorgesehen."
+    ),
+    "{name} is already in the list.": "{name} ist schon eingetragen.",
+    "{name} is not in the list.": "{name} ist nicht eingetragen.",
+    "{path} is not a kubeconfig.": "{path} ist keine kubeconfig.",
 }
