@@ -29,7 +29,7 @@ Folgen für den Plan:
 4. Die App verspricht kein Zurückrollen. Der Plan nennt vorab, was sich zurücknehmen lässt, und fragt nach Backup oder Snapshot.
 5. Während das Update läuft, meldet `dpkg` kurzzeitig offene Abhängigkeiten. Nachgeprüft wird deshalb erst nach dem Ende der Einheit.
 
-Noch nicht geprüft: `dnf` in Version 5 (Fedora), AlmaLinux 8, ein Modul, das gerade benutzt wird, und Verhalten bei vollem Speicher während der Installation. Das gehört in Paket 1 und 2.
+Noch nicht geprüft: ein Modul, das gerade benutzt wird. Das gehört in Paket 6. `dnf` 5, AlmaLinux 8, Debian mit Updates und voller Speicher sind seit Paket 1 geprüft.
 
 ## Ablauf
 
@@ -59,6 +59,30 @@ Eine Freigabe gilt für genau einen Plan mit genau diesen Versionen und verfäll
 Ein kleines Programm wie die Probe (Python 3.6, ohne Installation) startet den Auftrag als systemd-Einheit, meldet Fortschritt und Ergebnis und erkennt nach einem Abbruch einen laufenden oder fertigen Auftrag wieder. Pro Server läuft höchstens einer. Server ohne systemd lehnt es ab.
 
 Fertig, wenn ein Update auf jeder Test-VM das Trennen der Verbindung und das Beenden der App übersteht und die App danach das richtige Ergebnis zeigt.
+
+Umgesetzt mit diesen Festlegungen:
+
+- Der Server kennt nur zwei Aktionen: Pakete mit `apt` oder mit `dnf` in genau genannten Versionen einspielen. Beliebige Befehle nimmt er nicht an.
+- Ein Auftrag wird zuerst lokal gespeichert, dann gesendet. Kommt er doppelt an, läuft er nur einmal.
+- Beim Herunterfahren wartet der Server bis zu 15 Minuten auf einen laufenden Auftrag.
+- Nach einem Absturz des Servers steht der Auftrag als „unterbrochen“ da, nie als erledigt. Die App repariert dann nichts von selbst.
+- Der Exit-Code allein genügt nicht. Fertig ist ein Auftrag erst, wenn alle Pakete in der verlangten Version installiert sind.
+- Kann der Server nicht antworten oder lehnt er nur die Nachfrage ab, etwa wegen eines geänderten sudo-Passworts, bleibt der Auftrag offen.
+- Unter `/var/lib/hlidskjalf` liegen Auftrag und Ausgabe, bis die App das Ergebnis geholt hat. Danach bleibt dort nur eine leere Sperrdatei.
+- Ob `apt` ein Paket als Abhängigkeit kennt, bleibt erhalten.
+- Dienste startet auf Ubuntu das dort vorhandene `needrestart` nach seiner eigenen Einstellung neu.
+
+Geprüft am 2026-12-21 mit echten Updates auf VMs mit Ubuntu 24.04, Debian 13, AlmaLinux 8 und 9 und Fedora 44:
+
+| Störfall | Ergebnis auf allen fünf |
+|---|---|
+| App hart beendet und SSH-Verbindung gekappt | Update läuft zu Ende, die neu gestartete App findet das Ergebnis |
+| Neustart des Servers während des Updates | Server wartet, Update ist vollständig |
+| Harter Reset während des Updates | Auftrag gilt als unterbrochen. Unter Ubuntu blieb dabei ein beschädigter Paketstand zurück, den die Vorprüfung aus Paket 3 erkennen muss |
+
+Nur auf Debian geprüft: Bei voller Platte startet nichts. Läuft sie während des Updates voll, gilt der Auftrag als fehlgeschlagen. Ist die Paketverwaltung kurz belegt, wartet er. Nur auf AlmaLinux 8 geprüft: Anmeldung mit hinterlegtem sudo-Passwort und Ablehnung ohne Passwort.
+
+Aus der Oberfläche ist die Ausführung noch nicht erreichbar, ein Test stellt das sicher.
 
 ### 2. Plan
 

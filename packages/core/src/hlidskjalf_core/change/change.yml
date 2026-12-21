@@ -1,0 +1,46 @@
+# SPDX-License-Identifier: Apache-2.0
+# Hands a request to worker.py on one server. This is the only playbook that
+# leads to changes. What the worker may do is decided in worker.py.
+- name: Change
+  hosts: all
+  gather_facts: false
+  become: false
+  ignore_unreachable: true
+  vars:
+    # As in collect.yml: with a stored password Ansible becomes root, without
+    # one the launcher tries sudo itself.
+    ansible_become: "{{ hlid_sudo | default(false) }}"
+    ansible_become_method: ansible.builtin.sudo
+    ansible_become_user: root
+    ansible_ssh_use_tty: false
+    ansible_remote_tmp: /tmp
+  tasks:
+    - name: Ask the worker
+      ansible.builtin.raw: "{{ lookup('ansible.builtin.file', hlid_launcher) }}"
+      args:
+        executable: /bin/sh
+      register: hlid_direct
+      when: not (hlid_sudo | default(false))
+      ignore_errors: true
+      timeout: "{{ hlid_timeout }}"
+
+    - name: Ask the worker as root
+      ansible.builtin.script:
+        cmd: "{{ hlid_launcher }}"
+        executable: /bin/sh
+      register: hlid_root
+      when: hlid_sudo | default(false)
+      ignore_errors: true
+      timeout: "{{ hlid_timeout }}"
+
+    - name: Store the answer on this computer
+      vars:
+        ansible_connection: ansible.builtin.local
+        ansible_become: false
+        ansible_python_interpreter: "{{ ansible_playbook_python }}"
+        ansible_remote_tmp: "{{ hlid_results }}/tmp"
+      ansible.builtin.copy:
+        content: "{{ (hlid_root if hlid_sudo | default(false) else hlid_direct) | to_json }}"
+        dest: "{{ hlid_results }}/answer.json"
+        mode: "0600"
+      delegate_to: localhost

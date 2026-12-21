@@ -30,6 +30,17 @@ MIGRATIONS = (
     CREATE INDEX snapshots_latest ON snapshots (host, kind, collected_at);
     CREATE INDEX snapshots_age ON snapshots (collected_at);
     """,
+    """
+    CREATE TABLE jobs (
+        id TEXT PRIMARY KEY,
+        host TEXT NOT NULL,
+        created_at TEXT NOT NULL,
+        request TEXT NOT NULL,
+        seen INTEGER NOT NULL DEFAULT 0,
+        finished_at TEXT,
+        result TEXT
+    );
+    """,
 )
 
 
@@ -134,6 +145,39 @@ class Database:
             (_stamp(seen_at), host, kind, _stamp(latest[0])),
         )
 
+    # --- jobs that change servers -------------------------------------------
+
+    def add_job(self, name: str, host: str, created_at: dt.datetime, request: Any) -> None:
+        self._connection.execute(
+            "INSERT INTO jobs (id, host, created_at, request) VALUES (?, ?, ?, ?)",
+            (name, host, _stamp(created_at), json.dumps(request)),
+        )
+
+    def open_jobs(self) -> list[tuple[str, str]]:
+        """Id and server of all jobs whose end is not known, oldest first."""
+        return self._connection.execute(
+            "SELECT id, host FROM jobs WHERE finished_at IS NULL ORDER BY created_at"
+        ).fetchall()
+
+    def mark_job_seen(self, name: str) -> None:
+        """The server has confirmed that it knows the job."""
+        self._connection.execute("UPDATE jobs SET seen = 1 WHERE id = ?", (name,))
+
+    def job_seen(self, name: str) -> bool:
+        row = self._connection.execute("SELECT seen FROM jobs WHERE id = ?", (name,)).fetchone()
+        return bool(row and row[0])
+
+    def finish_job(self, name: str, finished_at: dt.datetime, result: Any) -> None:
+        """The first result counts and is never replaced."""
+        self._connection.execute(
+            "UPDATE jobs SET finished_at = ?, result = ? WHERE id = ? AND finished_at IS NULL",
+            (_stamp(finished_at), json.dumps(result), name),
+        )
+
+    def job_result(self, name: str) -> Any:
+        row = self._connection.execute("SELECT result FROM jobs WHERE id = ?", (name,)).fetchone()
+        return json.loads(row[0]) if row and row[0] else None
+
     def purge(self, retention_days: int, *, now: dt.datetime | None = None) -> int:
         """Delete everything older than the retention period. Returns the number of rows.
 
@@ -144,6 +188,8 @@ class Database:
         now = now or dt.datetime.now(dt.UTC)
         limit = _stamp(now - dt.timedelta(days=retention_days))
         detail = _stamp(now - dt.timedelta(days=DETAIL_DAYS))
+        # Jobs without a known end are kept until it is known.
+        self._connection.execute("DELETE FROM jobs WHERE finished_at < ?", (limit,))
         return self._connection.execute(
             "DELETE FROM snapshots WHERE collected_at < ? OR (collected_at < ? AND EXISTS ("
             "SELECT 1 FROM snapshots AS later WHERE later.host = snapshots.host "

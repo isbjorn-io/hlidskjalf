@@ -24,13 +24,23 @@ Genutzt wird die App als Einzelplatz-Anwendung, auch bei Kunden. Jeder Nutzer ha
 |---|---|
 | Sprache | Python |
 | Oberfläche | PySide6. QtWebEngine zeigt Berichte, Terminal (xterm.js) und später Grafana |
-| Eingriffe | Ansible, als eigenes Programm aufgerufen |
+| Eingriffe | Ansible, als eigenes Programm aufgerufen. Linux-Pakete spielt ein kleines eigenes Programm auf dem Server ein, siehe unten |
 | Kern | eigene Bibliothek, die später auch Heimdall (Linux) und Yggdrasil (Kubernetes) nutzen |
 | Dauerbetrieb | Heimdall und Yggdrasil laufen optional beim Kunden, die App liest ihre Berichte, sobald es sie gibt |
 | Lizenz | Kern Apache 2.0, App GPLv3, keine Beitragsvereinbarung |
 | Verteilung | signierte RPM- und DEB-Pakete mit allen Werkzeugen, x86_64, für Fedora, Ubuntu ab 24.04 und Debian 13 |
 
 Der Kern importiert keinen Ansible-Code, weil Ansible unter der GPLv3 steht.
+
+### Pakete einspielen ohne Ansible-Module
+
+Ansible stellt die Verbindung her, nutzt Inventar und sudo-Passwort und übergibt den Auftrag. Das Einspielen übernimmt ein eigenes Programm, das als systemd-Einheit läuft und `apt-get` oder `dnf` aufruft. Die Module `apt` und `dnf` von Ansible kommen dafür nicht zum Einsatz:
+
+- Ein Update darf nicht an der SSH-Verbindung hängen. Ansibles `async`-Modus löst das, beim Herunterfahren wartet der Server aber nicht gezielt auf solche Prozesse. Auf die systemd-Einheit wartet er.
+- Nach einem Absturz des Servers muss ein Auftrag als unterbrochen erkennbar sein.
+- Die Module der mitgelieferten Ansible-Version laufen nicht mit Python 3.6, das AlmaLinux 8 mitbringt.
+
+Der Preis ist eigener Code, der als root läuft. Er kennt deshalb nur wenige fest eingebaute Aktionen und keine beliebigen Befehle.
 
 ## Arbeitsbereich
 
