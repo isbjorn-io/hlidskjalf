@@ -160,6 +160,29 @@ Freigabe mit den festen Regeln, Ausführung der Reihe nach, Halt beim ersten Feh
 
 Fertig, wenn ein absichtlich fehlschlagendes Paket den Ablauf anhält, die übrigen Server unberührt bleiben und ein Test belegt, dass keine Änderung ohne gültige Freigabe startet und kein Geheimnis im Protokoll steht.
 
+Umgesetzt mit diesen Festlegungen:
+
+- Eine Freigabe nennt Pläne, ihre Reihenfolge und die Vorprüfung, die der Nutzer gesehen hat. Plan und Freigabe liest die App vor dem Start aus der Datenbank. Dort lassen sich beide nachträglich nicht ändern.
+- Jede Freigabe gilt für einen Ablauf. Was nach einem Fehler oder Abbruch übrig bleibt, braucht eine neue.
+- Pakete, die das Update entfernt, werden für jeden Server einzeln bestätigt.
+- Ob der Arbeitsbereich produktiv ist, liest die App bei der Freigabe und beim Start neu aus `workspace.yaml`. Wurde er dazwischen produktiv, zählt die alte Freigabe nicht mehr.
+- Direkt vor jedem Server läuft die Vorprüfung erneut. Zeigt sie eine Warnung oder einen nicht prüfbaren Punkt, der in der Freigabe nicht stand, hält der Ablauf an. Nur geänderte Zahlen, etwa beim freien Speicher, zählen nicht als neu.
+- Pro Arbeitsbereich läuft höchstens ein Ablauf, auch wenn die App zweimal offen ist.
+- Wird die App geschlossen, läuft der begonnene Server zu Ende. Sein Ergebnis holt sie beim nächsten Start nach. Die übrigen Server beginnen nicht von selbst.
+- Ist das Ende eines früheren Updates auf einem Server unbekannt, startet dort kein neuer Ablauf.
+- Freigabe, Vorprüfungen, Aufträge, Ausgabe und Ende verfallen zusammen nach der Aufbewahrungsfrist, der zugehörige Plan mit ihnen.
+- Aus Ausgaben und Fehlermeldungen entfernt die App die verwendeten Passwörter sowie Zugangsdaten in üblicher Schreibweise, etwa in URLs, hinter `password=` oder private Schlüssel. Ein Passwort, das ein Paketskript ohne Kennzeichnung ausgibt und das die App nicht kennt, erkennt sie nicht. Bekannte Passwörter mit weniger als vier Zeichen bleiben ebenfalls stehen.
+
+Das Protokoll ist gegen Änderungen durch die App geschützt. Wer Zugriff auf die Datenbankdatei hat, kann sie trotzdem bearbeiten. Als Nachweis gegenüber Dritten taugt es deshalb nicht.
+
+Geprüft am 2026-12-21 auf VMs in einem produktiven Arbeitsbereich:
+
+- Ubuntu, Debian, AlmaLinux 9 nacheinander, auf Debian mit einem absichtlich defekten Paket: Ubuntu wurde aktualisiert, der Ablauf hielt auf Debian an, AlmaLinux blieb unverändert. Zugangsdaten aus dem Paketskript standen nicht im Protokoll.
+- App während des Updates auf Fedora geschlossen: Das Update lief zu Ende, sein Ergebnis kam später ins Protokoll. AlmaLinux 8 blieb unverändert.
+- Alle Updates auf Ubuntu und AlmaLinux 9 nacheinander: beide Server wurden wie geplant aktualisiert.
+
+Die Nachprüfung kommt mit Paket 5 hinzu. Bis dahin beginnt der nächste Server, sobald das Update des vorigen ohne Fehler beendet ist. Gestartet werden kann ein Ablauf bis Paket 7 nur aus Tests.
+
 ### 5. Nachprüfung und Neustart
 
 Eine volle Abfrage vor und nach der Änderung, verglichen werden Paketversionen, Dienste, offene Ports, Container und Ampel. Neu Fehlerhaftes gilt als Fehler und hält den Ablauf an. Beim Neustart wartet die App auf eine neue Boot-Kennung und prüft den laufenden Kernel.
@@ -182,7 +205,7 @@ Fertig, wenn der kTLS-Fall über zwei Arbeitsbereiche allein in der Oberfläche 
 
 ## Reihenfolge
 
-1, 2, 3, 4, 5, dann 6. Die Oberfläche (7) wächst ab Paket 2 mit. Bis Paket 4 fertig ist, kann die App nichts verändern: Die Ausführung aus Paket 1 ist so lange nur aus Tests erreichbar.
+1, 2, 3, 4, 5, dann 6. Die Oberfläche (7) wächst ab Paket 2 mit. Bis die Oberfläche eine Freigabe anbietet, kann die App nichts verändern: Die Ausführung ist so lange nur aus Tests erreichbar.
 
 ## Tests
 

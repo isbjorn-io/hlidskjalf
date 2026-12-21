@@ -104,6 +104,37 @@ GERMAN = {
         "Trivy hat nur {seen} von {count} Paketen gelesen."
     ),
     "The package list is empty.": "Die Paketliste ist leer.",
+    "No server is selected.": ("Es ist kein Server ausgewählt."),
+    "{host} is selected twice.": ("{host} ist doppelt ausgewählt."),
+    "The removal of these packages from {host} is not confirmed: {names}": (
+        "Das Entfernen dieser Pakete von {host} ist nicht bestätigt: {names}"
+    ),
+    "For a production workspace its name has to be typed: {name}": (
+        "Bei einem produktiven Arbeitsbereich muss der Name eingetippt werden: {name}"
+    ),
+    "There is no approval for this.": ("Dafür gibt es keine Freigabe."),
+    "The workspace is a production workspace since the approval.": (
+        "Der Arbeitsbereich ist seit der Freigabe als produktiv eingestuft."
+    ),
+    "The approval has expired, it is valid for 24 hours.": (
+        "Die Freigabe ist abgelaufen, sie gilt 24 Stunden."
+    ),
+    "{host} needs a new approval, the checks found something that was not in it: {reason}": (
+        "{host} braucht eine neue Freigabe, die Vorprüfung fand etwas, das darin nicht stand: "
+        "{reason}"
+    ),
+    "The plan for {host} does not exist.": ("Den Plan für {host} gibt es nicht."),
+    "It is not known yet how an earlier update of {host} ended.": (
+        "Wie ein früheres Update von {host} ausging, ist noch nicht bekannt."
+    ),
+    "This approval was used already.": ("Diese Freigabe wurde bereits benutzt."),
+    "The app stopped because of an error.": ("Die App hat wegen eines Fehlers angehalten."),
+    "The update of {host} ended with “{state}”: {reason}": (
+        "Das Update von {host} endete mit „{state}“: {reason}"
+    ),
+    "Another update is running in this workspace.": (
+        "In diesem Arbeitsbereich läuft bereits ein Update."
+    ),
     "The update of {host} is not cleared by the checks.": (
         "Die Vorprüfung gibt das Update von {host} nicht frei."
     ),

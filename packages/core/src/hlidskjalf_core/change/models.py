@@ -27,6 +27,7 @@ CHECKS = (
     "automation",
 )
 PREFLIGHT_AGE = dt.timedelta(minutes=15)
+APPROVAL_AGE = dt.timedelta(hours=24)
 
 Scope = Literal["security", "all", "packages"]
 # Why a vulnerability stays.
@@ -174,3 +175,49 @@ class Preflight(BaseModel):
             and {check.name for check in self.checks} == set(CHECKS)
             and not self.blocked
         )
+
+    def added_since(self, earlier: Preflight) -> list[Check]:
+        """Open points that were not shown before. A different amount is not a new point."""
+        known = {_point(check) for check in earlier.open}
+        return [check for check in self.open if _point(check) not in known]
+
+
+def _point(check: Check) -> tuple[str, str, tuple[str, ...]]:
+    words = (f"{k}={v}" for k, v in check.text.params.items() if not isinstance(v, int | float))
+    return check.name, check.text.template, tuple(sorted(words))
+
+
+class ApprovedPlan(BaseModel):
+    plan: str
+    host: str
+    # What the user was shown.
+    preflight: Preflight
+
+
+class Approval(BaseModel):
+    """The decision of a user about exactly these plans, in this order."""
+
+    id: str
+    workspace: str
+    name: str
+    production: bool
+    user: str
+    approved_at: dt.datetime
+    items: list[ApprovedPlan]
+
+    def in_time(self, now: dt.datetime) -> bool:
+        return dt.timedelta() <= now - self.approved_at <= APPROVAL_AGE
+
+
+class End(BaseModel):
+    """How carrying out an approval ended.
+
+    done: every server is finished.
+    failed: stopped at `host`, the ones after it were not touched.
+    cancelled: by the user, before anything happened on `host`.
+    left: the app was closed while `host` was being updated.
+    """
+
+    state: Literal["done", "failed", "cancelled", "left"]
+    host: str = ""
+    reason: Text | None = None

@@ -13,7 +13,7 @@ import threading
 from pathlib import Path
 
 import pytest
-from hlidskjalf_core.change import jobs, worker
+from hlidskjalf_core.change import approval, jobs, worker
 from hlidskjalf_core.change.models import CHECKS, Change, Check, Plan, Preflight, Result
 from hlidskjalf_core.errors import ChangeError
 from hlidskjalf_core.storage import Database
@@ -110,9 +110,23 @@ def cleared(given, result=Result.PASSED, **more):
     return Preflight(**(values | {"checks": checks} | more))
 
 
+def approved(workspace, database, *plans, **more):
+    """A valid approval, as if the user had just seen the checks."""
+    for given in plans:
+        if not database.plan(given.id):
+            database.add_plan(given.id, given.host, given.created_at, given.model_dump(mode="json"))
+    return approval.approve(workspace, database, [cleared(p) for p in plans], **more).id
+
+
+def start(workspace, database, on_status, **options):
+    name = approved(workspace, database, PLAN)
+    return jobs.run(workspace, database, name, "a", cleared(PLAN), on_status, **options)
+
+
 def install(workspace, database, seen=None, **options):
-    on_status = seen.append if seen is not None else lambda _: None
-    return jobs.run(workspace, database, PLAN, cleared(PLAN), on_status, **options)
+    return start(
+        workspace, database, seen.append if seen is not None else lambda _: None, **options
+    )
 
 
 def test_a_job_runs_to_its_end(workspace, database, server, tmp_path):
@@ -148,7 +162,7 @@ def test_the_job_survives_the_app(workspace, database, server):
         assert status.state == "running"
         cancel.set()
 
-    status = jobs.run(workspace, database, PLAN, cleared(PLAN), gone, cancel=cancel)
+    status = start(workspace, database, gone, cancel=cancel)
     assert status.state == "running" and database.open_jobs() == [(status.id, "a")]
     # A second job has to wait, and does not disturb the first one.
     assert install(workspace, database).state == "busy"
@@ -176,10 +190,10 @@ def test_a_lost_answer_to_the_start(workspace, database, direct, monkeypatch):
 
 
 def test_a_start_that_never_arrived(workspace, database, direct):
-    database.add_job(JOB, "a", jobs.dt.datetime.now(jobs.dt.UTC), {})
+    database.add_job(JOB, "a", jobs.dt.datetime.now(jobs.dt.UTC), {}, "x")
     (status,) = jobs.resume(workspace, database, lambda _: None)
     assert status.state == "not_started"
-    database.add_job("1" * 32, "a", jobs.dt.datetime.now(jobs.dt.UTC), {})
+    database.add_job("1" * 32, "a", jobs.dt.datetime.now(jobs.dt.UTC), {}, "y")
     database.mark_job_seen("1" * 32)
     (status,) = jobs.resume(workspace, database, lambda _: None)
     assert status.state == "lost"
@@ -204,7 +218,7 @@ def test_a_refused_question_does_not_end_the_job(workspace, database, direct, mo
         if len(seen) == 2:
             (direct / "wait").unlink()
 
-    status = jobs.run(workspace, database, PLAN, cleared(PLAN), watch)
+    status = start(workspace, database, watch)
     assert seen[:2] == ["running", "unreachable"] and status.state == "done"
 
 
@@ -224,7 +238,7 @@ def test_a_killed_job_is_interrupted(workspace, database, direct):
             os.killpg(int(unit.read_text()), 9)
             shutil.rmtree(direct / "system.slice" / unit.name)
 
-    status = jobs.run(workspace, database, PLAN, cleared(PLAN), kill)
+    status = start(workspace, database, kill)
     assert status.state == "interrupted" and "stopped from outside" in status.reason
 
 
@@ -238,7 +252,7 @@ def test_a_job_that_replaces_systemd_is_not_given_up(workspace, database, direct
         if len(seen) == 3:
             (direct / "wait").unlink()
 
-    status = jobs.run(workspace, database, PLAN, cleared(PLAN), watch)
+    status = start(workspace, database, watch)
     assert seen[:3] == ["running"] * 3 and status.state == "done"
 
 
@@ -253,6 +267,7 @@ def test_nothing_starts_without_a_passed_check(workspace, database, direct):
     passed = cleared(PLAN, Result.WARNING)
     now = passed.checked_at
     assert passed.allows(PLAN, now), "shown with the approval"
+    name = approved(workspace, database, PLAN)
     for refused in (
         cleared(PLAN, Result.BLOCKED),
         cleared(PLAN, plan="1" * 32),
@@ -263,7 +278,7 @@ def test_nothing_starts_without_a_passed_check(workspace, database, direct):
         cleared(PLAN, checked_at=now + dt.timedelta(minutes=5)),
     ):
         with pytest.raises(ChangeError):
-            jobs.run(workspace, database, PLAN, refused, lambda _: None)
+            jobs.run(workspace, database, name, "a", refused, lambda _: None)
     assert database.open_jobs() == [] and not (direct / "apt.log").exists()
 
 
@@ -394,7 +409,7 @@ def test_dnf_verifies_what_it_cannot_name(monkeypatch):
 
 
 def test_the_app_cannot_start_jobs_yet():
-    """Changes need an approval, which does not exist yet. See docs/plan-schritt-2.md."""
+    """The user interface for approvals follows later. See docs/plan-schritt-2.md."""
     root = Path(__file__).resolve().parents[3] / "packages"
     files = [*(root / "app/src").rglob("*.py"), *(root / "core/src").rglob("*.py")]
     users = [

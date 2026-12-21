@@ -4,8 +4,8 @@
 A job is saved in the local database before it is sent. After a crash of the
 app or a lost connection `resume` therefore finds it again.
 
-Not connected to the app yet: jobs may only be started after an approval, and
-that part follows later.
+Jobs only start with an approval, see approval.py. To carry one out, use
+rollout.py. It also takes care of the order and stops at the first problem.
 """
 
 from __future__ import annotations
@@ -24,9 +24,10 @@ from importlib import resources
 from pathlib import Path
 from typing import Any
 
-from hlidskjalf_core import playbook
+from hlidskjalf_core import playbook, redact
+from hlidskjalf_core.change import approval as approvals
 from hlidskjalf_core.change import worker
-from hlidskjalf_core.change.models import Plan, Preflight
+from hlidskjalf_core.change.models import Preflight
 from hlidskjalf_core.credentials import Credentials
 from hlidskjalf_core.errors import ChangeError
 from hlidskjalf_core.storage import Database
@@ -41,6 +42,8 @@ PATIENCE_SECONDS = 600
 # The server refused the job, so nothing was changed.
 REFUSED = ("busy", "denied", "invalid", "unsupported", "not_started")
 FINISHED = (*worker.FINAL, *REFUSED, "lost")
+# Parts of an answer that are free text, which may contain anything.
+TEXTS = ("reason", "problem", "refresh_problem", "broken", "conflicts", "unchecked")
 
 
 @dataclass(frozen=True)
@@ -69,18 +72,19 @@ class Status:
 def run(
     workspace: Workspace,
     database: Database,
-    plan: Plan,
+    approval: str,
+    host: str,
     preflight: Preflight,
     on_status: Callable[[Status], None],
     *,
     credentials: Credentials | None = None,
     cancel: threading.Event | None = None,
 ) -> Status:
-    """Carry out exactly this plan. Cancelling only stops watching, never the job."""
-    if not preflight.allows(plan, dt.datetime.now(dt.UTC)):
-        raise ChangeError("The update of {host} is not cleared by the checks.", host=plan.host)
-    job, host = {"id": uuid.uuid4().hex, "plan": plan.id, **plan.approved()}, plan.host
-    database.add_job(job["id"], host, dt.datetime.now(dt.UTC), job)
+    """Carry out exactly the approved plan. Cancelling only stops watching, never the job."""
+    plan = approvals.plan_for(workspace, database, approval, host, preflight)
+    job = {"id": uuid.uuid4().hex, "plan": plan.id, **plan.approved()}
+    if not database.add_job(job["id"], host, dt.datetime.now(dt.UTC), job, approval):
+        raise ChangeError("This approval was used already.")
     answer = _ask(workspace, host, {"command": "start", "job": job}, credentials)
     return _follow(
         workspace, database, host, job["id"], answer, on_status, credentials, cancel, starting=True
@@ -140,9 +144,9 @@ def _follow(
             host,
             name,
             state,
-            str(answer.get("reason") or ""),
+            redact.clean(str(answer.get("reason") or ""), credentials),
             answer.get("exit_code"),
-            output.decode("utf-8", "replace"),
+            redact.clean(output.decode("utf-8", "replace"), credentials),
         )
         on_status(status)
         if status.finished and not answer.get("more"):
@@ -202,8 +206,15 @@ def _ask(
         try:
             answer = json.loads((work / "answer.json").read_text(encoding="utf-8"))
         except (OSError, ValueError):
-            return {"state": "unreachable", "reason": problem or "Ansible did not report a result"}
-    return _read(answer)
+            answer = None
+    if answer is None:
+        found = {"state": "unreachable", "reason": problem or "Ansible did not report a result"}
+    else:
+        found = _read(answer)
+    for key in TEXTS:
+        if isinstance(found.get(key), str):
+            found[key] = redact.clean(found[key], credentials)
+    return found
 
 
 def _read(answer: dict[str, Any]) -> dict[str, Any]:

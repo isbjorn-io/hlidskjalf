@@ -5,7 +5,7 @@ import subprocess
 import sys
 
 import pytest
-from hlidskjalf_core.change import jobs, plan, policies, preflight, worker
+from hlidskjalf_core.change import approval, jobs, plan, policies, preflight, worker
 from hlidskjalf_core.change.models import CHECKS, Change, Plan, Result, Skipped
 from hlidskjalf_core.change.policies import HostPolicies
 from hlidskjalf_core.collect import runner
@@ -307,6 +307,7 @@ def test_a_locked_server_cannot_be_updated(workspace, tmp_path, monkeypatch):
     monkeypatch.setattr(preflight.runner, "collect", collect)
     given = make("curl")
     with Database(tmp_path / "test.sqlite") as database:
+        database.add_plan(given.id, "a", given.created_at, given.model_dump(mode="json"))
         free = preflight.check(workspace, database, given)
         assert free.allows(given, dt.datetime.now(dt.UTC))
         assert database.latest_snapshot("a", "host"), "the state before the update is kept"
@@ -315,8 +316,11 @@ def test_a_locked_server_cannot_be_updated(workspace, tmp_path, monkeypatch):
         )
         locked = preflight.check(workspace, database, given)
         assert of(locked, "lock") == ("blocked", "The server is locked: Abnahme")
-        with pytest.raises(ChangeError):
-            jobs.run(workspace, database, given, locked, lambda _: None)
+        with pytest.raises(ChangeError, match="not cleared"):
+            approval.approve(workspace, database, [locked])
+        name = approval.approve(workspace, database, [free]).id
+        with pytest.raises(ChangeError, match="not cleared"):
+            jobs.run(workspace, database, name, "a", locked, lambda _: None)
         assert asked == ["check", "check"] and database.open_jobs() == []
 
 

@@ -3,10 +3,12 @@
 
 from __future__ import annotations
 
+import contextlib
 import datetime as dt
 import json
 import os
 import sqlite3
+from collections.abc import Iterator
 from pathlib import Path
 from typing import Any
 
@@ -49,7 +51,31 @@ MIGRATIONS = (
         payload TEXT NOT NULL
     );
     """,
+    # The protocol of changes. Entries are added and expire, but never change.
+    """
+    CREATE TABLE protocol (
+        id INTEGER PRIMARY KEY,
+        approval TEXT NOT NULL,
+        kind TEXT NOT NULL,
+        host TEXT NOT NULL,
+        at TEXT NOT NULL,
+        payload TEXT NOT NULL,
+        UNIQUE (approval, kind, host)
+    );
+    ALTER TABLE jobs ADD COLUMN approval TEXT;
+    CREATE TRIGGER protocol_is_final BEFORE UPDATE ON protocol
+    BEGIN SELECT RAISE(ABORT, 'the protocol cannot be changed'); END;
+    CREATE TRIGGER plans_are_final BEFORE UPDATE ON plans
+    BEGIN SELECT RAISE(ABORT, 'a plan cannot be changed'); END;
+    CREATE TRIGGER jobs_are_final
+    BEFORE UPDATE OF id, host, created_at, request, approval ON jobs
+    BEGIN SELECT RAISE(ABORT, 'a job cannot be changed'); END;
+    CREATE TRIGGER results_are_final BEFORE UPDATE ON jobs WHEN OLD.finished_at IS NOT NULL
+    BEGIN SELECT RAISE(ABORT, 'a result cannot be changed'); END;
+    """,
 )
+# Entries of the protocol that are written together with the job.
+START, RESULT = "start", "result"
 
 
 class Database:
@@ -101,9 +127,8 @@ class Database:
             try:
                 version = self._version()  # another process may have migrated while we waited
                 if version < len(MIGRATIONS):
-                    for statement in MIGRATIONS[version].split(";"):
-                        if statement.strip():
-                            self._connection.execute(statement)
+                    for statement in _statements(MIGRATIONS[version]):
+                        self._connection.execute(statement)
                     self._connection.execute(f"PRAGMA user_version = {version + 1}")
                 self._connection.execute("COMMIT")
             except BaseException:
@@ -165,11 +190,18 @@ class Database:
         row = self._connection.execute("SELECT payload FROM plans WHERE id = ?", (name,)).fetchone()
         return json.loads(row[0]) if row else None
 
-    def add_job(self, name: str, host: str, created_at: dt.datetime, request: Any) -> None:
-        self._connection.execute(
-            "INSERT INTO jobs (id, host, created_at, request) VALUES (?, ?, ?, ?)",
-            (name, host, _stamp(created_at), json.dumps(request)),
-        )
+    def add_job(
+        self, name: str, host: str, created_at: dt.datetime, request: Any, approval: str
+    ) -> bool:
+        """False if this approval was already used for the server."""
+        with self._transaction():
+            if not self.add_entry(approval, START, host, created_at, {"job": name}):
+                return False
+            self._connection.execute(
+                "INSERT INTO jobs (id, host, created_at, request, approval) VALUES (?, ?, ?, ?, ?)",
+                (name, host, _stamp(created_at), json.dumps(request), approval),
+            )
+            return True
 
     def open_jobs(self) -> list[tuple[str, str]]:
         """Id and server of all jobs whose end is not known, oldest first."""
@@ -187,14 +219,66 @@ class Database:
 
     def finish_job(self, name: str, finished_at: dt.datetime, result: Any) -> None:
         """The first result counts and is never replaced."""
-        self._connection.execute(
-            "UPDATE jobs SET finished_at = ?, result = ? WHERE id = ? AND finished_at IS NULL",
-            (_stamp(finished_at), json.dumps(result), name),
-        )
+        with self._transaction():
+            row = self._connection.execute(
+                "UPDATE jobs SET finished_at = ?, result = ? WHERE id = ? AND finished_at IS NULL "
+                "RETURNING approval, host",
+                (_stamp(finished_at), json.dumps(result), name),
+            ).fetchone()
+            if row:
+                # The output can be long and stays with the job.
+                entry = {key: value for key, value in result.items() if key != "output"}
+                self.add_entry(row[0], RESULT, row[1], finished_at, {"job": name, **entry})
 
     def job_result(self, name: str) -> Any:
         row = self._connection.execute("SELECT result FROM jobs WHERE id = ?", (name,)).fetchone()
         return json.loads(row[0]) if row and row[0] else None
+
+    # --- the protocol -------------------------------------------------------------------
+
+    def add_entry(
+        self, approval: str, kind: str, host: str, moment: dt.datetime, payload: Any
+    ) -> bool:
+        """Each kind exists once per approval and server. False if it is there already."""
+        return bool(
+            self._connection.execute(
+                "INSERT INTO protocol (approval, kind, host, at, payload) VALUES (?, ?, ?, ?, ?) "
+                "ON CONFLICT DO NOTHING",
+                (approval, kind, host, _stamp(moment), json.dumps(payload)),
+            ).rowcount
+        )
+
+    def entry(self, approval: str, kind: str, host: str = "") -> Any:
+        row = self._connection.execute(
+            "SELECT payload FROM protocol WHERE approval = ? AND kind = ? AND host = ?",
+            (approval, kind, host),
+        ).fetchone()
+        return json.loads(row[0]) if row else None
+
+    def entries(self, approval: str) -> list[tuple[str, str, dt.datetime, Any]]:
+        """Kind, server, time and content, in the order they were written."""
+        rows = self._connection.execute(
+            "SELECT kind, host, at, payload FROM protocol WHERE approval = ? ORDER BY id",
+            (approval,),
+        )
+        return [(k, h, dt.datetime.fromisoformat(at), json.loads(p)) for k, h, at, p in rows]
+
+    def approvals(self) -> list[str]:
+        """Newest first."""
+        rows = self._connection.execute(
+            "SELECT approval FROM protocol GROUP BY approval ORDER BY min(id) DESC"
+        )
+        return [row[0] for row in rows]
+
+    @contextlib.contextmanager
+    def _transaction(self) -> Iterator[None]:
+        self._connection.execute("BEGIN IMMEDIATE")
+        try:
+            yield
+            self._connection.execute("COMMIT")
+        except BaseException:
+            self._connection.execute("ROLLBACK")
+            raise
 
     def purge(self, retention_days: int, *, now: dt.datetime | None = None) -> int:
         """Delete everything older than the retention period. Returns the number of rows.
@@ -206,9 +290,26 @@ class Database:
         now = now or dt.datetime.now(dt.UTC)
         limit = _stamp(now - dt.timedelta(days=retention_days))
         detail = _stamp(now - dt.timedelta(days=DETAIL_DAYS))
-        # Jobs without a known end are kept until it is known.
-        self._connection.execute("DELETE FROM jobs WHERE finished_at < ?", (limit,))
-        self._connection.execute("DELETE FROM plans WHERE created_at < ?", (limit,))
+        # An approval and everything about it expire together. Jobs without a known
+        # end are kept until it is known.
+        with self._transaction():
+            self._connection.execute(
+                "DELETE FROM protocol WHERE approval IN (SELECT approval FROM protocol "
+                "GROUP BY approval HAVING max(at) < ?) AND approval NOT IN "
+                "(SELECT approval FROM jobs WHERE finished_at IS NULL AND approval IS NOT NULL)",
+                (limit,),
+            )
+            self._connection.execute(
+                "DELETE FROM jobs WHERE finished_at < ? AND NOT EXISTS "
+                "(SELECT 1 FROM protocol WHERE protocol.approval = jobs.approval)",
+                (limit,),
+            )
+            self._connection.execute(
+                "DELETE FROM plans WHERE created_at < ? AND id NOT IN ("
+                "SELECT json_extract(item.value, '$.plan') FROM protocol, "
+                "json_each(protocol.payload, '$.items') AS item WHERE protocol.kind = 'approval')",
+                (limit,),
+            )
         return self._connection.execute(
             "DELETE FROM snapshots WHERE collected_at < ? OR (collected_at < ? AND EXISTS ("
             "SELECT 1 FROM snapshots AS later WHERE later.host = snapshots.host "
@@ -218,6 +319,20 @@ class Database:
             f"WHERE {_REACHABLE} GROUP BY host, kind)))",
             (limit, detail),
         ).rowcount
+
+
+def _statements(script: str) -> Iterator[str]:
+    """Split at the semicolons that end a statement. Triggers contain others."""
+    statement = ""
+    for part in script.split(";"):
+        statement += part
+        if sqlite3.complete_statement(statement + ";"):
+            yield statement
+            statement = ""
+        else:
+            statement += ";"
+    if statement.strip("; \n"):
+        yield statement
 
 
 def _stamp(moment: dt.datetime) -> str:
