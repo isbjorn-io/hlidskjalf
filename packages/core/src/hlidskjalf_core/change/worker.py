@@ -5,8 +5,8 @@ Sent by jobs.py, needs Python 3.6 and nothing else. `start` puts the job into
 a systemd unit of its own. Closing the connection or the app does not stop it,
 because an interrupted package manager can leave a broken system behind.
 
-A job can only update packages to versions it names. There is deliberately no
-action for arbitrary commands.
+A job can only update packages to versions it names, or block kernel modules and
+undo that. There is deliberately no action for arbitrary commands.
 
 `plan` works out what an update would do. It refreshes the package data, but
 installs nothing. A job works it out once more and stops if the result is not
@@ -32,6 +32,10 @@ import zlib
 BASE = "/var/lib/hlidskjalf"
 SYSTEMD = "/run/systemd/system"
 CGROUPS = "/sys/fs/cgroup"
+MODPROBE = "/etc/modprobe.d"
+KERNELS = "/lib/modules"
+LOADED = "/proc/modules"
+SYS = "/sys"
 MARKER = "HLIDSKJALF-ANSWER "
 # "outdated": the plan is no longer what would happen, and nothing was changed.
 FINAL = ("done", "failed", "interrupted", "outdated")
@@ -52,6 +56,7 @@ _BOOT = re.compile(r"[0-9a-f-]{36}\Z")
 _ID = re.compile(r"[0-9a-f]{32}\Z")
 _NAME = re.compile(r"[A-Za-z0-9][A-Za-z0-9+._-]*\Z")
 _PATTERN = re.compile(r"[A-Za-z0-9*?][A-Za-z0-9+._*?-]*\Z")
+_MODULE = re.compile(r"[A-Za-z0-9][A-Za-z0-9_]*\Z")
 _VERSION = re.compile(r"[A-Za-z0-9][A-Za-z0-9.+:~^_-]*\Z")
 
 ENVIRONMENT = {
@@ -82,6 +87,7 @@ def answer(request):
             "plan": plan,
             "check": inspect,
             "reboot": reboot,
+            "unblock": undo_block,
             "start": start,
             "status": status,
             "list": listing,
@@ -158,6 +164,9 @@ def inspect(request):
     """What could get in the way of an update. Changes nothing."""
     if request.get("manager") not in MANAGERS:
         raise Refused("invalid", "unknown package manager")
+    modules = request.get("modules", [])
+    if not all(isinstance(name, str) and _MODULE.match(name) for name in modules):
+        raise Refused("invalid", "invalid name of a module")
     with Lock():
         jobs = [name for name in _jobs() if _status(name, None)["state"] not in FINAL]
     busy = _apt_busy() if request["manager"] == "apt" else _dnf_busy()
@@ -176,6 +185,7 @@ def inspect(request):
             "units": _units(),
             "config_files": _config_files(),
         },
+        "modules": {name: _module(name) for name in modules},
     }
     if not busy and not jobs:  # half of an installation looks broken
         try:
@@ -428,11 +438,11 @@ def _now():
     return time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime())
 
 
-def _write(folder, name, text):
+def _write(folder, name, text, mode=0o600):
     """All or nothing, so that a full disk or a crash never leaves half a file."""
     path = os.path.join(folder, name)
     with open(path + ".new", "w", encoding="utf-8") as file:
-        os.fchmod(file.fileno(), 0o600)
+        os.fchmod(file.fileno(), mode)
         file.write(text)
         file.flush()
         os.fsync(file.fileno())
@@ -466,6 +476,9 @@ def _check_question(request):
 
 def check(job):
     """Refuse everything that is not one of the known actions with plain values."""
+    if job.get("action") in ("block", "unblock"):
+        _check_modules(job)
+        return
     if job.get("action") != "update":
         raise Refused("invalid", "unknown action")
     _check_question(job)
@@ -489,7 +502,7 @@ def run(folder):
     try:
         check(job)
         with open(os.path.join(folder, "output"), "ab", 0) as output:
-            state.update(update(job, output))
+            state.update(ACTIONS[job["action"]](job, output))
     except Exception as exc:
         state.update(state="failed", reason="%s: %s" % (type(exc).__name__, exc))
     state["finished_at"] = _now()
@@ -1079,6 +1092,173 @@ def _lines(command):
     return done.stdout.decode("utf-8", "replace").splitlines()
 
 
+# --- kernel modules -----------------------------------------------------------
+
+
+def _check_modules(request):
+    modules = request.get("modules")
+    if not isinstance(modules, list) or not modules:
+        raise Refused("invalid", "no modules")
+    for entry in modules:
+        if not isinstance(entry.get("name"), str) or not _MODULE.match(entry["name"]):
+            raise Refused("invalid", "invalid name of a module")
+        cves = entry.get("cves")
+        if not isinstance(cves, list) or not all(
+            isinstance(cve, str) and _NAME.match(cve) for cve in cves
+        ):
+            raise Refused("invalid", "invalid vulnerability")
+
+
+def block(job, output):
+    """Prevent modules from being loaded, and unload them if nobody uses them.
+
+    A module in use stays until the next restart. Until then the block has no effect.
+    """
+    for entry in job["modules"]:
+        problem = _obstacle(_module(entry["name"]))
+        if problem:
+            return {"state": "outdated", "reason": "%s: %s" % (entry["name"], problem)}
+    for entry in job["modules"]:
+        name = entry["name"]
+        text = (
+            "# Written by Hlidskjalf because of %s.\n"
+            "# Remove it with the app once the fixed kernel is running.\n"
+            "install %s /bin/false\n"
+        ) % (" ".join(entry["cves"]), name)
+        os.makedirs(MODPROBE, 0o755, exist_ok=True)
+        _write(MODPROBE, _block_file(name), text, 0o644)
+        output.write(("%s\n%s" % (os.path.join(MODPROBE, _block_file(name)), text)).encode())
+        if not _blocked(name):
+            os.unlink(os.path.join(MODPROBE, _block_file(name)))
+            return {"state": "failed", "reason": "%s: another file allows loading it" % name}
+        if _module(name)["loaded"]:
+            _call(["rmmod", name], output)
+    return {"state": "done", "exit_code": 0}
+
+
+def unblock(job, output):
+    """Remove our own files only. A module is loaded again when somebody needs it."""
+    for entry in job["modules"]:
+        path = os.path.join(MODPROBE, _block_file(entry["name"]))
+        if os.path.lexists(path):
+            os.unlink(path)
+            output.write(("removed %s\n" % path).encode())
+    return {"state": "done", "exit_code": 0}
+
+
+def undo_block(request):
+    """The same right away, as the last step of an update. Can be asked repeatedly."""
+    _check_modules(request)
+    with Lock(), open(os.devnull, "wb") as nowhere:
+        if any(_status(name, None)["state"] not in FINAL for name in _jobs()):
+            raise Refused("busy", "another job is running")
+        try:
+            unblock(request, nowhere)
+        except OSError as exc:
+            raise Refused("denied", str(exc))
+    return {"state": "unblocked"}
+
+
+def _block_file(name):
+    return "hlidskjalf-%s.conf" % name
+
+
+def _obstacle(module):
+    """Why blocking would do nothing, or more harm than good."""
+    if module["container"]:
+        return "the kernel belongs to the host of this container"
+    if module["builtin"]:
+        return "it is built into the kernel"
+    if module["holders"]:
+        return "other modules need it: %s" % ", ".join(module["holders"])
+    if module["needed"]:
+        return "the server needs it to run"
+    return ""
+
+
+def _module(name):
+    folder = os.path.join(KERNELS, os.uname().release)
+    loaded = _loaded()
+    known = os.path.isdir(os.path.join(SYS, "module", name))
+    builtin = name in _module_files(os.path.join(folder, "modules.builtin"))
+    used, holders = loaded.get(name, (0, []))
+    return {
+        "builtin": builtin,
+        "exists": builtin or known or name in _module_files(os.path.join(folder, "modules.dep")),
+        "loaded": name in loaded,
+        "used": used,
+        "holders": holders,
+        "needed": name in _needed(loaded),
+        "blocked": _blocked(name),
+        "own": os.path.isfile(os.path.join(MODPROBE, _block_file(name))),
+        "container": _lines(["systemd-detect-virt", "--container"])[:1] not in ([], ["none"]),
+    }
+
+
+def _module_files(path):
+    """Names from modules.builtin or modules.dep. The files of modules may contain a "-"."""
+    try:
+        with open(path) as file:
+            files = [line.split(":")[0].strip() for line in file]
+    except OSError:
+        return set()
+    return {os.path.basename(path).split(".ko")[0].replace("-", "_") for path in files}
+
+
+def _loaded():
+    """How often each loaded module is used, and by which other modules."""
+    found = {}
+    with open(LOADED) as file:
+        for line in file:
+            name, _, used, holders = line.split()[:4]
+            names = [holder for holder in holders.split(",") if holder not in ("", "-")]
+            # Not a module, but the mark of one that cannot be unloaded.
+            names = [holder for holder in names if holder != "[permanent]"]
+            found[name] = (int(used) if used.isdigit() else 0, names)
+    return found
+
+
+def _blocked(name):
+    """Asked of modprobe itself, because several files can say something about a module."""
+    commands = []
+    for line in _lines(["modprobe", "--showconfig"]):
+        words = line.split(None, 2)
+        if len(words) == 3 and words[0] == "install" and words[1].replace("-", "_") == name:
+            commands.append(words[2].strip())
+    return bool(commands) and all(
+        re.match(r"(/usr)?/bin/(false|true)\Z", command) for command in commands
+    )
+
+
+def _needed(loaded):
+    """Modules without which disks, file systems or the network would be missing.
+
+    A network driver counts as unused, so unloading it would work and cut us off.
+    """
+    found = set()
+    devices = glob.glob(SYS + "/class/net/*/device") + glob.glob(SYS + "/block/*/device")
+    for path in map(os.path.realpath, devices):
+        while path.startswith(os.path.realpath(SYS) + "/devices/"):
+            driver = os.path.join(path, "driver", "module")
+            if os.path.exists(driver):
+                found.add(os.path.basename(os.path.realpath(driver)))
+            path = os.path.dirname(path)
+    kinds = {"bond": "bonding", "vlan": "8021q"}
+    for path in glob.glob(SYS + "/class/net/*/uevent"):
+        with open(path) as file:
+            for line in file:
+                key, _, value = line.strip().partition("=")
+                if key == "DEVTYPE":
+                    found.add(kinds.get(value, value))
+    for device, start in (("dm-", "dm_"), ("md", ("md_", "raid"))):
+        if glob.glob("%s/block/%s*" % (SYS, device)):
+            found.update(name for name in loaded if name.startswith(start))
+    with open("/proc/mounts") as file:
+        found.update(line.split()[2].replace("-", "_") for line in file)
+    return found
+
+
+ACTIONS = {"update": update, "block": block, "unblock": unblock}
 MANAGERS = {"apt": (refresh_apt, preview_apt), "dnf": (refresh_dnf, preview_dnf)}
 
 

@@ -598,6 +598,15 @@
     "backup": {
       "status": "unsupported",
       "reason": "no container engine in use"
+    },
+    "modules": {
+      "status": "ok",
+      "data": {
+        "blocked": {
+          "total": 0,
+          "items": []
+        }
+      }
     }
   }
 }

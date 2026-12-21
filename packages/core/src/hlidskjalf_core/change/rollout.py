@@ -17,7 +17,7 @@ from pathlib import Path
 from typing import Literal
 
 from hlidskjalf_core.change import approval as approvals
-from hlidskjalf_core.change import followup, jobs, policies, preflight, protocol
+from hlidskjalf_core.change import followup, jobs, policies, preflight, protocol, workarounds
 from hlidskjalf_core.change import plan as plans
 from hlidskjalf_core.change.models import (
     Approval,
@@ -28,7 +28,9 @@ from hlidskjalf_core.change.models import (
     Plan,
     Preflight,
     Result,
+    module_names,
 )
+from hlidskjalf_core.collect import service
 from hlidskjalf_core.credentials import Credentials
 from hlidskjalf_core.errors import ChangeError, HlidError
 from hlidskjalf_core.storage import (
@@ -38,6 +40,7 @@ from hlidskjalf_core.storage import (
     PREFLIGHT,
     REBOOT,
     REBOOTED,
+    UNBLOCK,
     Database,
 )
 from hlidskjalf_core.text import Text
@@ -63,7 +66,9 @@ class Control:
         self.stop.set()
 
 
-Phase = Literal["checking", "checked", "updating", "rebooting", "following_up", "followed_up"]
+Phase = Literal[
+    "checking", "checked", "updating", "rebooting", "following_up", "followed_up", "unblocking"
+]
 
 
 @dataclass(frozen=True)
@@ -216,7 +221,7 @@ def _server(context: _Context, approval: str, item: ApprovedPlan) -> End | None:
             state="failed",
             host=host,
             reason=Text(
-                "The update of {host} ended with “{state}”: {reason}",
+                "The change on {host} ended with “{state}”: {reason}",
                 host=host,
                 state=status.state,
                 reason=status.reason or status.exit_code or "?",
@@ -246,12 +251,48 @@ def _server(context: _Context, approval: str, item: ApprovedPlan) -> End | None:
             state="failed",
             host=host,
             reason=Text(
-                "After the update of {host} not everything is fine: {reason}",
+                "After the change on {host} not everything is fine: {reason}",
                 host=host,
                 reason=reason,
             ),
         )
+    if plan.unblock and rebooted and not control.leave.is_set():
+        _unblock(context, approval, plan)
     return None
+
+
+def _unblock(context: _Context, approval: str, plan: Plan) -> None:
+    """Undo blocks that the new kernel makes unnecessary, if it is certain that it does.
+
+    The server is fine either way, so a block that stays does not stop the others.
+    """
+    host = plan.host
+    context.on_progress(Progress(host, "unblocking"))
+    reason = Text("It is unknown whether the running kernel is fixed.")
+    state = service.states(context.database, [host]).get(host)
+    current = None
+    if state and state.snapshot.reachable and context.cache:
+        current = followup.compare(plan, context.database, state, context.cache)
+    if current:
+        reason = None
+        if still := [
+            c.id for module in plan.unblock for c in workarounds.still_open(module, current)
+        ]:
+            names = ", ".join(dict.fromkeys(still))
+            reason = Text("The running kernel is still vulnerable: {names}", names=names)
+    modules = module_names(plan.unblock)
+    if reason is None:
+        request = {"command": "unblock", "modules": modules}
+        answer = jobs._ask(context.workspace, host, request, context.credentials.get(host))
+        if answer["state"] != "unblocked":
+            text = answer.get("reason") or answer["state"]
+            reason = Text("The block could not be removed: {reason}", reason=text)
+    payload = {
+        "done": reason is None,
+        "modules": modules,
+        "reason": reason and reason.model_dump(mode="json"),
+    }
+    context.database.add_entry(approval, UNBLOCK, host, _now(), payload)
 
 
 def _follow_up(

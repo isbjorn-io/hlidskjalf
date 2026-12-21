@@ -129,8 +129,8 @@ GERMAN = {
     ),
     "This approval was used already.": ("Diese Freigabe wurde bereits benutzt."),
     "The app stopped because of an error.": ("Die App hat wegen eines Fehlers angehalten."),
-    "The update of {host} ended with “{state}”: {reason}": (
-        "Das Update von {host} endete mit „{state}“: {reason}"
+    "The change on {host} ended with “{state}”: {reason}": (
+        "Die Änderung an {host} endete mit „{state}“: {reason}"
     ),
     "Another update is running in this workspace.": (
         "In diesem Arbeitsbereich läuft bereits ein Update."
@@ -193,8 +193,8 @@ GERMAN = {
         "Weiter offen, obwohl das Update sie beheben sollte: {names}"
     ),
     "Vulnerabilities fixed as planned: {count}": ("Wie geplant behobene Schwachstellen: {count}"),
-    "After the update of {host} not everything is fine: {reason}": (
-        "Nach dem Update von {host} ist nicht alles in Ordnung: {reason}"
+    "After the change on {host} not everything is fine: {reason}": (
+        "Nach der Änderung an {host} ist nicht alles in Ordnung: {reason}"
     ),
     "{host} cannot be restarted, its state is unknown.": (
         "{host} lässt sich nicht neu starten, sein Zustand ist unbekannt."
@@ -732,4 +732,91 @@ GERMAN = {
     "The list of workspaces in {path} cannot be written: {reason}": (
         "Die Liste der Arbeitsbereiche in {path} kann nicht geschrieben werden: {reason}"
     ),
+    # kernel modules and workarounds
+    "TLS in the kernel is no longer available. Most programs then encrypt by "
+    "themselves, but NFS and NVMe over TLS stop working.": (
+        "TLS im Kernel ist dann nicht mehr verfügbar. Die meisten Programme "
+        "verschlüsseln dann selbst, NFS und NVMe über TLS funktionieren aber nicht mehr."
+    ),
+    "There is no known workaround with the module {name}.": (
+        "Für das Modul {name} ist kein Workaround bekannt."
+    ),
+    "Hlidskjalf did not block the module {name} on {host}.": (
+        "Das Modul {name} auf {host} wurde nicht von Hlidskjalf gesperrt."
+    ),
+    "Changes of {host} are not possible with this app.": (
+        "Änderungen an {host} sind mit dieser App nicht möglich."
+    ),
+    "The plan changes no packages.": ("Der Plan ändert keine Pakete."),
+    "{name} is built into the kernel and cannot be blocked.": (
+        "{name} steckt fest im Kernel und lässt sich nicht sperren."
+    ),
+    "Other modules need {name} and would be missing after the next restart: {names}": (
+        "Andere Module brauchen {name} und würden nach dem nächsten Neustart fehlen: {names}"
+    ),
+    "The server needs {name} for its disks or its network.": (
+        "Der Server braucht {name} für seine Datenträger oder sein Netzwerk."
+    ),
+    "{name} is in use. The block only takes effect after a restart, until then the "
+    "server stays vulnerable.": (
+        "{name} wird benutzt. Die Sperre wirkt erst nach einem Neustart, bis dahin "
+        "bleibt der Server verwundbar."
+    ),
+    "The running kernel has no module {name}.": ("Der laufende Kernel hat kein Modul {name}."),
+    "{name} is blocked already, by another file.": (
+        "{name} ist bereits gesperrt, durch eine andere Datei."
+    ),
+    "{name} can be blocked right away.": ("{name} lässt sich sofort sperren."),
+    "There is no block of {name} by Hlidskjalf.": (
+        "Es gibt keine Sperre von {name} durch Hlidskjalf."
+    ),
+    "Without the block the server is vulnerable again: {names}": (
+        "Ohne die Sperre ist der Server wieder verwundbar: {names}"
+    ),
+    "It is unknown whether the running kernel is fixed.": (
+        "Ob der laufende Kernel den Fix enthält, ist nicht bekannt."
+    ),
+    "The running kernel is not vulnerable any more.": (
+        "Der laufende Kernel ist nicht mehr verwundbar."
+    ),
+    "The block of {name} is still there.": ("Die Sperre von {name} ist noch da."),
+    "{name} is still blocked by another file.": (
+        "{name} ist weiterhin durch eine andere Datei gesperrt."
+    ),
+    "The block of {name} is removed.": ("Die Sperre von {name} ist entfernt."),
+    "{name} is not blocked.": ("{name} ist nicht gesperrt."),
+    "{name} is blocked, but still loaded until the next restart.": (
+        "{name} ist gesperrt, aber bis zum nächsten Neustart noch geladen."
+    ),
+    "{name} was loaded in spite of the block.": ("{name} wurde trotz der Sperre geladen."),
+    "{name} is blocked and not loaded.": ("{name} ist gesperrt und nicht geladen."),
+    "There is no workaround on this server.": ("Auf diesem Server gibt es keinen Workaround."),
+    "{name} is blocked because of {names}, but still loaded. Until a restart this has no effect.": (
+        "{name} ist wegen {names} gesperrt, aber noch geladen. Bis zu einem Neustart "
+        "wirkt die Sperre nicht."
+    ),
+    "{name} is blocked because of {names}, which is not reported any more. The block "
+    "may not be needed any longer.": (
+        "{name} ist wegen {names} gesperrt, das nicht mehr gemeldet wird. Die Sperre ist "
+        "möglicherweise nicht mehr nötig."
+    ),
+    "{name} is blocked because of {names}. There is an update now.": (
+        "{name} ist wegen {names} gesperrt. Inzwischen gibt es ein Update."
+    ),
+    "{name} is blocked because of {names}. Whether the kernel is fixed is unknown.": (
+        "{name} ist wegen {names} gesperrt. Ob der Kernel den Fix enthält, ist nicht bekannt."
+    ),
+    "{name} is blocked because of {names}, waiting for an update.": (
+        "{name} ist wegen {names} gesperrt und wartet auf ein Update."
+    ),
+    "The block of {name} because of {names} is gone.": (
+        "Die Sperre von {name} wegen {names} ist weg."
+    ),
+    "The running kernel is still vulnerable: {names}": (
+        "Der laufende Kernel ist noch verwundbar: {names}"
+    ),
+    "The block could not be removed: {reason}": ("Die Sperre ließ sich nicht entfernen: {reason}"),
+    "mitigated, {name} is blocked: {remedy}": ("abgemildert, {name} ist gesperrt: {remedy}"),
+    "Workarounds": ("Workarounds"),
+    "Kernel modules": ("Kernel-Module"),
 }

@@ -246,6 +246,14 @@ def _kernel_package(release: str, installed: list[Package]) -> Package | None:
     return None
 
 
+def kernel_known(snapshot: HostSnapshot, listed: Mapping[str, Any]) -> bool:
+    """Whether a missing vulnerability of the kernel means that it is not affected."""
+    if snapshot.identity.os.id == "fedora" or snapshot.identity.virtualization.type in _CONTAINERS:
+        return False
+    installed = lists.parse(listed["format"], package_text(listed))
+    return _kernel_package(snapshot.identity.kernel.release, installed) is not None
+
+
 def _same(trivy_version: str, version: str) -> bool:
     return trivy_version.split(":", 1)[-1] == version.split(":", 1)[-1]
 

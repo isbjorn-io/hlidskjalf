@@ -16,7 +16,7 @@ from typing import Any
 from hlidskjalf_core.collect.models import HostSnapshot
 from hlidskjalf_core.collect.parse import parse_document
 from hlidskjalf_core.collect.service import HOST, PACKAGES
-from hlidskjalf_core.cve import feeds, match
+from hlidskjalf_core.cve import feeds, match, workarounds
 from hlidskjalf_core.cve.models import Finding, Gap, Report, ranking
 from hlidskjalf_core.cve.trivy import Cancelled, Trivy
 from hlidskjalf_core.errors import CveError
@@ -24,7 +24,7 @@ from hlidskjalf_core.storage import Database
 
 CVES = "cves"
 # Changing how results are built must renew stored ones.
-RULES = 2
+RULES = 3
 PARALLEL = 3
 
 
@@ -183,6 +183,7 @@ def _key(
         snapshot and snapshot.identity.kernel.release,
         snapshot and snapshot.reboot.newest_installed_kernel,
         snapshot and snapshot.identity.os.model_dump(mode="json"),
+        [entry.model_dump() for entry in workarounds.blocks(snapshot).values()],
         [str(gap) for gap in match.age_gap(trivy.database_at(), dt.datetime.now(dt.UTC))],
     ]
     return hashlib.sha256(json.dumps(parts, sort_keys=True).encode()).hexdigest()
@@ -193,6 +194,7 @@ def _match(
 ) -> Report:
     findings: list[Finding] = []
     gaps = list(entry.gaps)
+    kernel_known = False
     if entry.snapshot and entry.packages:
         try:
             found, more = match.packages_of(entry.snapshot, entry.packages, trivy)
@@ -203,6 +205,7 @@ def _match(
         else:
             findings += found
             gaps += more
+            kernel_known = match.kernel_known(entry.snapshot, entry.packages)
     for digest, name in entry.images.items():
         if digest in problems:
             gaps.append(problems[digest])
@@ -216,9 +219,14 @@ def _match(
             gaps += more
     for finding in findings:
         known.enrich(finding)
+    workarounds.mark(findings, entry.snapshot)
     findings.sort(key=ranking)
     database_at = trivy.database_at()
     gaps += [*known.gaps, *match.age_gap(database_at, dt.datetime.now(dt.UTC))]
     return Report(
-        findings=findings, gaps=gaps, database_at=database_at, packages_at=entry.packages_at
+        findings=findings,
+        gaps=gaps,
+        database_at=database_at,
+        packages_at=entry.packages_at,
+        kernel_known=kernel_known,
     )

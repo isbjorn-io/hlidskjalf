@@ -41,7 +41,9 @@ FOLLOW_UPS = (
     "cves",
 )
 # Without these nobody knows whether the server is fine, so the next one has to wait.
-NEEDED = ("reachable", "packages", "reboot", "services")
+NEEDED = ("reachable", "packages", "reboot", "services", "workaround")
+# Blocking a kernel module changes no packages, so other things matter.
+MODULE_CHECKS = ("reachable", "rights", "plan", "lock", "window", "busy", "services", "module")
 APPROVAL_AGE = dt.timedelta(hours=24)
 
 Scope = Literal["security", "all", "packages"]
@@ -95,15 +97,27 @@ class Cve(BaseModel):
     reason: Reason | None = None
     # Why this risk is accepted in policies.yaml, empty if it is not.
     accepted: str = ""
+    # The blocked kernel module that prevents it.
+    workaround: str = ""
+
+
+class ModuleBlock(BaseModel):
+    """A kernel module that is blocked, or no longer, because of these vulnerabilities."""
+
+    name: str
+    cves: list[str]
+    # What does not work without the module.
+    effects: list[Text] = Field(default_factory=list)
 
 
 class Plan(BaseModel):
-    """Everything an update would do on one server. Nothing of it has happened yet."""
+    """Everything a change would do on one server. Nothing of it has happened yet."""
 
     id: str
     host: str
     created_at: dt.datetime
     manager: str
+    action: Literal["update", "block", "unblock"] = "update"
     scope: Scope
     names: list[str] = Field(default_factory=list)
     # Whether packages may be removed to make updates possible.
@@ -125,12 +139,22 @@ class Plan(BaseModel):
     # False if the vulnerabilities could not be compared. Empty lists mean nothing then.
     compared: bool = False
     gaps: list[Gap] = Field(default_factory=list)
+    # What is blocked or unblocked, if the plan is about that and not about packages.
+    modules: list[ModuleBlock] = Field(default_factory=list)
+    # Blocks to undo after an update, once the server runs the fixed kernel.
+    unblock: list[ModuleBlock] = Field(default_factory=list)
     # Why there is no plan. Then nothing can be carried out.
     problem: str = ""
 
     @property
     def executable(self) -> bool:
-        return bool(self.changes) and not self.problem
+        wanted = self.changes if self.action == "update" else self.modules
+        return bool(wanted) and not self.problem
+
+    @property
+    def checks(self) -> tuple[str, ...]:
+        """What has to be looked at before it is carried out."""
+        return CHECKS if self.action == "update" else MODULE_CHECKS
 
     def question(self) -> dict[str, Any]:
         """What the worker needs to work out the same transaction again."""
@@ -140,6 +164,8 @@ class Plan(BaseModel):
         """The part that the server compares and carries out."""
         if not self.executable:
             raise ValueError("this plan cannot be carried out")
+        if self.action != "update":
+            return {"action": self.action, "modules": module_names(self.modules)}
         fields = {"action", "name", "arch", "old", "new"}
         changes = [change.model_dump(include=fields) for change in self.changes]
         return {"action": "update", **self.question(), "changes": changes}
@@ -147,6 +173,11 @@ class Plan(BaseModel):
     @property
     def removed(self) -> list[Change]:
         return [change for change in self.changes if change.action == "remove"]
+
+
+def module_names(modules: list[ModuleBlock]) -> list[dict[str, Any]]:
+    """The part of it that the worker needs."""
+    return [module.model_dump(include={"name", "cves"}) for module in modules]
 
 
 class Result(StrEnum):
@@ -225,7 +256,7 @@ class Preflight(BaseModel):
             self.plan == plan.id
             and self.host == plan.host
             and dt.timedelta() <= now - self.checked_at <= PREFLIGHT_AGE
-            and {check.name for check in self.checks} == set(CHECKS)
+            and {check.name for check in self.checks} == set(plan.checks)
             and not self.blocked
         )
 
@@ -270,7 +301,8 @@ class FollowUp(BaseModel):
 
     @property
     def passed(self) -> bool:
-        return not self.problems and {check.name for check in self.checks} == set(FOLLOW_UPS)
+        names = {check.name for check in self.checks} - {"workaround"}
+        return not self.problems and names == set(FOLLOW_UPS)
 
 
 class Approval(BaseModel):

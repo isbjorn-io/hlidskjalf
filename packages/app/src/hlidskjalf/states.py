@@ -113,7 +113,15 @@ def reason_text(reason: Reason) -> str:
 
 
 def remedy(finding: Finding) -> str:
-    """What can be done about a vulnerability, as far as the distribution says."""
+    """What can be done about a vulnerability, and whether a workaround prevents it for now."""
+    if finding.workaround:
+        found = _remedy(finding)
+        return tr("mitigated, {name} is blocked: {remedy}", name=finding.workaround, remedy=found)
+    return _remedy(finding)
+
+
+def _remedy(finding: Finding) -> str:
+    """As far as the distribution says."""
     if finding.needs_reboot:
         return tr("fixed after a reboot")
     if finding.fixed:
@@ -149,6 +157,8 @@ def area_title(area: str) -> str:
         "containers": tr("Containers"),
         "updates": tr("Updates"),
         "cves": tr("Vulnerabilities"),
+        "workarounds": tr("Workarounds"),
+        "modules": tr("Kernel modules"),
         "update_automation": tr("Automatic updates"),
         "disk_health": tr("Disk health"),
         "sshd": tr("SSH service"),

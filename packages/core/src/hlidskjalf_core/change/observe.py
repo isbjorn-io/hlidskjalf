@@ -29,6 +29,7 @@ def ask(
     host: str,
     manager: str,
     *,
+    modules: Iterable[str] = (),
     credentials: Credentials | None = None,
     cancel: threading.Event | None = None,
 ) -> tuple[dict[str, Any], State | None]:
@@ -47,7 +48,7 @@ def ask(
             jobs._ask,
             workspace,
             host,
-            {"command": "check", "manager": manager},
+            {"command": "check", "manager": manager, "modules": list(modules)},
             credentials,
             seconds=CHECK_SECONDS,
             cancel=cancel,

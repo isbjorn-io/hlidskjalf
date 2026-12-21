@@ -5,8 +5,8 @@ from __future__ import annotations
 
 import datetime as dt
 import threading
-from collections.abc import Callable, Iterable
-from dataclasses import dataclass
+from collections.abc import Callable, Iterable, Mapping
+from dataclasses import dataclass, field
 
 from hlidskjalf_core import credentials, inventory
 from hlidskjalf_core.collect import runner
@@ -33,6 +33,8 @@ class State:
     snapshot: HostSnapshot
     # Why there is no list of installed packages, empty if there is one.
     packages_missing: str = ""
+    # Kernel modules that this app has blocked there, with the vulnerabilities.
+    blocks: Mapping[str, list[str]] = field(default_factory=dict)
 
 
 def refresh(
@@ -60,7 +62,7 @@ def refresh(
         database.add_snapshot(result.host, HOST, now, result.document)
         if result.packages:
             database.confirm_snapshot(result.host, PACKAGES, now, result.packages)
-        on_state(_state(result.host, now, result.document))
+        on_state(_state(database, result.host, now, result.document))
 
     runner.collect(
         workspace,
@@ -76,10 +78,11 @@ def states(database: Database, hosts: Iterable[str]) -> dict[str, State]:
     found = {}
     for host in hosts:
         if latest := database.latest_snapshot(host, HOST):
-            found[host] = _state(host, *latest)
+            found[host] = _state(database, host, *latest)
     return found
 
 
-def _state(host: str, collected_at: dt.datetime, document: dict) -> State:
+def _state(database: Database, host: str, collected_at: dt.datetime, document: dict) -> State:
     snapshot = parse_document(document, host=host)
-    return State(host, collected_at, snapshot, str(document.get("packages_missing") or ""))
+    missing = str(document.get("packages_missing") or "")
+    return State(host, collected_at, snapshot, missing, database.blocks(host))

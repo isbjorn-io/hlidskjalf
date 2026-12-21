@@ -12,12 +12,13 @@ from pathlib import Path
 from typing import Any
 
 from hlidskjalf_core.change import forecast, jobs, policies
-from hlidskjalf_core.change.models import Cve, Plan, Scope
+from hlidskjalf_core.change.models import Cve, ModuleBlock, Plan, Scope
 from hlidskjalf_core.collect.models import HostSnapshot
 from hlidskjalf_core.collect.parse import parse_document
 from hlidskjalf_core.collect.service import HOST, PACKAGES
 from hlidskjalf_core.credentials import Credentials
 from hlidskjalf_core.cve import feeds, match
+from hlidskjalf_core.cve import workarounds as marks
 from hlidskjalf_core.cve.models import Finding, Gap, ranking
 from hlidskjalf_core.cve.service import CVES
 from hlidskjalf_core.cve.trivy import Trivy
@@ -50,11 +51,8 @@ def create(
     if not answer:
         raise ChangeError("There is no data from {host} yet.", host=host)
     snapshot = parse_document(answer[1], host=host)
-    manager = snapshot.packages.manager
-    if manager == "unknown" and (listed := database.latest_snapshot(host, PACKAGES)):
-        # A new server without any package data. The plan is what fetches them.
-        manager = {"dpkg-status": "apt", "rpm-list": "dnf"}.get(listed[1]["format"], manager)
-    if manager not in ("apt", "dnf"):
+    manager = manager_of(snapshot, (database.latest_snapshot(host, PACKAGES) or (0, None))[1])
+    if not manager:
         raise ChangeError("Updates of {host} are not possible with this app.", host=host)
     rules = policies.for_host(workspace, host)
     plan = Plan(
@@ -88,13 +86,35 @@ def create(
         compare(plan, database, snapshot, Trivy(cache / "trivy", cancel), cache)
         for cve in plan.remaining:
             cve.accepted = rules.accepted(cve.id)
+        plan.unblock = removable(plan, snapshot)
     database.add_plan(plan.id, host, plan.created_at, plan.model_dump(mode="json"))
     return plan
+
+
+def manager_of(snapshot: HostSnapshot, listed: dict[str, Any] | None) -> str:
+    """apt or dnf, or an empty text if this app cannot change the server."""
+    manager = snapshot.packages.manager
+    if manager == "unknown" and listed:
+        # A new server without any package data. The plan is what fetches them.
+        manager = {"dpkg-status": "apt", "rpm-list": "dnf"}.get(listed["format"], manager)
+    return manager if manager in ("apt", "dnf") else ""
 
 
 def load(database: Database, name: str) -> Plan | None:
     stored = database.plan(name)
     return Plan.model_validate(stored) if stored else None
+
+
+def removable(plan: Plan, snapshot: HostSnapshot) -> list[ModuleBlock]:
+    """Own blocks that are not needed any more once the kernel of this update runs."""
+    if not plan.compared:
+        return []
+    fixed = {entry.id for entry in plan.after_reboot} - {entry.id for entry in plan.remaining}
+    return [
+        ModuleBlock(name=entry.name, cves=entry.cves)
+        for entry in marks.blocks(snapshot).values()
+        if entry.own and entry.cves and fixed.issuperset(entry.cves)
+    ]
 
 
 def compare(
@@ -134,10 +154,21 @@ def compare(
     except (CveError, OSError, ValueError, KeyError) as exc:
         plan.gaps.append(Gap("The effect on vulnerabilities is unknown: {reason}", reason=str(exc)))
         return
+    marks.mark(before, snapshot)
     known = feeds.load(cache, download=False)
     plan.gaps += [*gaps, *match.age_gap(trivy.database_at(), dt.datetime.now(dt.UTC))]
     images = (database.latest_snapshot(plan.host, CVES) or (None, {}))[1].get("findings") or []
     sort(plan, before, after, [Finding.model_validate(e) for e in images if e.get("image")], known)
+
+
+def cve(finding: Finding) -> Cve:
+    return Cve(
+        id=finding.id,
+        package=finding.image or finding.package,
+        severity=finding.severity,
+        exploited=finding.exploited,
+        workaround=finding.workaround,
+    )
 
 
 def sort(
@@ -155,25 +186,20 @@ def sort(
     for finding in [*before, *images]:
         known.enrich(finding)
     for finding in sorted([*before, *images], key=ranking):
-        cve = Cve(
-            id=finding.id,
-            package=finding.image or finding.package,
-            severity=finding.severity,
-            exploited=finding.exploited,
-        )
+        entry = cve(finding)
         rest = later.get((finding.id, finding.package))
         if finding.image:
-            target, cve.reason = plan.remaining, "image"
+            target, entry.reason = plan.remaining, "image"
         elif rest is None and finding.package != "kernel":
             target = plan.fixed
         elif rest is None or rest.needs_reboot:
             target = plan.after_reboot
         else:
-            target, cve.reason = plan.remaining, _reason(plan, rest, planned, skipped)
-        key = (cve.id, cve.package, cve.reason)
+            target, entry.reason = plan.remaining, _reason(plan, rest, planned, skipped)
+        key = (entry.id, entry.package, entry.reason)
         if key not in seen:
             seen.add(key)
-            target.append(cve)
+            target.append(entry)
     plan.compared = True
 
 

@@ -574,6 +574,25 @@ class BackupBlock(Block):
     timers: list[BackupTimer] = Field(default_factory=list)
 
 
+class BlockedModule(BaseModel):
+    """A kernel module that cannot be loaded."""
+
+    model_config = ConfigDict(extra="ignore")
+
+    name: str
+    file: str = ""
+    # Whether Hlidskjalf wrote the file.
+    own: bool = False
+    # Then the block has no effect yet.
+    loaded: bool = False
+    # Named in the file.
+    cves: list[str] = Field(default_factory=list)
+
+
+class ModulesBlock(Block):
+    blocked: CappedList[BlockedModule] = Field(default_factory=empty_list)
+
+
 class CategoryHealth(BaseModel):
     model_config = ConfigDict(extra="ignore")
 
@@ -629,6 +648,7 @@ class HostSnapshot(BaseModel):
     logs: LogsBlock = Field(default_factory=LogsBlock)
     containers: ContainersBlock = Field(default_factory=ContainersBlock)
     backup: BackupBlock = Field(default_factory=BackupBlock)
+    modules: ModulesBlock = Field(default_factory=ModulesBlock)
 
     category_health: dict[Category, CategoryHealth] = Field(default_factory=dict)
     # Anything the document said that this version does not understand. Kept so
@@ -679,6 +699,7 @@ BLOCK_NAMES: tuple[str, ...] = (
     "logs",
     "containers",
     "backup",
+    "modules",
 )
 
 BLOCK_MODELS: dict[str, type[Block]] = {
@@ -704,4 +725,5 @@ BLOCK_MODELS: dict[str, type[Block]] = {
     "logs": LogsBlock,
     "containers": ContainersBlock,
     "backup": BackupBlock,
+    "modules": ModulesBlock,
 }

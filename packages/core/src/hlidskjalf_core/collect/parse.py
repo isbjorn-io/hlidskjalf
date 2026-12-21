@@ -63,6 +63,7 @@ BLOCK_CATEGORIES: dict[str, tuple[Category, ...]] = {
     "logs": (Category.AVAILABILITY, Category.SECURITY, Category.CONFIGURATION),
     "containers": (Category.AVAILABILITY,),
     "backup": (Category.AVAILABILITY,),
+    "modules": (Category.SECURITY,),
 }
 
 

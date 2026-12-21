@@ -39,6 +39,7 @@ RANDOM_PORTS = 32768
 _PASSED, _WARNING = Result.PASSED, Result.WARNING
 _FAILED, _UNKNOWN = Result.FAILED, Result.UNKNOWN
 _ORDER = (_FAILED, _UNKNOWN, _WARNING, _PASSED)
+_NAMES = (*FOLLOW_UPS, "workaround")
 Found = Iterator[tuple[Result, Text]]
 
 # They end by themselves when nobody needs them.
@@ -81,7 +82,13 @@ def check(
             return None
         pause = AGAIN_SECONDS
         answer, state = observe.ask(
-            workspace, database, plan.host, plan.manager, credentials=credentials, cancel=cancel
+            workspace,
+            database,
+            plan.host,
+            plan.manager,
+            modules=[module.name for module in plan.modules],
+            credentials=credentials,
+            cancel=cancel,
         )
         if cancel.is_set():
             return None
@@ -120,9 +127,13 @@ def judge(
         "ports": _ports(before, after) if both else _not_compared(),
         "containers": _containers(before, after) if both else _not_compared(),
         "config_files": _config_files(before, after) if both else _not_compared(),
-        "rating": _rating(workspace, before, state, now) if before and state else _not_compared(),
+        "rating": _rating(workspace, plan, before, state, now)
+        if before and state
+        else _not_compared(),
         "cves": _not_compared(),
     }
+    if plan.modules:
+        found["workaround"] = _modules(plan, answer, rebooted)
     return FollowUp(
         plan=plan.id, host=plan.host, checked_at=now, rebooted=rebooted, checks=_sorted(found)
     )
@@ -145,7 +156,7 @@ def _sorted(found: dict[str, Iterable], known: Iterable[Check] = ()) -> list[Che
         if results[0][0] is not _PASSED:
             results = [entry for entry in results if entry[0] is not _PASSED]
         checks += [Check(name=name, result=result, text=text) for result, text in results]
-    return sorted(checks, key=lambda check: FOLLOW_UPS.index(check.name))
+    return sorted(checks, key=lambda check: _NAMES.index(check.name))
 
 
 def _not_compared() -> Found:
@@ -351,9 +362,13 @@ def _config_files(before: Look, after: Look) -> Found:
     yield _PASSED, Text("No configuration file needs attention.")
 
 
-def _rating(workspace: Workspace, before: Look, state: State, now: dt.datetime) -> Found:
+def _rating(
+    workspace: Workspace, plan: Plan, before: Look, state: State, now: dt.datetime
+) -> Found:
     for rating in evaluate(state, None, workspace.config.thresholds, now):
         old = before.levels.get(rating.rule)
+        if plan.modules and rating.rule == "workarounds":
+            continue  # it is what the plan was about
         if rating.rule in _NOT_RATED or old is None or _RANK[rating.level] <= _RANK[old]:
             continue
         bad = rating.level is Level.RED and rating.rule in _CAUSED
@@ -363,12 +378,32 @@ def _rating(workspace: Workspace, before: Look, state: State, now: dt.datetime) 
     yield _PASSED, Text("The rating of the server did not get worse.")
 
 
-def _cves(
-    plan: Plan, database: Database, state: State, cache: Path | None, rebooted: bool
-) -> Found:
-    if cache is None or not plan.compared:
-        yield _UNKNOWN, Text("The effect on vulnerabilities is unknown.")
+def _modules(plan: Plan, answer: dict[str, Any], rebooted: bool) -> Found:
+    if answer["state"] != "checked":
+        yield from _not_compared()
         return
+    for module in plan.modules:
+        name, found = module.name, answer["modules"][module.name]
+        if plan.action == "unblock":
+            if found["own"]:
+                yield _FAILED, Text("The block of {name} is still there.", name=name)
+            elif found["blocked"]:
+                yield _WARNING, Text("{name} is still blocked by another file.", name=name)
+            else:
+                yield _PASSED, Text("The block of {name} is removed.", name=name)
+        elif not found["blocked"]:
+            yield _FAILED, Text("{name} is not blocked.", name=name)
+        elif found["loaded"]:
+            text = Text("{name} is blocked, but still loaded until the next restart.", name=name)
+            if rebooted:
+                text = Text("{name} was loaded in spite of the block.", name=name)
+            yield _FAILED if rebooted else _WARNING, text
+        else:
+            yield _PASSED, Text("{name} is blocked and not loaded.", name=name)
+
+
+def compare(plan: Plan, database: Database, state: State, cache: Path) -> Plan | None:
+    """The vulnerabilities that the server has now, or None if they are unknown."""
     current = plan.model_copy(
         update={
             "changes": [],
@@ -381,7 +416,17 @@ def _cves(
         }
     )
     plans.compare(current, database, state.snapshot, Trivy(cache / "trivy"), cache)
-    if not current.compared:
+    return current if current.compared else None
+
+
+def _cves(
+    plan: Plan, database: Database, state: State, cache: Path | None, rebooted: bool
+) -> Found:
+    if plan.modules:
+        yield _PASSED, Text("The plan changes no packages.")
+        return
+    current = compare(plan, database, state, cache) if cache and plan.compared else None
+    if current is None:
         yield _UNKNOWN, Text("The effect on vulnerabilities is unknown.")
         return
     still = {(cve.id, cve.package) for cve in [*current.remaining, *current.after_reboot]}

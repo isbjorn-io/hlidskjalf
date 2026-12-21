@@ -45,6 +45,8 @@ class Finding(BaseModel):
     exploited: bool = False
     # Probability of exploitation in the next 30 days, 0 to 1. None if unknown.
     epss: float | None = None
+    # The kernel module that is blocked because of it. Empty if nothing prevents it.
+    workaround: str = ""
 
 
 class Report(BaseModel):
@@ -55,6 +57,8 @@ class Report(BaseModel):
     # State of the vulnerability database and age of the package list.
     database_at: dt.datetime | None = None
     packages_at: dt.datetime | None = None
+    # Whether a vulnerability of the kernel that is not listed is really absent.
+    kernel_known: bool = False
     # Identifies the inputs. The same key means the same result.
     key: str = ""
 
@@ -64,9 +68,11 @@ class Report(BaseModel):
 
         Hints from another distribution are only in "hint" and "urgent_hint".
         """
-        keys = (*SEVERITIES, "exploited", "fixable", "hint", "urgent_hint")
+        keys = (*SEVERITIES, "exploited", "fixable", "hint", "urgent_hint", "mitigated")
         found: dict[str, set[str]] = {key: set() for key in keys}
         for finding in self.findings:
+            if finding.workaround:
+                found["mitigated"].add(finding.id)
             if finding.hint_from:
                 found["hint"].add(finding.id)
                 if finding.exploited or finding.severity == "CRITICAL":

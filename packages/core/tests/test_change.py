@@ -306,8 +306,9 @@ def test_an_outdated_plan_changes_nothing(workspace, database, direct, offer, co
 
 def test_a_full_disk_prevents_the_start(workspace, database, direct, monkeypatch, tmp_path):
     source = jobs._source().replace(
-        "def _write(folder, name, text):",
-        "def _write(folder, name, text):\n    if name == 'reserve': raise OSError(28, 'No space')",
+        "def _write(folder, name, text, mode=0o600):",
+        "def _write(folder, name, text, mode=0o600):\n"
+        "    if name == 'reserve': raise OSError(28, 'No space')",
     )
     monkeypatch.setattr(jobs, "_source", lambda: source)
     status = install(workspace, database)

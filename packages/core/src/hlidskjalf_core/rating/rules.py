@@ -9,8 +9,8 @@ from __future__ import annotations
 
 import datetime as dt
 import re
-from collections.abc import Callable, Iterable, Iterator
-from dataclasses import dataclass
+from collections.abc import Callable, Iterable, Iterator, Mapping
+from dataclasses import dataclass, field
 
 from hlidskjalf_core.collect.models import (
     Block,
@@ -23,6 +23,7 @@ from hlidskjalf_core.collect.models import (
     RebootBlock,
 )
 from hlidskjalf_core.collect.service import State
+from hlidskjalf_core.cve import workarounds
 from hlidskjalf_core.cve.models import Report
 from hlidskjalf_core.rating.thresholds import ORDER, Level, Limit, LowerLimit, Thresholds
 from hlidskjalf_core.text import Text
@@ -66,6 +67,8 @@ class Context:
     limits: Thresholds
     collected_at: dt.datetime
     now: dt.datetime
+    # Kernel modules that this app has blocked, with the vulnerabilities.
+    blocks: Mapping[str, list[str]] = field(default_factory=dict)
 
 
 Found = Iterator[Reason]
@@ -89,7 +92,7 @@ def evaluate(
     if state is None:
         never = Reason(Level.UNKNOWN, Text("The server was not queried yet."))
         return [Rating(name, Level.UNKNOWN, (never,)) for name in RULES]
-    context = Context(state.snapshot, report, limits, state.collected_at, now)
+    context = Context(state.snapshot, report, limits, state.collected_at, now, state.blocks)
     return [_rating(name, list(_apply(name, context))) for name in RULES]
 
 
@@ -501,13 +504,81 @@ def _updates(c: Context) -> Found:
     yield from _incomplete(block)
 
 
+@rule("workarounds")
+def _workarounds(c: Context) -> Found:
+    block = c.snapshot.modules
+    if not block.usable:
+        # Without a kernel of its own a server has no modules to block.
+        nothing = block.status is ProbeStatus.UNSUPPORTED and not c.blocks
+        text = Text("There is no workaround on this server.")
+        yield Reason(Level.NOTHING, text) if nothing else _unusable(block)
+        return
+    active = workarounds.blocks(c.snapshot)
+    ids = c.report.ids if c.report else {}
+    present = {finding.id for finding in c.report.findings} if c.report else set()
+    # Without it nobody knows whether the kernel is fixed, for example on Fedora.
+    certain = c.report is not None and c.report.kernel_known
+    for name, module in active.items():
+        cves = workarounds.cves_of(module)
+        if not (module.own or workarounds.listed(module) or cves & present):
+            continue  # made by the distribution, which also takes care of it
+        names = _names(sorted(cves))
+        if certain and not cves & present:
+            text = Text(
+                "{name} is blocked because of {names}, which is not reported any more. "
+                "The block may not be needed any longer.",
+                name=name,
+                names=names,
+            )
+            yield Reason(Level.YELLOW, text)
+        elif module.loaded:
+            text = Text(
+                "{name} is blocked because of {names}, but still loaded. "
+                "Until a restart this has no effect.",
+                name=name,
+                names=names,
+            )
+            yield Reason(Level.RED, text)
+        elif c.report and cves & ids["fixable"]:
+            text = Text(
+                "{name} is blocked because of {names}. There is an update now.",
+                name=name,
+                names=names,
+            )
+            yield Reason(Level.YELLOW, text)
+        elif c.report and not certain:
+            text = Text(
+                "{name} is blocked because of {names}. Whether the kernel is fixed is unknown.",
+                name=name,
+                names=names,
+            )
+            yield Reason(Level.YELLOW, text)
+        else:
+            text = Text(
+                "{name} is blocked because of {names}, waiting for an update.",
+                name=name,
+                names=names,
+            )
+            yield Reason(Level.YELLOW, text)
+    for name, cves in c.blocks.items():
+        if name in active or (certain and not present.intersection(cves)):
+            continue
+        text = Text(
+            "The block of {name} because of {names} is gone.", name=name, names=_names(cves)
+        )
+        yield Reason(Level.RED, text)
+    yield Reason(Level.GREEN, Text("There is no workaround on this server."))
+    yield from _incomplete(block, block.blocked)
+
+
 @rule("cves")
 def _cves(c: Context) -> Found:
     report = c.report
     if report is None:
         yield _unknown(Text("Vulnerabilities were not checked yet."))
         return
-    ids = report.ids
+    # What a blocked module prevents is the subject of the rule for workarounds.
+    ids = {key: found - report.ids["mitigated"] for key, found in report.ids.items()}
     exploited = sorted(ids["exploited"])
     for limit, found, text in (
         (c.limits.exploited_cves, exploited, Text("Exploited CVEs: {count} ({names})")),

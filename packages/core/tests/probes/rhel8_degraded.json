@@ -521,6 +521,10 @@
     "backup": {
       "status": "unsupported",
       "reason": "no container engine in use"
+    },
+    "modules": {
+      "status": "unsupported",
+      "reason": "no container engine in use"
     }
   }
 }

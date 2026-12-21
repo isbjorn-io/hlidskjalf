@@ -16,7 +16,7 @@ from hlidskjalf_core.text import Text
 # Read by the rules, which name what is missing in them.
 _RATED = {
     "identity", "reboot", "packages", "services", "filesystems", "memory", "load", "certs",
-    "containers", "backup",
+    "containers", "backup", "modules",
 }  # fmt: skip
 
 

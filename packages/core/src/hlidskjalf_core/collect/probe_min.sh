@@ -130,7 +130,7 @@ printf '    },\n'
 
 for _block in reboot packages update_automation services filesystems memory \
               load disk_health sshd sudo accounts listening_sockets firewall \
-              mac world_writable certs time_sync dns containers backup logs; do
+              mac world_writable certs time_sync dns containers backup modules logs; do
     emit_unsupported "$_block"
     [ "$_block" = "logs" ] || printf ','
     printf '\n'

@@ -79,6 +79,7 @@ START, RESULT = "start", "result"
 # And the others.
 APPROVAL, BEGIN, PREFLIGHT, END = "approval", "begin", "preflight", "end"
 REBOOT, REBOOTED, FOLLOW_UP = "reboot", "rebooted", "followup"
+UNBLOCK = "unblock"
 
 
 class Database:
@@ -236,6 +237,25 @@ class Database:
     def job_result(self, name: str) -> Any:
         row = self._connection.execute("SELECT result FROM jobs WHERE id = ?", (name,)).fetchone()
         return json.loads(row[0]) if row and row[0] else None
+
+    def blocks(self, host: str) -> dict[str, list[str]]:
+        """Kernel modules that should be blocked, by what this app did on the server."""
+        rows = self._connection.execute(
+            "SELECT finished_at AS at, json_extract(request, '$.action'), "
+            "json_extract(request, '$.modules') FROM jobs WHERE host = :host "
+            "AND json_extract(request, '$.action') IN ('block', 'unblock') "
+            "AND json_extract(result, '$.state') = 'done' "
+            "UNION ALL SELECT at, 'unblock', json_extract(payload, '$.modules') FROM protocol "
+            "WHERE host = :host AND kind = :kind AND json_extract(payload, '$.done') ORDER BY at",
+            {"host": host, "kind": UNBLOCK},
+        )
+        found: dict[str, list[str]] = {}
+        for _, action, modules in rows:
+            for module in json.loads(modules):
+                found.pop(module["name"], None)
+                if action == "block":
+                    found[module["name"]] = module["cves"]
+        return found
 
     # --- the protocol -------------------------------------------------------------------
 

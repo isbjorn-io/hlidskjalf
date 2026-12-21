@@ -19,8 +19,10 @@ from hlidskjalf_core.storage import (
     REBOOTED,
     RESULT,
     START,
+    UNBLOCK,
     Database,
 )
+from hlidskjalf_core.text import Text
 
 
 @dataclass
@@ -44,6 +46,9 @@ class ServerRecord:
     # The boot that the restart was to end.
     boot: str = ""
     follow_up: FollowUp | None = None
+    # Whether blocks of kernel modules were undone after the update, and if not, why.
+    unblocked: bool | None = None
+    unblock_reason: Text | None = None
 
     @property
     def unfinished(self) -> bool:
@@ -109,3 +114,6 @@ def _add(server: ServerRecord, kind: str, moment: dt.datetime, payload: dict[str
         server.rebooted_at = moment
     elif kind == FOLLOW_UP:
         server.follow_up = FollowUp.model_validate(payload)
+    elif kind == UNBLOCK:
+        server.unblocked = payload["done"]
+        server.unblock_reason = payload["reason"] and Text.model_validate(payload["reason"])

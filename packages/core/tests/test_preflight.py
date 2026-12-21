@@ -35,7 +35,7 @@ def answer(**more):
     space = dict.fromkeys(("/", "/usr", "/var", "/boot"), disk())
     values = {"state": "checked", "systemd": True, "jobs": [], "busy": [], "space": space}
     running = {"boot": "b1", "system": "running", "units": {"a.service": {}}, "config_files": {}}
-    values["running"] = running
+    values["running"], values["modules"] = running, {}
     return values | {"broken": "", "conflicts": "", "unchecked": ""} | more
 
 

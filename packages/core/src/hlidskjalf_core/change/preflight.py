@@ -13,7 +13,7 @@ from collections.abc import Iterator
 from typing import Any
 
 from hlidskjalf_core.change import observe, policies
-from hlidskjalf_core.change.models import CHECKS, Check, Look, Plan, Preflight, Result
+from hlidskjalf_core.change.models import Check, Look, Plan, Preflight, Result
 from hlidskjalf_core.change.policies import HostPolicies
 from hlidskjalf_core.collect.service import State
 from hlidskjalf_core.credentials import Credentials
@@ -52,7 +52,13 @@ def check(
     """
     host = plan.host
     answer, state = observe.ask(
-        workspace, database, host, plan.manager, credentials=credentials, cancel=cancel
+        workspace,
+        database,
+        host,
+        plan.manager,
+        modules=[module.name for module in plan.modules],
+        credentials=credentials,
+        cancel=cancel,
     )
     now = dt.datetime.now(dt.UTC)
     try:
@@ -91,9 +97,10 @@ def judge(
         "services": _services(state, ratings["services"], before) if state else _not_asked(),
         "backup": _rated(ratings["backup"]) if state else _not_asked(),
         "automation": _automation(state) if state else _not_asked(),
+        "module": _modules(plan, answer["modules"]) if checked else _not_asked(),
     }
     checks = []
-    for name in CHECKS:
+    for name in plan.checks:
         results = sorted(found[name], key=lambda entry: _ORDER.index(entry[0]))
         if results[0][0] is not _PASSED:
             results = [entry for entry in results if entry[0] is not _PASSED]
@@ -138,6 +145,9 @@ def _rights(answer: dict[str, Any]) -> Found:
 def _plan(plan: Plan) -> Found:
     if plan.problem:
         yield _BLOCKED, Text("There is no usable plan: {reason}", reason=plan.problem)
+    elif plan.action != "update":
+        yield _PASSED, Text("The plan changes no packages.")
+        return
     elif not plan.changes:
         yield _BLOCKED, Text("The plan contains no changes.")
         return
@@ -360,6 +370,62 @@ def _automation(state: State) -> Found:
         )
     else:
         yield _PASSED, Text("The server does not install updates by itself.")
+
+
+# --- kernel modules -----------------------------------------------------------
+
+
+def _modules(plan: Plan, answers: dict[str, dict[str, Any]]) -> Found:
+    for module in plan.modules:
+        name, found = module.name, answers[module.name]
+        if plan.action == "unblock":
+            yield from _unblock(plan, name, found)
+            continue
+        if found["container"]:
+            yield _BLOCKED, Text("The kernel belongs to the host of this container.")
+            continue
+        if found["builtin"]:
+            text = Text("{name} is built into the kernel and cannot be blocked.", name=name)
+            yield _BLOCKED, text
+            continue
+        if found["holders"]:
+            text = Text(
+                "Other modules need {name} and would be missing after the next restart: {names}",
+                name=name,
+                names=observe.names(found["holders"]),
+            )
+            yield _BLOCKED, text
+        elif found["needed"]:
+            text = Text("The server needs {name} for its disks or its network.", name=name)
+            yield _BLOCKED, text
+        elif found["used"]:
+            text = Text(
+                "{name} is in use. The block only takes effect after a restart, until then "
+                "the server stays vulnerable.",
+                name=name,
+            )
+            yield _WARNING, text
+        if not found["exists"]:
+            yield _WARNING, Text("The running kernel has no module {name}.", name=name)
+        elif found["blocked"] and not found["own"]:
+            yield _WARNING, Text("{name} is blocked already, by another file.", name=name)
+        for effect in module.effects:
+            yield _WARNING, effect
+        yield _PASSED, Text("{name} can be blocked right away.", name=name)
+
+
+def _unblock(plan: Plan, name: str, found: dict[str, Any]) -> Found:
+    if not found["own"]:
+        yield _BLOCKED, Text("There is no block of {name} by Hlidskjalf.", name=name)
+    if plan.remaining:
+        names = observe.names(cve.id for cve in plan.remaining)
+        yield (
+            _WARNING,
+            Text("Without the block the server is vulnerable again: {names}", names=names),
+        )
+    elif not plan.compared:
+        yield _UNKNOWN, Text("It is unknown whether the running kernel is fixed.")
+    yield _PASSED, Text("The running kernel is not vulnerable any more.")
 
 
 # --- helpers ------------------------------------------------------------------

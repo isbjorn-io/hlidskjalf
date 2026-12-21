@@ -94,7 +94,7 @@ def test_an_open_workspace_shows_all_parts(app, window):
     window.page.table.selectRow(0)
     page = window.page
     assert page.details.title.text() == "web1"
-    assert page.details.ratings.rowCount() == 12
+    assert page.details.ratings.rowCount() == 13
     until(app, lambda: page.unchecked.table.rowCount())
     assert "unknown: 2" in page.summary.text()
     assert page.tabs.tabText(2) == f"Not checked ({page.unchecked.table.rowCount()})"

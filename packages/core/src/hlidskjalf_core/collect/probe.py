@@ -168,6 +168,7 @@ BLOCKS = [
     "disk_health",
     "containers",
     "backup",
+    "modules",
 ]
 
 
@@ -2801,6 +2802,82 @@ def _fedora_advisories(ctx):
 
 
 # ============================================================================
+# kernel modules
+# ============================================================================
+
+# A file in an earlier folder replaces one of the same name in a later one.
+MODPROBE_FOLDERS = (
+    "/etc/modprobe.d",
+    "/run/modprobe.d",
+    "/usr/local/lib/modprobe.d",
+    "/usr/lib/modprobe.d",
+    "/lib/modprobe.d",
+)
+LOADED_MODULES = "/proc/modules"
+_NOTHING = re.compile(r"(/usr)?/bin/(false|true)\Z")
+
+
+def probe_modules(ctx):
+    """Kernel modules that cannot be loaded, whoever decided that, and whether they still are."""
+    res = ctx.runner.run(["systemd-detect-virt", "--container"], timeout=3)
+    if res.out.strip() not in ("", "none"):
+        return unsupported("the kernel belongs to the host of this container")
+    try:
+        with io.open(LOADED_MODULES, encoding="utf-8", errors="replace") as handle:
+            loaded = set(line.split()[0] for line in handle if line.strip())
+    except (IOError, OSError) as exc:
+        return failed("the loaded modules are unknown: %s" % exc)
+    files, unreadable, commands = {}, [], {}
+    for folder in MODPROBE_FOLDERS:
+        try:
+            names = os.listdir(folder)
+        except FileNotFoundError:
+            continue
+        except OSError:
+            unreadable.append(folder)
+            continue
+        for name in names:
+            if name.endswith(".conf"):
+                files.setdefault(name, os.path.join(folder, name))
+    for path in sorted(files.values()):
+        try:
+            with io.open(path, encoding="utf-8", errors="replace") as handle:
+                text = handle.read(MAX_FILE_BYTES).replace("\\\n", " ")
+        except (IOError, OSError):
+            unreadable.append(path)
+            continue
+        for line in text.splitlines():
+            words = line.split(None, 2)
+            if len(words) == 3 and words[0] == "install":
+                entry = (path, words[2].strip(), text)
+                commands.setdefault(words[1].replace("-", "_"), []).append(entry)
+    blocked = []
+    for name, entries in sorted(commands.items()):
+        if not all(_NOTHING.match(command) for _, command, _ in entries):
+            continue
+        own = [entry for entry in entries if _own_block(entry[0], name)]
+        path, _, text = (own or entries)[0]
+        blocked.append(
+            {
+                "name": name,
+                "file": path,
+                "own": bool(own),
+                "loaded": name in loaded,
+                "cves": sorted(set(re.findall(r"CVE-\d{4}-\d{4,}", text)))[:CAP_LIST],
+            }
+        )
+    blocked.sort(key=lambda entry: (not entry["own"], not entry["cves"], entry["name"]))
+    data = {"blocked": capped(blocked, CAP_CONTAINERS)}
+    if unreadable:
+        return degraded("not allowed to read %s" % ", ".join(unreadable[:3]), data)
+    return ok(data)
+
+
+def _own_block(path, name):
+    return path == os.path.join(MODPROBE_FOLDERS[0], "hlidskjalf-%s.conf" % name)
+
+
+# ============================================================================
 # assembly
 # ============================================================================
 
@@ -2824,6 +2901,7 @@ PROBES = [
     ("certs", probe_certs),
     ("containers", probe_containers),
     ("backup", probe_backup),
+    ("modules", probe_modules),
     ("logs", probe_logs),
     # Last on purpose: the two most likely to spend their whole budget.
     ("world_writable", probe_world_writable),

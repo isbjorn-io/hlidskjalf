@@ -1,6 +1,7 @@
 # SPDX-License-Identifier: Apache-2.0
 """Every rule has to be able to say green, yellow, red and unknown."""
 
+import dataclasses
 import datetime as dt
 
 import pytest
@@ -209,9 +210,59 @@ def finding(cve="CVE-1", **more):
     return Finding(id=cve, package="p", installed="1", **more)
 
 
-def report(*findings, gaps=(), age=1):
+def report(*findings, gaps=(), age=1, kernel_known=True):
     then = NOW - dt.timedelta(days=age)
-    return Report(findings=findings, gaps=gaps, database_at=then, packages_at=NOW)
+    values = {"database_at": then, "packages_at": NOW, "kernel_known": kernel_known}
+    return Report(findings=findings, gaps=gaps, **values)
+
+
+def module(**more):
+    return ok(blocked=many({"name": "tls", "own": True, "cves": ["CVE-1"], **more}))
+
+
+# What the server says, the vulnerabilities, what the app blocked, and the result.
+WORKAROUNDS = [
+    (ok(blocked=many()), None, {}, GREEN, "no workaround"),
+    # Distributions block modules as well, without a vulnerability that we know of.
+    (module(own=False, cves=[], name="floppy"), None, {}, GREEN, "no workaround"),
+    (module(), None, {}, YELLOW, "waiting for an update"),
+    (module(), report(finding()), {}, YELLOW, "waiting for an update"),
+    (module(own=False, cves=[]), report(), {}, YELLOW, "CVE-2026-145930, which is not"),
+    (module(), report(finding(fixed="2")), {}, YELLOW, "There is an update now"),
+    (module(), report(), {}, YELLOW, "not reported any more"),
+    # Ubuntu blocks algif_aead itself. That matters only while a server is affected.
+    (module(own=False, name="algif_aead"), report(), {}, GREEN, "no workaround"),
+    (module(own=False, name="algif_aead"), None, {}, GREEN, "no workaround"),
+    (module(own=False, name="algif_aead"), report(finding()), {}, YELLOW, "waiting"),
+    # Fedora does not tell which vulnerabilities its kernel has.
+    (module(), report(kernel_known=False), {}, YELLOW, "is unknown"),
+    (ok(blocked=many()), report(kernel_known=False), {"tls": ["CVE-1"]}, RED, "is gone"),
+    (module(loaded=True), report(finding()), {}, RED, "no effect"),
+    (module(loaded=True), report(), {}, YELLOW, "not reported any more"),
+    (ok(blocked=many()), report(finding()), {"tls": ["CVE-1"]}, RED, "is gone"),
+    (ok(blocked=many()), None, {"tls": ["CVE-1"]}, RED, "is gone"),
+    (ok(blocked=many()), report(), {"tls": ["CVE-1"]}, GREEN, "no workaround"),
+    (ABSENT, None, {}, NOTHING, "no workaround"),
+    (ABSENT, None, {"tls": ["CVE-1"]}, UNKNOWN, "not there"),
+    (FAILED, None, {}, UNKNOWN, "broken"),
+    (partly(blocked=many()), None, {}, UNKNOWN, "not allowed"),
+]
+
+
+@pytest.mark.parametrize(("block", "found", "made", "level", "text"), WORKAROUNDS)
+def test_workarounds(block, found, made, level, text):
+    answer = dataclasses.replace(state(modules=block), blocks=made)
+    rating = rate(answer, found)["workarounds"]
+    assert rating.level is level and text in str(rating.reasons[0].text)
+
+
+def test_a_mitigated_vulnerability_no_longer_counts_as_urgent():
+    urgent = {"severity": "CRITICAL", "exploited": True}
+    assert rate(state(), report(finding(**urgent)))["cves"].level is RED
+    assert rate(state(), report(finding(**urgent, workaround="tls")))["cves"].level is GREEN
+    both = report(finding(**urgent, workaround="tls"), finding("CVE-2", exploited=True))
+    (reason, *_) = rate(state(), both)["cves"].reasons
+    assert "CVE-2" in str(reason.text) and "CVE-1" not in str(reason.text)
 
 
 CVES = [
@@ -255,6 +306,7 @@ def test_every_rule_is_tested_with_every_level():
     # These two reds depend on more than one block and have their own tests.
     tested["reboot"].add(RED)
     tested["cves"] = {level for _, level in CVES}
+    tested["workarounds"] = {level for *_, level, _ in WORKAROUNDS}
     tested["reachable"] = {level for _, level in REACHABLE}
     assert set(tested) == set(RULES)
     for rule, levels in tested.items():

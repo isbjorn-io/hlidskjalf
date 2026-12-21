@@ -29,7 +29,7 @@ Folgen für den Plan:
 4. Die App verspricht kein Zurückrollen. Der Plan nennt vorab, was sich zurücknehmen lässt, und fragt nach Backup oder Snapshot.
 5. Während das Update läuft, meldet `dpkg` kurzzeitig offene Abhängigkeiten. Nachgeprüft wird deshalb erst nach dem Ende der Einheit.
 
-Noch nicht geprüft: ein Modul, das gerade benutzt wird. Das gehört in Paket 6. `dnf` 5, AlmaLinux 8, Debian mit Updates und voller Speicher sind seit Paket 1 geprüft.
+Ein Modul, das gerade benutzt wird, ist seit Paket 6 geprüft. `dnf` 5, AlmaLinux 8, Debian mit Updates und voller Speicher sind seit Paket 1 geprüft.
 
 ## Ablauf
 
@@ -222,6 +222,27 @@ Zuerst ein Typ: Kernel-Modul sperren, mit eigener Datei unter `/etc/modprobe.d` 
 Der Zustand „abgemildert, wartet auf Fix“ erscheint in CVE-Liste und Ampel (gelb). Ist ein Update da, nimmt der Plan das Entfernen der Sperre mit auf. Entfernt wird sie erst, wenn der korrigierte Kernel läuft. Bei jeder Abfrage prüft die App, ob die Sperre noch wirkt.
 
 Fertig, wenn der kTLS-Fall auf allen drei Test-VMs von der Sperre bis zum Entfernen durchläuft.
+
+Umgesetzt mit diesen Festlegungen:
+
+- Die Sperre ist die Datei `/etc/modprobe.d/hlidskjalf-MODUL.conf` mit `install MODUL /bin/false`. Sie durchläuft denselben Weg wie ein Update: Plan, Vorprüfung, Freigabe, Ausführung, Nachprüfung.
+- Gesperrt werden nur Module aus der gepflegten Liste oder aus `module_workarounds` in `policies.yaml` (`cve`, `module`, `source`). Die Liste hat bisher einen Eintrag: `tls` für CVE-2026-145930, Quelle ist die Seite von Ubuntu.
+- Abgelehnt wird die Sperre, wenn das Modul fest im Kernel steckt, wenn der Server es für Datenträger oder Netzwerk braucht, wenn andere geladene Module es brauchen oder wenn der Kernel dem Host eines Containers gehört. `bonding` zum Beispiel braucht `tls` und würde nach dem nächsten Neustart fehlen.
+- Wird das Modul benutzt, wirkt die Sperre erst nach einem Neustart. Bis dahin können auch neue Programme es benutzen. Das steht in der Vorprüfung, und die Ampel ist bis dahin rot.
+- Eine abgemilderte CVE macht die Ampel nicht mehr als CVE rot oder gelb, sondern über die eigene Regel „Workarounds“ gelb. Fehlt eine Sperre, die die App angelegt hat, ist diese Regel rot.
+- Von Hand angelegte Sperren erkennt die App bei Modulen der gepflegten Liste ebenfalls. Entfernen kann sie nur eigene.
+- Mit einem Update wird die Sperre entfernt, wenn der Neustart freigegeben war, die Nachprüfung bestanden ist und ein neuer Abgleich die CVE nicht mehr meldet. Sonst bleibt sie, und der Ablauf geht trotzdem weiter.
+- Ohne Update lässt sich eine Sperre mit einem eigenen Plan entfernen, auch wenn die CVE noch offen ist. Die Vorprüfung sagt das dann.
+
+Grenzen: Fedora nennt keine CVEs ohne Update. Dort schlägt die App die Sperre nicht von sich aus vor und entfernt sie nicht mit dem Update, beides geht aber mit einem eigenen Plan. Lädt schon das Startabbild (initramfs) ein Modul, wirkt die Sperre dort nicht. Nach einem freigegebenen Neustart meldet die Nachprüfung das.
+
+Geprüft am 2026-12-21 auf VMs:
+
+- Debian 13, echter Fall: `tls` war in Benutzung und wurde mit Neustart gesperrt. Das Kernel-Update auf 6.12.122 löste die Sperre danach selbst.
+- Ubuntu 24.04, AlmaLinux 8 und 9: Für CVE-2026-145930 gibt es dort noch keinen korrigierten Kernel. Bis zur Sperre lief der echte Fall. Der ganze Weg bis zum Entfernen ist mit einer anderen, schon behobenen Kernel-CVE nachgestellt.
+- Fedora 44: Sperre, Update und Entfernen mit eigenem Plan.
+- Auf allen fünf Systemen scheiterte nach der Sperre sowohl `modprobe` als auch die Anforderung über einen Socket mit root.
+- Ubuntu mit geladenem `bonding`: Die Vorprüfung lehnte die Sperre ab. Eine von Hand angelegte und eine von Hand gelöschte Sperre wurden auf Ubuntu und Fedora erkannt.
 
 ### 7. Oberfläche
 

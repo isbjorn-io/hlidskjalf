@@ -77,6 +77,17 @@ class Risk(_Rule):
     cves: list[Name] = Field(min_length=1)
 
 
+class ModuleWorkaround(BaseModel):
+    """An own addition to the list of vulnerabilities that a blocked kernel module prevents."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    cve: Annotated[str, StringConstraints(pattern=r"^CVE-\d{4}-\d{4,}$")]
+    # As /proc/modules calls it, which never contains a "-".
+    module: Annotated[str, StringConstraints(pattern=r"^[A-Za-z0-9][A-Za-z0-9_]*$")]
+    source: Name
+
+
 class Policies(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
@@ -85,6 +96,7 @@ class Policies(BaseModel):
     held_packages: list[Hold] = Field(default_factory=list)
     maintenance_windows: list[Window] = Field(default_factory=list)
     accepted_risks: list[Risk] = Field(default_factory=list)
+    module_workarounds: list[ModuleWorkaround] = Field(default_factory=list)
 
     @property
     def rules(self) -> list[_Rule]:
