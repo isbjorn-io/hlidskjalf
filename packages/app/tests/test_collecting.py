@@ -6,13 +6,15 @@ import time
 
 import pytest
 from hlidskjalf.dialogs import CredentialsDialog
-from hlidskjalf.states import describe
+from hlidskjalf.states import _title, describe
 from hlidskjalf.window import MainWindow
 from hlidskjalf_core.collect import runner
 from hlidskjalf_core.cve import service as cve
 from hlidskjalf_core.cve.models import Finding, Gap, Report
 from hlidskjalf_core.errors import CveError, SecretsUnavailable
 from hlidskjalf_core.inventory import Host
+from hlidskjalf_core.rating.rules import RULES, Rating
+from hlidskjalf_core.rating.thresholds import Level
 from hlidskjalf_core.registry import Registry
 
 
@@ -46,9 +48,9 @@ class Servers:
             if host.startswith("bad"):
                 on_result(runner.unreachable(host, "ssh_refused", "<b>refused</b>"))
             else:
-                on_result(
-                    runner.Result(host, {"schema_version": 1, "probe_mode": "full", "probes": {}})
-                )
+                probes = {"memory": {"status": "ok", "data": {"used_percent": 40}}}
+                document = {"schema_version": 1, "probe_mode": "full", "probes": probes}
+                on_result(runner.Result(host, document))
         if self.hold:
             assert cancel.wait(20)
             on_result(runner.unreachable(hosts[0], "dns", "too late"))
@@ -93,10 +95,10 @@ def cell(window, row, column):
 
 def test_opening_queries_the_servers_and_shows_the_reason(app, window, servers):
     until(app, lambda: servers.rounds and idle(window))
-    assert cell(window, 0, 1) == "no data: connection refused" and cell(window, 0, 3)
-    assert window.page.table.item(0, 1).toolTip() == "&lt;b&gt;refused&lt;/b&gt;"
-    assert cell(window, 1, 1).startswith("reachable, incomplete")
-    assert "bad1" not in window.page.table.item(1, 1).toolTip()
+    assert cell(window, 0, 2) == "no data: connection refused" and cell(window, 0, 4)
+    assert window.page.table.item(0, 2).toolTip() == "&lt;b&gt;refused&lt;/b&gt;"
+    assert cell(window, 1, 2).startswith("reachable, incomplete")
+    assert "bad1" not in window.page.table.item(1, 2).toolTip()
 
 
 def test_the_last_state_is_shown_after_reopening(app, window, servers, monkeypatch):
@@ -105,7 +107,7 @@ def test_the_last_state_is_shown_after_reopening(app, window, servers, monkeypat
     window.close_workspace()
     window.open_workspace(window.registry.entries()[0].root)
     until(app, lambda: idle(window))
-    assert "connection refused" in cell(window, 0, 1)
+    assert "connection refused" in cell(window, 0, 2)
 
 
 def test_queries_repeat_after_the_interval(app, window, servers):
@@ -127,7 +129,7 @@ def test_a_running_query_can_be_stopped_and_does_not_block_anything(app, window,
     until(app, lambda: len(window.page.hosts) == 3)
     window.page.cancel.click()
     until(app, lambda: idle(window))
-    assert "refused" in cell(window, 0, 1), "nothing from after the cancellation"
+    assert "refused" in cell(window, 0, 2), "nothing from after the cancellation"
     assert window.page.refresh.isEnabled()
 
 
@@ -200,9 +202,9 @@ def test_vulnerabilities_follow_every_query_and_download_only_on_request(
     monkeypatch.setattr(cve, "check", check)
     window.refresh()
     until(app, lambda: len(checks) == 1 and idle(window))
-    assert cell(window, 1, 2) == "critical 1, high 0, not checked 1"
-    assert cell(window, 0, 2) == "not checked yet"
-    details = window.page.table.item(1, 2).toolTip()
+    assert cell(window, 1, 3) == "critical 1, high 0, not checked 1"
+    assert cell(window, 0, 3) == "not checked yet"
+    details = window.page.table.item(1, 3).toolTip()
     assert "CVE-1 &lt;b&gt;: no update yet" in details
     assert "Not checked: The image x was not examined yet." in details
     window.page.check.click()
@@ -216,4 +218,24 @@ def test_vulnerabilities_follow_every_query_and_download_only_on_request(
     window.refresh()
     until(app, lambda: not window.page.refresh_problem.isHidden())
     assert "Trivy was not found." in window.page.refresh_problem.text()
-    assert "refused" in cell(window, 0, 1), "the state of the servers is still shown"
+    assert "refused" in cell(window, 0, 2), "the state of the servers is still shown"
+
+
+def test_the_rating_names_reasons_and_follows_the_thresholds(app, window, servers):
+    until(app, lambda: servers.rounds and idle(window))
+    assert cell(window, 0, 1).startswith("red 1, unknown")
+    details = window.page.table.item(0, 1).toolTip()
+    assert "Reachability (red): The server does not answer" in details
+    assert details.count("There is no current data.") == 1, "same reasons share a line"
+    assert not window.page.table.item(0, 1).icon().isNull()
+
+    file = window.workspace.root / "workspace.yaml"
+    before = cell(window, 1, 1)
+    file.write_text(file.read_text() + "thresholds:\n  memory_percent: {yellow: 0, red: 0}\n")
+    until(app, lambda: cell(window, 1, 1) != before)
+    assert "Memory (red)" in window.page.table.item(1, 1).toolTip()
+
+
+def test_every_rule_has_a_title(app):
+    for name in RULES:
+        assert _title(Rating(name, Level.GREEN))

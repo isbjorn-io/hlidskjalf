@@ -2,25 +2,16 @@
 from __future__ import annotations
 
 import datetime as dt
-from typing import Any
 
 from pydantic import BaseModel, ConfigDict, Field
+
+from hlidskjalf_core.text import Text
 
 SEVERITIES = ("CRITICAL", "HIGH", "MEDIUM", "LOW", "UNKNOWN")
 
 
-class Gap(BaseModel):
-    """Something that was not checked. Template and parameters stay separate for translation."""
-
-    template: str
-    params: dict[str, Any] = Field(default_factory=dict)
-
-    def __init__(self, template: str, **params: Any) -> None:
-        # Also called by pydantic with the stored form.
-        super().__init__(template=template, params=params.pop("params", None) or params)
-
-    def __str__(self) -> str:
-        return self.template.format(**self.params)
+class Gap(Text):
+    """Something that was not checked."""
 
 
 class Finding(BaseModel):

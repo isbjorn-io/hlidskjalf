@@ -76,7 +76,7 @@ def test_the_window_stays_responsive_while_ansible_runs(app, opened):
         longest, last = max(longest, now - last), now
         time.sleep(0.001)
     assert longest < 0.25
-    assert opened.page.table.item(0, 4).text() == "10.0.0.1"
+    assert opened.page.table.item(0, 5).text() == "10.0.0.1"
     opened.remove_host("web1")
     until(app, lambda: names(opened) == [])
 

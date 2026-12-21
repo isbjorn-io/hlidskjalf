@@ -13,6 +13,9 @@ _catalog: dict[str, str] = {}
 
 def tr(text: str, **params: object) -> str:
     text = _catalog.get(text, text)
+    for name, value in params.items():
+        if isinstance(value, float):
+            params[name] = QLocale().toString(value, "g", 6)
     return text.format(**params) if params else text
 
 

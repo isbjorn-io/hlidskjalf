@@ -138,6 +138,48 @@ Regeln für alle Werte aus dem Konzept, jeweils mit Grund und Schwelle. Schwelle
 
 Fertig, wenn jede Regel Tests für grün, gelb, rot und unbekannt hat.
 
+Umgesetzt sind zwölf Regeln. Die Vorgaben lassen sich je Arbeitsbereich in `workspace.yaml` ändern:
+
+| Regel | Schlüssel | Gelb | Rot |
+|---|---|---|---|
+| Speicherplatz und Inodes in Prozent | `disk_percent` | ab 80 | ab 90 |
+| Arbeitsspeicher in Prozent | `memory_percent` | ab 90 | ab 95 |
+| Last je Prozessor, Mittel über 15 Minuten | `load_per_cpu` | ab 1 | ab 2 |
+| fehlgeschlagene oder ständig neu startende Dienste | `failed_services` | ab 1 | ab 3 |
+| ausstehender Neustart, Tage seit dem letzten Start | `reboot_days` | sofort | ab 90 |
+| Supportende in Tagen | `support_days` | unter 180 | abgelaufen |
+| Alter des Backups in Stunden | `backup_hours` | ab 26 | ab 72 |
+| Restlaufzeit von Zertifikaten in Tagen | `certificate_days` | unter 21 | unter 7 |
+| Neustarts eines in der letzten Stunde gestarteten Containers | `container_restarts` | ab 3 | ab 10 |
+| ausstehende Sicherheitsupdates, Tage seit dem letzten Update | `update_days` | sofort | ab 30 |
+| ausgenutzte CVEs (KEV) | `exploited_cves` | – | ab 1 |
+| kritische CVEs mit verfügbarem Fix | `critical_cves_fixable` | – | ab 1 |
+| kritische CVEs ohne Update | `critical_cves_unfixed` | ab 1 | – |
+| hohe CVEs mit verfügbarem Fix | `high_cves_fixable` | ab 1 | – |
+
+```yaml
+thresholds:
+  disk_percent: {red: 95}      # Gelb bleibt bei 80
+  backup_hours: {yellow: 170, red: 200}
+  update_days: {red: null}     # nie rot
+```
+
+Ohne Schwelle gelten:
+
+- Rot: Server antwortet nicht, Backup fehlt, ist leer oder fehlgeschlagen, Container startet ständig neu oder meldet „unhealthy“.
+- Gelb: Container ist gestoppt, obwohl er laufen soll, oder endete mit einem Fehler. Ein Dateisystem ist nur lesbar eingehängt. Die Abfrage scheiterte auf dem Server.
+- Unbekannt: Anmeldung abgelehnt, Hostschlüssel fremd, Name nicht auflösbar. Das sagt nichts über den Zustand des Servers.
+
+Weitere Festlegungen:
+
+- Das Gesamtergebnis ist das schlechteste Einzelergebnis in der Reihenfolge rot, gelb, unbekannt, grün. Was nicht prüfbar war, verhindert also grün.
+- Gute Nachrichten veralten: Nach 24 Stunden (`data_hours`), bei Paketdaten nach 48 Stunden (`package_data_hours`) und bei Schwachstellendaten nach drei Tagen (`cve_data_days`) wird aus grün unbekannt. Gelb und rot bleiben.
+- Unter Debian fehlt der Hinweis auf einen nötigen Neustart je nach installierten Paketen. Die App vergleicht deshalb zusätzlich den laufenden mit dem neuesten installierten Kernel.
+- Zertifikate sucht die App unter `/etc/ssl`, `/etc/pki` und bei Let's Encrypt. Mitgelieferte Zertifizierungsstellen und abgelöste Let's-Encrypt-Zertifikate zählen nicht. Zertifikate an anderen Orten, etwa unter `/etc/nginx`, findet sie nicht. Den Ordner `/etc/pki/rsyslog` meldet sie nicht als gesperrt, weil er normalerweise leer ist.
+- Dringende CVEs, die nur in den Daten von Red Hat stehen, ergeben unbekannt.
+
+Noch offen: Regel für aktive Workarounds (kommt mit Schritt 2), Einstellung der Schwellen in der Oberfläche und die Angabe, ob ein Server von außen erreichbar ist (beides Paket 6).
+
 ### 6. Oberfläche
 
 Übersicht mit Ampeln, Serverdetails, CVE-Liste mit Filter, Bereich „Nicht geprüft“, Terminal und Einstellungen. Der aktive Arbeitsbereich ist immer sichtbar, produktive sind farblich markiert. Deutsch und Englisch.

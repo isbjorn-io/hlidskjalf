@@ -3,11 +3,14 @@
 
 from __future__ import annotations
 
+import datetime as dt
 from html import escape
 
 from hlidskjalf_core.collect.models import BLOCK_NAMES, ProbeStatus
 from hlidskjalf_core.collect.service import State
 from hlidskjalf_core.cve.models import Report
+from hlidskjalf_core.rating.rules import Rating, Reason, evaluate, overall
+from hlidskjalf_core.rating.thresholds import Level, Thresholds
 
 from hlidskjalf.i18n import tr
 
@@ -60,6 +63,62 @@ def describe_report(report: Report | None) -> tuple[str, str]:
         lines.append(tr("Affected according to Red Hat, to be verified: {count}", count=hints))
     lines += [f"{tr('Not checked')}: {tr(gap.template, **gap.params)}" for gap in report.gaps]
     return ", ".join(parts), _tooltip(lines)
+
+
+def describe_rating(
+    state: State | None, report: Report | None, limits: Thresholds
+) -> tuple[Level, str, str]:
+    """The overall level, how many rules led to it, and everything that is not green."""
+    ratings = evaluate(state, report, limits, dt.datetime.now(dt.UTC))
+    level = overall(ratings)
+    if state is None:
+        return level, tr("unknown"), ""
+    words = {
+        Level.RED: tr("red"),
+        Level.YELLOW: tr("yellow"),
+        Level.UNKNOWN: tr("unknown"),
+    }
+    counts = [
+        f"{word} {count}"
+        for key, word in words.items()
+        if (count := sum(rating.level is key for rating in ratings))
+    ]
+    # Rules with the same reason share a line, such as all of a silent server.
+    lines: dict[str, list[str]] = {}
+    for rating in sorted(ratings, key=lambda rating: list(Level).index(rating.level)):
+        if rating.level in words:
+            reasons = " ".join(_reason(reason) for reason in rating.reasons)
+            lines.setdefault(f"({words[rating.level]}): {reasons}", []).append(_title(rating))
+    details = [f"{', '.join(titles)} {text}" for text, titles in lines.items()]
+    return level, ", ".join(counts) or tr("green"), _tooltip(details)
+
+
+def _reason(reason: Reason) -> str:
+    text = tr(reason.text.template, **reason.text.params)
+    if reason.limit is None or reason.level not in (Level.RED, Level.YELLOW):
+        return text
+    limit = float(reason.limit)
+    if reason.below:
+        return f"{text} [{tr('limit: below {limit}', limit=limit)}]"
+    return f"{text} [{tr('limit: from {limit}', limit=limit)}]"
+
+
+def _title(rating: Rating) -> str:
+    titles = {
+        "reachable": tr("Reachability"),
+        "disk": tr("Disk space"),
+        "memory": tr("Memory"),
+        "load": tr("Load"),
+        "services": tr("Services"),
+        "reboot": tr("Reboot"),
+        "support": tr("End of support"),
+        "backup": tr("Backup"),
+        "certificates": tr("Certificates"),
+        "containers": tr("Containers"),
+        "updates": tr("Updates"),
+        "cves": tr("Vulnerabilities"),
+    }
+    return titles[rating.rule]
 
 
 def _tooltip(lines: list[str]) -> str:

@@ -162,6 +162,7 @@ class MainWindow(QMainWindow):
 
     def _minute_passed(self) -> None:
         self._minutes_left -= 1
+        self.page.show_ratings()
         if self._minutes_left <= 0 and not self.collector.running:
             self.refresh(automatic=True)
 

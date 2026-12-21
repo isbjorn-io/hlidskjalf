@@ -157,6 +157,114 @@ GERMAN = {
         "Die Liste {name} fehlt und fließt nicht in die Reihenfolge ein: {reason}"
     ),
     "The list {name} is {days} days old.": "Die Liste {name} ist {days} Tage alt.",
+    # Rating
+    "Rating": "Bewertung",
+    "red": "rot",
+    "yellow": "gelb",
+    "green": "grün",
+    "unknown": "unbekannt",
+    "limit: from {limit}": "Schwelle: ab {limit}",
+    "limit: below {limit}": "Schwelle: unter {limit}",
+    "Reachability": "Erreichbarkeit",
+    "Disk space": "Speicherplatz",
+    "Memory": "Arbeitsspeicher",
+    "Load": "Last",
+    "Services": "Dienste",
+    "Reboot": "Neustart",
+    "End of support": "Supportende",
+    "Backup": "Backup",
+    "Certificates": "Zertifikate",
+    "Containers": "Container",
+    "Updates": "Updates",
+    "Vulnerabilities": "Schwachstellen",
+    "The server was not queried yet.": "Der Server wurde noch nicht abgefragt.",
+    "There is no current data.": "Es gibt keine aktuellen Daten.",
+    "The data is {hours} hours old.": "Die Daten sind {hours} Stunden alt.",
+    "Not everything could be checked: {reason}": "Nicht alles war prüfbar: {reason}",
+    "Only {seen} of {total} were checked.": "Nur {seen} von {total} wurden geprüft.",
+    "Could not be checked: {reason}": "Nicht prüfbar: {reason}",
+    "Only basic data: there is no usable Python.": (
+        "Nur Grunddaten, weil ein nutzbares Python fehlt."
+    ),
+    "The server answers.": "Der Server antwortet.",
+    "The server cannot be queried: {reason}": "Der Server lässt sich nicht abfragen: {reason}",
+    "The query failed on the server: {reason}": (
+        "Die Abfrage ist auf dem Server fehlgeschlagen: {reason}"
+    ),
+    "The server does not answer: {reason}": "Der Server antwortet nicht: {reason}",
+    "{mount} is mounted read-only.": "{mount} ist nur lesbar eingehängt.",
+    "The size of {mount} is unknown.": "Die Größe von {mount} ist unbekannt.",
+    "{mount} is {percent} % full.": "{mount} ist zu {percent} % voll.",
+    "{mount} has used {percent} % of its inodes.": (
+        "Auf {mount} sind {percent} % der Inodes belegt."
+    ),
+    "No file systems were found.": "Es wurden keine Dateisysteme gefunden.",
+    "{percent} % of the memory is in use.": "{percent} % des Arbeitsspeichers sind belegt.",
+    "The load per processor is {load} on average over 15 minutes.": (
+        "Die Last je Prozessor beträgt im Mittel über 15 Minuten {load}."
+    ),
+    "Failed or constantly restarting services: {count} ({names})": (
+        "Fehlgeschlagene oder ständig neu startende Dienste: {count} ({names})"
+    ),
+    "No service failed.": "Kein Dienst ist fehlgeschlagen.",
+    "Kernel {newest} is installed, but {running} is running.": (
+        "Kernel {newest} ist installiert, aber {running} läuft."
+    ),
+    "Updates need a reboot: {names}": "Updates brauchen einen Neustart: {names}",
+    "Updates need a reboot.": "Updates brauchen einen Neustart.",
+    "It is unknown whether a reboot is needed.": "Unbekannt, ob ein Neustart nötig ist.",
+    "No reboot is needed.": "Kein Neustart nötig.",
+    "The end of support of this system is unknown.": (
+        "Das Supportende dieses Systems ist unbekannt."
+    ),
+    "Support for {system} ended on {date}.": "Der Support für {system} endete am {date}.",
+    "{system} is supported until {date}.": "{system} wird bis {date} unterstützt.",
+    "The list of support dates is outdated. Please update Hlidskjalf.": (
+        "Die Liste der Supportdaten ist veraltet. Bitte Hlidskjalf aktualisieren."
+    ),
+    "No backup is known. Its location belongs in the variable hlid_backup_paths.": (
+        "Es ist kein Backup bekannt. Sein Ort gehört in die Variable hlid_backup_paths."
+    ),
+    "The backup folder {path} is missing.": "Der Backup-Ordner {path} fehlt.",
+    "There is no backup in {path}.": "In {path} liegt kein Backup.",
+    "The newest backup in {path} is empty.": "Das neueste Backup in {path} ist leer.",
+    "{path} has too many files to check.": "{path} enthält zu viele Dateien für die Prüfung.",
+    "{name} failed: {reason}": "{name} ist fehlgeschlagen: {reason}",
+    "{name} has not run since the last start.": ("{name} lief seit dem letzten Start noch nicht."),
+    "The newest backup of {name} is {hours} hours old.": (
+        "Das neueste Backup von {name} ist {hours} Stunden alt."
+    ),
+    "The expiry of {name} is unknown.": "Das Ablaufdatum von {name} ist unbekannt.",
+    "{name} expired on {date}.": "{name} ist am {date} abgelaufen.",
+    "{name} is valid until {date}.": "{name} ist bis {date} gültig.",
+    "There are no certificates in {names}.": "In {names} liegen keine Zertifikate.",
+    "No container engine is in use.": "Es gibt keine Container-Umgebung.",
+    "All containers are fine: {count}": "Alle Container sind in Ordnung: {count}",
+    "There are no containers.": "Es gibt keine Container.",
+    "{name} keeps restarting.": "{name} startet ständig neu.",
+    "{name} is dead.": "{name} ist im Zustand „dead“.",
+    "{name} stopped with code {code}.": "{name} wurde mit Code {code} beendet.",
+    "{name} is stopped.": "{name} ist gestoppt.",
+    "{name} is not running: {state}": "{name} läuft nicht: {state}",
+    "{name} is unhealthy.": "{name} meldet „unhealthy“.",
+    "Restarts of {name}: {count}": "Neustarts von {name}: {count}",
+    "Pending security updates: {count}.": "Ausstehende Sicherheitsupdates: {count}.",
+    "Pending security updates: {count}, last update {days} days ago.": (
+        "Ausstehende Sicherheitsupdates: {count}, letztes Update vor {days} Tagen."
+    ),
+    "No pending security updates, others: {count}.": (
+        "Keine Sicherheitsupdates ausstehend, andere: {count}."
+    ),
+    "Vulnerabilities were not checked yet.": "Schwachstellen wurden noch nicht geprüft.",
+    "Exploited CVEs: {count} ({names})": "Ausgenutzte CVEs: {count} ({names})",
+    "Critical CVEs with an available fix: {count}.": "Kritische CVEs mit verfügbarem Fix: {count}.",
+    "Critical CVEs without an update: {count}.": "Kritische CVEs ohne Update: {count}.",
+    "High CVEs with an available fix: {count}.": "Hohe CVEs mit verfügbarem Fix: {count}.",
+    "Urgent CVEs according to Red Hat, to be verified: {count}.": (
+        "Laut Red Hat dringende CVEs, zu prüfen: {count}."
+    ),
+    "No urgent CVEs.": "Keine dringenden CVEs.",
+    "Points that could not be checked: {count}.": "Nicht prüfbare Punkte: {count}.",
     # Credentials
     "Credentials…": "Zugangsdaten…",
     "Credentials": "Zugangsdaten",

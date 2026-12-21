@@ -186,3 +186,50 @@ def test_security_updates_are_counted_per_package(line, monkeypatch):
     data = probe._read_dnf(context({}, set()), dnf)["data"]
     assert data["updates"] == {"security": 1, "regular": 1, "total": 2}
     assert data["security_packages"]["items"][0]["severity"] == "Important"
+
+
+def certificates(monkeypatch, listed, readable, errors=""):
+    class Find(Runner):
+        def run(self, argv, **options):
+            result = super().run(argv, **options)
+            if argv[0] == "find":
+                result.err = errors
+            return result
+
+    monkeypatch.setattr(probe.os.path, "isdir", lambda path: path.startswith("/etc/"))
+    monkeypatch.setattr(probe.glob, "glob", lambda _: ["/etc/letsencrypt/live/a/cert.pem"])
+    monkeypatch.setattr(
+        probe, "read_file", lambda path, _: "BEGIN CERTIFICATE" if path in readable else None
+    )
+    ctx = context(
+        {"find": "\n".join(listed), "openssl": "notAfter=Dec 21 12:00:00 2030 GMT\n"}, {"openssl"}
+    )
+    ctx.runner.__class__ = Find
+    return probe.probe_certs(ctx)
+
+
+def test_certificates_that_say_nothing_about_the_server_are_left_out(monkeypatch):
+    live = "/etc/letsencrypt/live/a/cert.pem"
+    listed = [
+        "/etc/pki/ca-trust/extracted/pem/objsign-ca-bundle.pem",
+        "/etc/ssl/certs/ca-certificates.crt",
+        "/etc/letsencrypt/archive/a/cert1.pem",
+        "/etc/ssl/web.pem",
+    ]
+    result = certificates(
+        monkeypatch,
+        listed,
+        [live, *listed],
+        "find: '/etc/ssl/private': Permission denied\n",
+    )
+    assert result["status"] == "ok"
+    assert {c["path"] for c in result["data"]["items"]["items"]} == {live, "/etc/ssl/web.pem"}
+
+
+def test_unreadable_certificates_are_reported(monkeypatch):
+    denied = "find: '/etc/letsencrypt/live': Permission denied\n"
+    result = certificates(
+        monkeypatch, ["/etc/ssl/web.pem"], ["/etc/letsencrypt/live/a/cert.pem"], denied
+    )
+    assert result["status"] == "degraded"
+    assert "/etc/letsencrypt/live, /etc/ssl/web.pem" in result["reason"]

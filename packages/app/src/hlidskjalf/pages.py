@@ -8,9 +8,11 @@ from pathlib import Path
 from hlidskjalf_core.collect.service import State
 from hlidskjalf_core.cve.models import Report
 from hlidskjalf_core.inventory import Host
+from hlidskjalf_core.rating.thresholds import Level, Thresholds
 from hlidskjalf_core.registry import Entry
 from hlidskjalf_core.workspace import Workspace
 from PySide6.QtCore import QDateTime, QLocale, Qt, Signal
+from PySide6.QtGui import QColor, QIcon, QPainter, QPixmap
 from PySide6.QtWidgets import (
     QAbstractItemView,
     QHBoxLayout,
@@ -28,7 +30,7 @@ from PySide6.QtWidgets import (
 
 from hlidskjalf.dialogs import plain_label
 from hlidskjalf.i18n import explain, tr
-from hlidskjalf.states import describe, describe_report
+from hlidskjalf.states import describe, describe_rating, describe_report
 
 PRODUCTION_STYLE = "background: #b3261e; color: white; font-weight: bold; padding: 4px 10px;"
 WARNING_STYLE = "background: #fff3cd; color: #4d3800; padding: 6px 10px;"
@@ -101,6 +103,20 @@ class StartPage(QWidget):
         self.forget_button.setEnabled(bool(entry and not entry.workspace))
 
 
+def _light(level: Level) -> QIcon:
+    """A coloured dot. The text next to it says the same for those who cannot tell the colours."""
+    colors = {Level.RED: "#c62828", Level.YELLOW: "#f9a825", Level.GREEN: "#2e7d32"}
+    pixmap = QPixmap(32, 32)
+    pixmap.fill(Qt.GlobalColor.transparent)
+    painter = QPainter(pixmap)
+    painter.setRenderHint(QPainter.RenderHint.Antialiasing)
+    painter.setBrush(QColor(colors.get(level, "#9e9e9e")))
+    painter.setPen(Qt.PenStyle.NoPen)
+    painter.drawEllipse(3, 3, 26, 26)
+    painter.end()
+    return QIcon(pixmap)
+
+
 class WorkspacePage(QWidget):
     back_requested = Signal()
     add_requested = Signal()
@@ -119,6 +135,7 @@ class WorkspacePage(QWidget):
         self.hosts: list[Host] = []
         self.states: dict[str, State] = {}
         self.reports: dict[str, Report] = {}
+        self.thresholds = Thresholds()
         self.name = plain_label("")
         self.name.setStyleSheet("font-size: 18pt;")
         self.production = QLabel(tr("PRODUCTION"))
@@ -159,10 +176,11 @@ class WorkspacePage(QWidget):
         self.delete = QPushButton(tr("Delete workspace…"))
         self.delete.clicked.connect(self.delete_requested)
 
-        self.table = QTableWidget(0, 8)
+        self.table = QTableWidget(0, 9)
         self.table.setHorizontalHeaderLabels(
             [
                 tr("Server"),
+                tr("Rating"),
                 tr("State"),
                 tr("CVEs"),
                 tr("Queried"),
@@ -213,6 +231,8 @@ class WorkspacePage(QWidget):
         self.name.setText(workspace.config.name)
         self.path.setText(str(workspace.root))
         self.production.setVisible(workspace.config.production)
+        self.thresholds = workspace.config.thresholds
+        self.show_ratings()
 
     def clear(self) -> None:
         self.states = {}
@@ -227,7 +247,17 @@ class WorkspacePage(QWidget):
         self.table.setRowCount(len(hosts))
         for row, host in enumerate(hosts):
             port = str(host.port) if host.port else ""
-            texts = (host.name, "", "", "", host.address, host.user, port, ", ".join(host.groups))
+            texts = (
+                host.name,
+                "",
+                "",
+                "",
+                "",
+                host.address,
+                host.user,
+                port,
+                ", ".join(host.groups),
+            )
             for column, text in enumerate(texts):
                 self.table.setItem(row, column, QTableWidgetItem(text))
             self._fill_state(row)
@@ -250,6 +280,10 @@ class WorkspacePage(QWidget):
         """Results from the database. A running query may already have newer ones."""
         self.states = states | self.states
         self.reports = reports | self.reports
+        self.show_ratings()
+
+    def show_ratings(self) -> None:
+        """Also needed without new data, because old data does not stay green."""
         for row in range(len(self.hosts)):
             self._fill_state(row)
 
@@ -267,16 +301,18 @@ class WorkspacePage(QWidget):
 
     def _fill_state(self, row: int) -> None:
         state = self.states.get(self.hosts[row].name)
-        text, details = describe(state)
-        self.table.item(row, 1).setText(text)
-        self.table.item(row, 1).setToolTip(details)
-        text, details = describe_report(self.reports.get(self.hosts[row].name))
-        self.table.item(row, 2).setText(text)
-        self.table.item(row, 2).setToolTip(details)
+        report = self.reports.get(self.hosts[row].name)
+        level, *rating = describe_rating(state, report, self.thresholds)
+        self.table.item(row, 1).setIcon(_light(level))
+        for column, (text, details) in enumerate(
+            (rating, describe(state), describe_report(report)), start=1
+        ):
+            self.table.item(row, column).setText(text)
+            self.table.item(row, column).setToolTip(details)
         if state:
             moment = QDateTime.fromSecsSinceEpoch(int(state.collected_at.timestamp()))
             shown = QLocale().toString(moment, QLocale.FormatType.ShortFormat)
-            self.table.item(row, 3).setText(shown)
+            self.table.item(row, 4).setText(shown)
 
     def set_collecting(self, collecting: bool) -> None:
         self._collecting = collecting

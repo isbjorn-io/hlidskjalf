@@ -12,6 +12,7 @@ from pydantic import BaseModel, ConfigDict, Field, StrictBool, StringConstraints
 
 from hlidskjalf_core.errors import WorkspaceError
 from hlidskjalf_core.files import YamlFile, write_atomic
+from hlidskjalf_core.rating.thresholds import Thresholds
 
 WORKSPACE_FILE = "workspace.yaml"
 INVENTORY_DIR = "inventory"
@@ -35,6 +36,7 @@ class WorkspaceConfig(BaseModel):
     production: StrictBool
     interval_minutes: int = Field(default=15, ge=1, le=1440)
     retention_days: int = Field(default=365, ge=1)
+    thresholds: Thresholds = Field(default_factory=Thresholds)
     # Names of keyring entries this workspace expects. Never the values.
     secrets: list[Name] = Field(default_factory=list)
 

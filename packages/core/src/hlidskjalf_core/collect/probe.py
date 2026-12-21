@@ -134,6 +134,15 @@ WORLD_WRITABLE_ROOTS = ["/etc", "/opt", "/srv", "/usr/local", "/home", "/tmp", "
 WORLD_WRITABLE_DEPTH = 6
 CERT_ROOTS = ["/etc/ssl", "/etc/pki", "/etc/letsencrypt"]
 CERT_DEPTH = 4
+# Certificate authorities and signing keys that ship with the system. They say nothing
+# about this server, and expired ones among them are normal.
+_CERT_IGNORED = re.compile(
+    r"^/etc/(ssl/certs/ca-certificates\.crt$|ssl/certs/ca-bundle|ssl/ca-bundle"
+    r"|pki/(ca-trust|fwupd|fwupd-metadata|rpm-gpg|product|product-default|entitlement|consumer)/"
+    r"|pki/tls/certs/ca-bundle"
+    # Every certificate Let's Encrypt ever issued. The current ones are in "live".
+    r"|letsencrypt/archive/)"
+)
 CERT_CANDIDATE_CAP = 40
 
 BLOCKS = [
@@ -1996,14 +2005,25 @@ def probe_certs(ctx):
         ]
     )
     listing = run.run(argv, timeout=8)
-    candidates = listing.lines()
+    candidates = [path for path in listing.lines() if not _CERT_IGNORED.match(path)]
+    candidates = sorted(glob.glob("/etc/letsencrypt/live/*/cert.pem")) + candidates
+    # Folders named "private" only hold keys and are closed on purpose.
+    closed = [
+        path
+        for path in re.findall(r"^find: .(/.+?).: Permission denied$", listing.err or "", re.M)
+        # The other one is closed and empty on every RHEL that nobody changed.
+        if not path.endswith(("/private", "/etc/pki/rsyslog"))
+        and not _CERT_IGNORED.match(path + "/")
+    ]
 
-    items, examined = [], 0
+    items, examined, skipped = [], 0, 0
     for path in candidates:
         if ctx.deadline.remaining() < 2 or examined >= CERT_CANDIDATE_CAP:
-            break
+            skipped += 1
+            continue
         blob = read_file(path, 64 * 1024)
         if blob is None:
+            closed.append(path)
             continue
         # Private keys are never read, whatever the extension says.
         if "PRIVATE KEY-----" in blob:
@@ -2021,9 +2041,15 @@ def probe_certs(ctx):
             items.append(entry)
 
     items.sort(key=lambda c: c["days_remaining"] if c["days_remaining"] is not None else 99999)
-    return ok(
-        {"items": capped(items, CAP_LIST, total=max(len(items), examined)), "searched_roots": roots}
-    )
+    data = {
+        "items": capped(items, CAP_LIST, total=max(len(items), examined)),
+        "searched_roots": roots,
+    }
+    if closed:
+        return degraded("not allowed to read %s" % ", ".join(closed), data, "read:" + closed[0])
+    if skipped:
+        return degraded("%d files were not examined" % skipped, data)
+    return ok(data)
 
 
 def _cert_entry(path, blob):
