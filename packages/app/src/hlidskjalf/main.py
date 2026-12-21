@@ -17,6 +17,7 @@ def main(argv: Sequence[str] | None = None) -> int:
 
     # Imported late so that --version and --help work without a display or Qt libraries.
     from PySide6.QtCore import Qt
+    from PySide6.QtGui import QIcon
     from PySide6.QtWidgets import QApplication
 
     from hlidskjalf import i18n
@@ -30,6 +31,7 @@ def main(argv: Sequence[str] | None = None) -> int:
     app.setApplicationVersion(__version__)
     # Wayland desktops use this to match the window with its .desktop file.
     app.setDesktopFileName("hlidskjalf")
+    app.setWindowIcon(QIcon.fromTheme("hlidskjalf"))
 
     i18n.install(app)
 

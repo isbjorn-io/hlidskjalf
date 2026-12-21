@@ -204,6 +204,15 @@ Paket mit eigener Python-Umgebung, Qt, Ansible und Trivy in festen Versionen. Li
 
 Fertig, wenn es sich auf einem frischen Fedora ohne weitere Schritte installieren und starten lässt.
 
+Festlegungen:
+
+- Die Umgebung liegt unter `/usr/lib/hlidskjalf` und nutzt Fedoras Python 3.14. Sicherheitsupdates für Python und OpenSSL kommen so von Fedora. Dafür passt ein Paket nur zu Fedora-Ausgaben mit dieser Python-Version, derzeit 43 und 44.
+- Alle mitgelieferten Pakete sind mit Prüfsumme festgelegt.
+- Von Qt bleiben nur die geladenen Teile im Paket. Es ist 177 MB groß und belegt installiert rund 550 MB.
+- Python läuft abgeschirmt (`-I`), damit Pakete im Home-Verzeichnis nicht stören.
+
+Noch offen: Signatur (kommt mit der Veröffentlichung in Schritt 4) und die Lizenztexte der Go-Bibliotheken in Trivy. Das Trivy-Projekt legt seinem Programm nur die eigene Lizenz bei.
+
 ## Reihenfolge
 
 1 und 2 zuerst, danach 3. Die Pakete 4 und 5 bauen beide auf 3 auf und sind voneinander unabhängig. 6 wächst ab Paket 2 mit, 7 schließt ab.

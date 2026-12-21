@@ -1,0 +1,13 @@
+[Desktop Entry]
+Type=Application
+Name=Hlidskjalf
+GenericName=Server management
+GenericName[de]=Serververwaltung
+Comment=Check the health and vulnerabilities of servers
+Comment[de]=Zustand und Schwachstellen von Servern prüfen
+Exec=hlid
+Icon=hlidskjalf
+Terminal=false
+Categories=System;Monitor;
+Keywords=server;ssh;ansible;cve;linux;
+StartupNotify=true

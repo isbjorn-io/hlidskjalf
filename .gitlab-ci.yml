@@ -8,6 +8,7 @@ workflow:
 
 stages:
   - check
+  - package
 
 default:
   interruptible: true
@@ -69,3 +70,36 @@ test:
   script:
     - pip install --quiet -r requirements-dev.txt
     - pytest -q
+
+# Built on the oldest supported Fedora, then installed on the newest one.
+rpm:
+  stage: package
+  image: registry.fedoraproject.org/fedora:43
+  rules:
+    - if: $CI_COMMIT_TAG
+    - if: $CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH
+      when: manual
+      allow_failure: true
+  before_script:
+    - dnf -y -q install python3-pip rpm-build binutils git-core
+  script:
+    - packaging/rpm/build.sh
+  artifacts:
+    paths:
+      - dist/*.rpm
+
+rpm-install:
+  stage: package
+  image: registry.fedoraproject.org/fedora:44
+  needs: [rpm]
+  rules:
+    - if: $CI_COMMIT_TAG
+    - if: $CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH
+  script:
+    - dnf -y -q install ./dist/hlidskjalf-*.rpm
+    - rpm -V hlidskjalf
+    - hlid --version
+    # Loads everything, including the web engine, and fails if a library is missing.
+    - QT_QPA_PLATFORM=offscreen /usr/lib/hlidskjalf/bin/python3 -I -c "import hlidskjalf.window, hlidskjalf.terminal"
+    - /usr/lib/hlidskjalf/bin/trivy --version
+    - /usr/lib/hlidskjalf/bin/ansible-inventory --version

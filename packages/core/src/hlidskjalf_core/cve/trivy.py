@@ -70,7 +70,7 @@ class Trivy:
         short = output.with_suffix(".short")
         with output.open("rb") as source, short.open("wb") as target:
             process = subprocess.Popen(
-                [sys.executable, "-m", "hlidskjalf_core.cve.shorten"],
+                [sys.executable, "-I", "-m", "hlidskjalf_core.cve.shorten"],
                 cwd=output.parent,
                 stdin=source,
                 stdout=target,
