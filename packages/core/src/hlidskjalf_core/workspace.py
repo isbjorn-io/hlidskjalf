@@ -6,7 +6,7 @@ from __future__ import annotations
 import uuid
 from dataclasses import dataclass
 from pathlib import Path
-from typing import Annotated, Literal
+from typing import Annotated, Any, Literal
 
 from pydantic import BaseModel, ConfigDict, Field, StrictBool, StringConstraints, ValidationError
 
@@ -85,6 +85,52 @@ def create(root: Path, name: str, *, production: bool) -> Workspace:
     return load(root)
 
 
+def save_settings(workspace: Workspace, **settings: Any) -> Workspace:
+    """Change values in workspace.yaml and keep everything else in it, comments included.
+
+    Thresholds are only written if they differ from the default.
+    """
+    file = YamlFile(workspace.root / WORKSPACE_FILE)
+    thresholds: Thresholds | None = settings.pop("thresholds", None)
+    for key, value in settings.items():
+        if getattr(workspace.config, key) != value:
+            file.data[key] = value
+    if thresholds is not None:
+        written = file.data.get("thresholds") or {}
+        current = workspace.config.thresholds.model_dump()
+        for name, default in Thresholds().model_dump().items():
+            value = thresholds.model_dump()[name]
+            if value == default:
+                written.pop(name, None)
+            elif value != current[name]:
+                written[name] = _number(value)
+        if written:
+            file.data["thresholds"] = written
+        else:
+            file.data.pop("thresholds", None)
+    try:
+        WorkspaceConfig.model_validate(file.data)
+    except ValidationError as exc:
+        raise _invalid(file.path, exc) from exc
+    file.save()
+    return load(workspace.root)
+
+
+def _number(value: Any) -> Any:
+    """20 instead of 20.0, as a person would write it."""
+    if isinstance(value, dict):
+        return {key: _number(child) for key, child in value.items()}
+    return int(value) if isinstance(value, float) and value.is_integer() else value
+
+
+def _invalid(path: Path, error: ValidationError) -> WorkspaceError:
+    details = "; ".join(
+        f"{'.'.join(str(part) for part in entry['loc'])}: {entry['msg']}"
+        for entry in error.errors()
+    )
+    return WorkspaceError("{path} is invalid: {reason}", path=path, reason=details)
+
+
 def load(root: Path) -> Workspace:
     root = root.expanduser().absolute()
     path = root / WORKSPACE_FILE
@@ -99,9 +145,5 @@ def load(root: Path) -> Workspace:
     try:
         config = WorkspaceConfig.model_validate(data)
     except ValidationError as exc:
-        details = "; ".join(
-            f"{'.'.join(str(part) for part in error['loc'])}: {error['msg']}"
-            for error in exc.errors()
-        )
-        raise WorkspaceError("{path} is invalid: {reason}", path=path, reason=details) from exc
+        raise _invalid(path, exc) from exc
     return Workspace(root=root, config=config)

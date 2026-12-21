@@ -184,3 +184,63 @@ def test_import_never_overwrites(workspace, foreign):
     text = workspace.hosts_file.read_text()
     inventory.import_inventory(workspace, foreign)
     assert workspace.hosts_file.read_text() == text
+
+
+def test_the_terminal_uses_the_connection_settings_of_the_inventory(workspace):
+    workspace.hosts_file.write_text(
+        """all:
+  vars:
+    ansible_ssh_common_args: -o ProxyJump="jump host"
+  hosts:
+    web1:
+      ansible_host: 10.0.0.1
+      ansible_port: 2222
+      ansible_user: ops
+      ansible_ssh_private_key_file: keys/id
+      ansible_password: geheim
+    alias:
+    vorlage:
+      ansible_host: "{{ address }}"
+    lokal:
+      ansible_connection: local
+    kaputt:
+      ansible_ssh_extra_args: "'"
+"""
+    )
+    jump = ["-o", "ProxyJump=jump host"]
+    assert inventory.ssh_command(workspace, "alias") == ["ssh", *jump, "--", "alias"]
+    command = inventory.ssh_command(workspace, "web1")
+    assert command == (["ssh", *jump, "-p", "2222", "-l", "ops", "-i", "keys/id", "--", "10.0.0.1"])
+    for name in ("vorlage", "lokal", "kaputt", "fehlt"):
+        with pytest.raises(InventoryError, match=name):
+            inventory.ssh_command(workspace, name)
+
+
+def test_exposed_servers(workspace):
+    workspace.hosts_file.write_text(
+        """all:
+  hosts:
+    a:  # bleibt
+  children:
+    web:
+      hosts:
+        b:
+          ansible_host: 10.0.0.2
+    more:
+      hosts:
+        b:
+"""
+    )
+    (workspace.inventory_dir / "other.yaml").write_text("all:\n  hosts:\n    c:\n")
+    for name in ("a", "b"):
+        inventory.set_exposed(workspace, name, True)
+    assert {h.name: h.exposed for h in inventory.read_hosts(workspace)} == {
+        "a": True,
+        "b": True,
+        "c": False,
+    }
+    assert "# bleibt" in workspace.hosts_file.read_text()
+    inventory.set_exposed(workspace, "b", False)
+    assert not inventory.read_hosts(workspace)[1].exposed
+    with pytest.raises(InventoryError, match="hlid_exposed"):
+        inventory.set_exposed(workspace, "c", True)

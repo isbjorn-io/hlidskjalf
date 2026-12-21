@@ -13,8 +13,9 @@ license-files = ["LICENSE"]
 authors = [{ name = "Björn Ohlrich" }]
 dependencies = [
     "hlidskjalf-core==0.1.0",
-    # Essentials only. QtWebEngine is in PySide6-Addons and arrives with the terminal.
-    "PySide6-Essentials>=6.10,<7",
+    "PySide6-Essentials>=6.12,<7",
+    # Shows the terminal. A package of its own since Qt 6.12.
+    "PySide6-WebEngine>=6.12,<7",
 ]
 
 # A plain script, not gui-scripts: `hlid --version` has to print to the terminal.

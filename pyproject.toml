@@ -16,5 +16,6 @@ select = ["E", "F", "W", "I", "B", "UP"]
 exclude = ["packages/core/src/hlidskjalf_core/collect/probe.py"]
 
 [tool.pytest.ini_options]
+pythonpath = ["packages/app/tests"]
 testpaths = ["packages/core/tests", "packages/app/tests"]
 addopts = "--import-mode=importlib"

@@ -2,38 +2,19 @@
 """Queries and credentials in the window. Only the servers and the keyring are replaced."""
 
 import threading
-import time
 
 import pytest
+from helpers import Store, idle, until
 from hlidskjalf.dialogs import CredentialsDialog
-from hlidskjalf.states import _title, describe
+from hlidskjalf.states import area_title, describe
 from hlidskjalf.window import MainWindow
 from hlidskjalf_core.collect import runner
 from hlidskjalf_core.cve import service as cve
 from hlidskjalf_core.cve.models import Finding, Gap, Report
-from hlidskjalf_core.errors import CveError, SecretsUnavailable
+from hlidskjalf_core.errors import CveError
 from hlidskjalf_core.inventory import Host
-from hlidskjalf_core.rating.rules import RULES, Rating
-from hlidskjalf_core.rating.thresholds import Level
+from hlidskjalf_core.rating.rules import RULES
 from hlidskjalf_core.registry import Registry
-
-
-class Store(dict):
-    broken = False
-
-    def names(self, workspace_id):
-        return {name for owner, name in self if owner == workspace_id}
-
-    def get(self, workspace_id, name):
-        if self.broken:
-            raise SecretsUnavailable("The desktop keyring is locked.")
-        return super().get((workspace_id, name))
-
-    def set(self, workspace_id, name, value):
-        self[workspace_id, name] = value
-
-    def delete(self, workspace_id, name):
-        self.pop((workspace_id, name), None)
 
 
 class Servers:
@@ -56,14 +37,6 @@ class Servers:
             on_result(runner.unreachable(hosts[0], "dns", "too late"))
 
 
-def until(app, condition, seconds=20):
-    end = time.monotonic() + seconds
-    while not condition():
-        assert time.monotonic() < end, "timed out"
-        app.processEvents()
-        time.sleep(0.005)
-
-
 @pytest.fixture
 def servers(monkeypatch):
     servers = Servers()
@@ -83,10 +56,6 @@ def window(app, tmp_path, servers):
     window.open_workspace(root)
     yield window
     window.close()
-
-
-def idle(window):
-    return not window.background.busy and not window.collector.running
 
 
 def cell(window, row, column):
@@ -238,4 +207,4 @@ def test_the_rating_names_reasons_and_follows_the_thresholds(app, window, server
 
 def test_every_rule_has_a_title(app):
     for name in RULES:
-        assert _title(Rating(name, Level.GREEN))
+        assert area_title(name) != name

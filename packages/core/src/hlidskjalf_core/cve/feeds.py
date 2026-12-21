@@ -46,16 +46,21 @@ def load(cache: Path, *, download: bool) -> Feeds:
     likelihood: dict[str, float] = {}
     versions = []
     for name, url, read in (("KEV", KEV_URL, _kev), ("EPSS", EPSS_URL, _epss)):
-        path = cache / f"{name.lower()}.json"
+        path = cache / f"{name.lower()}.txt"
         problem = ""
         if download and _age(path) > MAX_AGE:
             try:
                 # Stored only after it was understood, so a bad download never replaces a good one.
-                write_atomic(path, json.dumps(read(_get(url))), mode=0o600)
+                write_atomic(path, "\n".join(read(_get(url))) + "\n", mode=0o600)
             except (OSError, ValueError, KeyError, TypeError, http.client.HTTPException) as exc:
                 problem = str(exc)
         try:
-            values = json.loads(path.read_text(encoding="utf-8"))
+            # Line by line. Reading it as one JSON document would stop all other threads.
+            values = {}
+            with path.open(encoding="utf-8") as lines:
+                for line in lines:
+                    cve, _, value = line.rstrip("\n").partition(" ")
+                    values[cve] = float(value or 0)
             versions.append(f"{path.stat().st_mtime_ns}")
         except (OSError, ValueError) as exc:
             gaps.append(
@@ -91,10 +96,10 @@ def _kev(data: bytes) -> list[str]:
     return found
 
 
-def _epss(data: bytes) -> dict[str, float]:
+def _epss(data: bytes) -> list[str]:
     with gzip.open(io.BytesIO(data), "rt", encoding="utf-8") as lines:
         rows = csv.DictReader(line for line in lines if not line.startswith("#"))
-        found = {row["cve"]: float(row["epss"]) for row in rows}
+        found = [f"{row['cve']} {float(row['epss'])}" for row in rows]
     if not found:
         raise ValueError("the list is empty")
     return found

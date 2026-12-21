@@ -495,29 +495,23 @@ def _cves(c: Context) -> Found:
     if report is None:
         yield _unknown(Text("Vulnerabilities were not checked yet."))
         return
-    # Hints from another distribution are to be verified by a person.
-    sure = [finding for finding in report.findings if not finding.hint_from]
-    fixable = {f.id for f in sure if f.fixed or f.needs_reboot}
-
-    def severe(severity: str) -> set[str]:
-        return {finding.id for finding in sure if finding.severity == severity}
-
-    exploited = sorted({finding.id for finding in sure if finding.exploited})
+    ids = report.ids
+    exploited = sorted(ids["exploited"])
     for limit, found, text in (
         (c.limits.exploited_cves, exploited, Text("Exploited CVEs: {count} ({names})")),
         (
             c.limits.critical_cves_fixable,
-            severe("CRITICAL") & fixable,
+            ids["CRITICAL"] & ids["fixable"],
             Text("Critical CVEs with an available fix: {count}."),
         ),
         (
             c.limits.critical_cves_unfixed,
-            severe("CRITICAL") - fixable,
+            ids["CRITICAL"] - ids["fixable"],
             Text("Critical CVEs without an update: {count}."),
         ),
         (
             c.limits.high_cves_fixable,
-            severe("HIGH") & fixable,
+            ids["HIGH"] & ids["fixable"],
             Text("High CVEs with an available fix: {count}."),
         ),
     ):
@@ -526,14 +520,11 @@ def _cves(c: Context) -> Found:
             if found is exploited:
                 text.params["names"] = _names(found)
             yield _by(limit, len(found), text)
-    urgent = {
-        finding.id
-        for finding in report.findings
-        if finding.hint_from and (finding.exploited or finding.severity == "CRITICAL")
-    }
-    if urgent:
-        text = Text("Urgent CVEs according to Red Hat, to be verified: {count}.", count=len(urgent))
-        yield _unknown(text)
+    # Hints from another distribution are to be verified by a person.
+    if urgent := len(ids["urgent_hint"]):
+        yield _unknown(
+            Text("Urgent CVEs according to Red Hat, to be verified: {count}.", count=urgent)
+        )
     if report.packages_at:
         yield Reason(Level.GREEN, Text("No urgent CVEs."))
     if report.gaps:

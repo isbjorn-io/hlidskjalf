@@ -178,13 +178,25 @@ Weitere Festlegungen:
 - Zertifikate sucht die App unter `/etc/ssl`, `/etc/pki` und bei Let's Encrypt. Mitgelieferte Zertifizierungsstellen und abgelöste Let's-Encrypt-Zertifikate zählen nicht. Zertifikate an anderen Orten, etwa unter `/etc/nginx`, findet sie nicht. Den Ordner `/etc/pki/rsyslog` meldet sie nicht als gesperrt, weil er normalerweise leer ist.
 - Dringende CVEs, die nur in den Daten von Red Hat stehen, ergeben unbekannt.
 
-Noch offen: Regel für aktive Workarounds (kommt mit Schritt 2), Einstellung der Schwellen in der Oberfläche und die Angabe, ob ein Server von außen erreichbar ist (beides Paket 6).
+Noch offen: Regel für aktive Workarounds (kommt mit Schritt 2).
 
 ### 6. Oberfläche
 
 Übersicht mit Ampeln, Serverdetails, CVE-Liste mit Filter, Bereich „Nicht geprüft“, Terminal und Einstellungen. Der aktive Arbeitsbereich ist immer sichtbar, produktive sind farblich markiert. Deutsch und Englisch.
 
 Fertig, wenn die Oberfläche während einer Abfrage von 20 Servern bedienbar bleibt und unter KDE und GNOME mit Wayland läuft.
+
+Festlegungen:
+
+- Der Kopf mit Name und Kennzeichnung steht über allen Reitern, auch über einem Terminal. Bei produktiven Arbeitsbereichen hat er einen roten Rahmen.
+- „Von außen erreichbar“ steht als `hlid_exposed` im Inventar. Solche Server stehen in der CVE-Liste bei gleichem Schweregrad oben. Die Ampel ändert sich dadurch nicht.
+- Hinweise von Red Hat für AlmaLinux und Rocky Linux sind in der CVE-Liste zuerst ausgeblendet.
+- Das Terminal startet das normale `ssh` mit den Verbindungsdaten aus dem Inventar. Hinterlegte Kennwörter gibt es nicht weiter, `ssh` fragt danach. Vorlagen in den Verbindungsdaten wertet es nicht aus und meldet das.
+- Ein Terminal mit laufender Verbindung schließt erst nach Rückfrage.
+- Einstellungen stehen in `workspace.yaml`. Von den Schwellen werden nur die abweichenden geschrieben.
+- Die Ausgabe von Trivy kürzt ein eigener Prozess, weil Python beim Lesen großer JSON-Dateien die Oberfläche anhält.
+
+Geprüft mit 20 Einträgen, die auf drei virtuelle Maschinen zeigen: Während der Abfrage stand die Oberfläche höchstens 25 ms still, während des CVE-Abgleichs höchstens 0,3 s und einmalig bis zu 0,7 s beim Öffnen des ersten Terminals. KDE und GNOME liefen dabei als eigene Wayland-Sitzung ohne Bildschirm.
 
 ### 7. RPM
 

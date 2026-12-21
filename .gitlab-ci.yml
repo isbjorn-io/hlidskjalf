@@ -61,6 +61,11 @@ test:
     # Libraries Qt links against even with the offscreen platform.
     - apt-get update -qq
     - apt-get install -y -qq --no-install-recommends libegl1 libgl1 libglib2.0-0 libfontconfig1 libdbus-1-3 libxkbcommon0
+    # And those of its web engine, which shows the terminal.
+    - apt-get install -y -qq --no-install-recommends libnss3 libasound2t64 libxfixes3 libxcomposite1 libxdamage1 libxrandr2 libxtst6 libxkbfile1 libxi6 openssh-client
+  variables:
+    # Containers run as root, where the web engine refuses to start with its sandbox.
+    QTWEBENGINE_DISABLE_SANDBOX: "1"
   script:
     - pip install --quiet -r requirements-dev.txt
     - pytest -q

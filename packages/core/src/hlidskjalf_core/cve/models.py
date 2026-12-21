@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import datetime as dt
+from functools import cached_property
 
 from pydantic import BaseModel, ConfigDict, Field
 
@@ -57,9 +58,30 @@ class Report(BaseModel):
     # Identifies the inputs. The same key means the same result.
     key: str = ""
 
+    @cached_property
+    def ids(self) -> dict[str, set[str]]:
+        """Different vulnerabilities by property, counted once for thousands of findings.
+
+        Hints from another distribution are only in "hint" and "urgent_hint".
+        """
+        keys = (*SEVERITIES, "exploited", "fixable", "hint", "urgent_hint")
+        found: dict[str, set[str]] = {key: set() for key in keys}
+        for finding in self.findings:
+            if finding.hint_from:
+                found["hint"].add(finding.id)
+                if finding.exploited or finding.severity == "CRITICAL":
+                    found["urgent_hint"].add(finding.id)
+                continue
+            found[finding.severity if finding.severity in found else "UNKNOWN"].add(finding.id)
+            if finding.exploited:
+                found["exploited"].add(finding.id)
+            if finding.fixed or finding.needs_reboot:
+                found["fixable"].add(finding.id)
+        return found
+
     def count(self, severity: str) -> int:
         """Different vulnerabilities, without hints: one CVE in five packages counts once."""
-        return len({f.id for f in self.findings if f.severity == severity and not f.hint_from})
+        return len(self.ids[severity])
 
 
 def ranking(finding: Finding) -> tuple:

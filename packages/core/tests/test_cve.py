@@ -385,7 +385,7 @@ def test_trivy_stays_silent_and_ignores_the_users_settings(program, tmp_path, mo
         'while [ $# -gt 0 ]; do [ "$1" = --output ] && echo "{}" > "$2"; shift; done\n'
     )
     started.update()
-    assert started.match_bill(tmp_path) == {}
+    assert started.match_bill(tmp_path) == {"Results": []}
     started.fetch_bill("r/x@sha256:1", tmp_path / "files" / "x.json")
     assert (tmp_path / "files" / "x.json").exists()
     lines = log.read_text().splitlines()
@@ -401,6 +401,19 @@ def test_trivy_errors(program, tmp_path):
         program(f"printf '{message}\\n' >&2; exit 1").update()
     with pytest.raises(CveError, match="^Trivy failed: remote error: UNAUTHORIZED$"):
         program(f"printf '{message}:\\n\\t* remote error: UNAUTHORIZED\\n' >&2; exit 1").update()
+
+
+def test_only_the_needed_part_of_a_long_answer_is_kept(program, tmp_path):
+    answer = {"Results": [{"Class": "os-pkgs", "Packages": [{"Name": "a", "Layer": 1}]}], "x": 1}
+    (tmp_path / "answer").write_text(json.dumps(answer))
+    copy = f'while [ $# -gt 0 ]; do [ "$1" = --output ] && cp {tmp_path}/answer "$2"; shift; done'
+    result = program(copy).match_bill(tmp_path)
+    assert result["Results"] == [
+        {"Class": "os-pkgs", "Packages": [{"Name": "a"}], "Vulnerabilities": []}
+    ]
+    (tmp_path / "answer").write_text("{")
+    with pytest.raises(CveError, match="unreadable"):
+        program(copy).match_bill(tmp_path)
 
 
 def test_trivy_can_be_cancelled(program):

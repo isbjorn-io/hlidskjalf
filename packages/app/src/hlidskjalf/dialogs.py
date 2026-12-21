@@ -3,11 +3,14 @@ from __future__ import annotations
 
 import re
 from pathlib import Path
+from typing import Any
 
 from hlidskjalf_core.credentials import KINDS, entry_name
 from hlidskjalf_core.inventory import Host, ImportResult
+from hlidskjalf_core.rating.thresholds import Limit, Thresholds
 from hlidskjalf_core.workspace import Workspace
-from PySide6.QtCore import Qt, Signal
+from pydantic import ValidationError
+from PySide6.QtCore import QLocale, Qt, Signal
 from PySide6.QtGui import QShowEvent
 from PySide6.QtWidgets import (
     QCheckBox,
@@ -16,12 +19,14 @@ from PySide6.QtWidgets import (
     QDialogButtonBox,
     QFileDialog,
     QFormLayout,
+    QGridLayout,
     QHBoxLayout,
     QLabel,
     QLineEdit,
     QListWidget,
     QListWidgetItem,
     QPushButton,
+    QScrollArea,
     QSpinBox,
     QVBoxLayout,
     QWidget,
@@ -245,6 +250,146 @@ def _entry_text(name: str) -> str:
     if what == "host":
         return f"{_kind_text(kind)}: {tr('Server {name}', name=target)}"
     return f"{_kind_text(kind)}: {tr('All servers')}"
+
+
+class SettingsDialog(_Dialog):
+    """Everything in workspace.yaml that is meant to be changed by hand."""
+
+    def __init__(self, workspace: Workspace, parent: QWidget | None = None) -> None:
+        super().__init__(tr("Settings"), parent)
+        config = workspace.config
+        self.name = QLineEdit(config.name)
+        self.production = QCheckBox(tr("Production environment"))
+        self.production.setChecked(config.production)
+        self.interval, self.retention = QSpinBox(), QSpinBox()
+        self.interval.setRange(1, 1440)
+        self.interval.setValue(config.interval_minutes)
+        self.interval.setSuffix(" " + tr("minutes"))
+        self.retention.setRange(1, 36500)
+        self.retention.setValue(config.retention_days)
+        self.retention.setSuffix(" " + tr("days"))
+        form = QFormLayout()
+        form.addRow(tr("Name:"), self.name)
+        form.addRow("", self.production)
+        form.addRow(tr("Query every:"), self.interval)
+        form.addRow(tr("Keep measurements for:"), self.retention)
+        self.body.addLayout(form)
+
+        self.limits: dict[str, tuple[QLineEdit, QLineEdit]] = {}
+        self.ages: dict[str, QLineEdit] = {}
+        grid = QGridLayout()
+        for column, text in enumerate((tr("Threshold"), tr("yellow"), tr("red"))):
+            grid.addWidget(plain_label(text), 0, column)
+        for row, (key, title) in enumerate(threshold_titles().items(), start=1):
+            value = getattr(config.thresholds, key)
+            grid.addWidget(plain_label(title), row, 0)
+            if isinstance(value, Limit):
+                fields = (_number_field(value.yellow), _number_field(value.red))
+                self.limits[key] = fields
+                grid.addWidget(fields[0], row, 1)
+                grid.addWidget(fields[1], row, 2)
+            else:
+                self.ages[key] = _number_field(value)
+                grid.addWidget(self.ages[key], row, 1)
+        grid.setColumnStretch(0, 1)
+        inner = QWidget()
+        inner.setLayout(grid)
+        area = QScrollArea()
+        area.setWidget(inner)
+        area.setWidgetResizable(True)
+        bar = area.verticalScrollBar().sizeHint().width()
+        area.setMinimumSize(inner.sizeHint().width() + bar + 2 * area.frameWidth(), 320)
+        self.body.addWidget(area, 1)
+        self.body.addWidget(plain_label(tr("An empty field switches the threshold off.")))
+        self.problem = plain_label("")
+        self.body.addWidget(self.problem)
+        defaults = self.buttons.addButton(_Button.RestoreDefaults)
+        defaults.clicked.connect(self._restore)
+        self.body.addWidget(self.buttons)
+        for field in self.findChildren(QLineEdit):
+            field.textChanged.connect(self._validate)
+        self._validate()
+
+    def _restore(self) -> None:
+        """Only the thresholds. The rest has no sensible default."""
+        defaults = Thresholds()
+        for key, fields in self.limits.items():
+            limit = getattr(defaults, key)
+            for field, value in zip(fields, (limit.yellow, limit.red), strict=True):
+                field.setText(_number_text(value))
+        for key, field in self.ages.items():
+            field.setText(_number_text(getattr(defaults, key)))
+
+    def thresholds(self) -> Thresholds:
+        """Raises ValueError if a field makes no sense."""
+        values: dict[str, Any] = {
+            key: {"yellow": _number(yellow), "red": _number(red)}
+            for key, (yellow, red) in self.limits.items()
+        }
+        return Thresholds(**values, **{key: _number(field) for key, field in self.ages.items()})
+
+    def settings(self) -> dict[str, Any]:
+        return {
+            "name": self.name.text().strip(),
+            "production": self.production.isChecked(),
+            "interval_minutes": self.interval.value(),
+            "retention_days": self.retention.value(),
+            "thresholds": self.thresholds(),
+        }
+
+    def _validate(self) -> None:
+        problem = ""
+        try:
+            self.thresholds()
+        except ValidationError as exc:
+            titles = threshold_titles()
+            wrong = [titles.get(str(error["loc"][0]), "?") for error in exc.errors()]
+            problem = tr("Please check: {names}", names=", ".join(dict.fromkeys(wrong)))
+        except ValueError:
+            problem = tr("Please enter numbers only.")
+        self.problem.setText(problem)
+        self.ok.setEnabled(not problem and bool(self.name.text().strip()))
+
+
+def threshold_titles() -> dict[str, str]:
+    return {
+        "disk_percent": tr("Disk space in use, in percent"),
+        "memory_percent": tr("Memory in use, in percent"),
+        "load_per_cpu": tr("Load per processor"),
+        "failed_services": tr("Failed services"),
+        "reboot_days": tr("Pending reboot, days since the last start"),
+        "support_days": tr("Days until the end of support, below"),
+        "backup_hours": tr("Age of the backup in hours"),
+        "certificate_days": tr("Days until a certificate expires, below"),
+        "container_restarts": tr("Restarts of a container"),
+        "update_days": tr("Pending security updates, days since the last update"),
+        "exploited_cves": tr("Exploited CVEs"),
+        "critical_cves_fixable": tr("Critical CVEs with an available fix"),
+        "critical_cves_unfixed": tr("Critical CVEs without an update"),
+        "high_cves_fixable": tr("High CVEs with an available fix"),
+        "data_hours": tr("Measurements are outdated after hours"),
+        "package_data_hours": tr("Package data is outdated after hours"),
+        "cve_data_days": tr("Vulnerability data is outdated after days"),
+    }
+
+
+def _number_field(value: float | None) -> QLineEdit:
+    field = QLineEdit(_number_text(value))
+    field.setMaximumWidth(90)
+    return field
+
+
+def _number_text(value: float | None) -> str:
+    return "" if value is None else QLocale().toString(float(value), "g", 6)
+
+
+def _number(field: QLineEdit) -> float | None:
+    if not (text := field.text().strip()):
+        return None
+    value, valid = QLocale().toDouble(text)
+    if not valid:
+        raise ValueError(text)
+    return value
 
 
 class DeleteWorkspaceDialog(_Dialog):

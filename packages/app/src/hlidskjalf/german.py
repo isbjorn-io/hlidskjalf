@@ -98,6 +98,7 @@ GERMAN = {
     "Trivy was not found.": "Trivy wurde nicht gefunden.",
     "Trivy failed: {reason}": "Trivy ist fehlgeschlagen: {reason}",
     "Trivy was stopped after {seconds} seconds.": "Trivy wurde nach {seconds} Sekunden beendet.",
+    "The answer of Trivy is unreadable.": "Die Antwort von Trivy ist nicht lesbar.",
     "Trivy did not recognise the packages.": "Trivy hat die Pakete nicht erkannt.",
     "Trivy only read {seen} of {count} packages.": (
         "Trivy hat nur {seen} von {count} Paketen gelesen."
@@ -265,6 +266,139 @@ GERMAN = {
     ),
     "No urgent CVEs.": "Keine dringenden CVEs.",
     "Points that could not be checked: {count}.": "Nicht prüfbare Punkte: {count}.",
+    # Overview, details and lists
+    "Overview": "Übersicht",
+    "Not checked ({count})": "Nicht geprüft ({count})",
+    "nothing to rate": "nichts zu bewerten",
+    "Area": "Bereich",
+    "Reason": "Grund",
+    "Property": "Eigenschaft",
+    "Value": "Wert",
+    "Select a server to see its details.": "Wähle einen Server aus, um Details zu sehen.",
+    "Reachable from the internet": "Von außen erreichbar",
+    "Vulnerabilities of such servers are listed first among equally severe ones.": (
+        "Schwachstellen solcher Server stehen bei gleichem Schweregrad oben."
+    ),
+    "Operating system": "Betriebssystem",
+    "Kernel": "Kernel",
+    "Last start": "Letzter Start",
+    "Virtualization": "Virtualisierung",
+    "Processors and memory": "Prozessoren und Speicher",
+    "File system {mount}": "Dateisystem {mount}",
+    "Container {name}": "Container {name}",
+    "Automatic updates": "Automatische Updates",
+    "Disk health": "Zustand der Datenträger",
+    "SSH service": "SSH-Dienst",
+    "sudo rules": "sudo-Regeln",
+    "Accounts": "Konten",
+    "Open ports": "Offene Ports",
+    "Firewall": "Firewall",
+    "SELinux and AppArmor": "SELinux und AppArmor",
+    "World-writable files": "Weltweit beschreibbare Dateien",
+    "Time synchronization": "Zeitabgleich",
+    "Name resolution": "Namensauflösung",
+    "Logs": "Protokolle",
+    "Not available on this server: {reason}": "Auf diesem Server nicht vorhanden: {reason}",
+    "{reason} (missing right: {right})": "{reason} (fehlendes Recht: {right})",
+    "Never checked: software installed without the package manager, libraries built "
+    "into programs, and containers of ordinary users (rootless Podman).": (
+        "Nie geprüft werden Software außerhalb der Paketverwaltung, fest in Programme "
+        "eingebaute Bibliotheken und Container einzelner Benutzer (rootless Podman)."
+    ),
+    # List of vulnerabilities
+    "CVE": "CVE",
+    "Severity": "Schweregrad",
+    "Exploited": "Ausgenutzt",
+    "Likelihood": "EPSS",
+    "Package": "Paket",
+    "Remedy": "Abhilfe",
+    "Servers": "Server",
+    "Description": "Beschreibung",
+    "Installed": "Installiert",
+    "Probability of exploitation within 30 days (EPSS)": (
+        "Wahrscheinlichkeit einer Ausnutzung innerhalb von 30 Tagen (EPSS)"
+    ),
+    "yes": "ja",
+    "critical": "kritisch",
+    "high": "hoch",
+    "medium": "mittel",
+    "low": "niedrig",
+    "from {severity}": "ab {severity}",
+    "All severities": "Alle Schweregrade",
+    "CVE, package, server or text": "CVE, Paket, Server oder Text",
+    "Remedy available": "Abhilfe vorhanden",
+    "Hints from Red Hat": "Hinweise von Red Hat",
+    "AlmaLinux and Rocky Linux only list what is fixed already. Red Hat also lists open "
+    "vulnerabilities, but both build their own packages.": (
+        "AlmaLinux und Rocky Linux nennen nur, was schon behoben ist. Red Hat nennt auch offene "
+        "Schwachstellen, beide bauen ihre Pakete aber selbst."
+    ),
+    "Shown: {count} of {total}": "Angezeigt: {count} von {total}",
+    "Select a vulnerability to see where it occurs.": (
+        "Wähle eine Schwachstelle aus, um die betroffenen Server zu sehen."
+    ),
+    "Only {source} says so. Please verify it.": "Nur laut {source}, bitte prüfen.",
+    "Open description in the browser": "Beschreibung im Browser öffnen",
+    "update to {version}": "Update auf {version}",
+    "fixed at Red Hat in {version}": "bei Red Hat behoben in {version}",
+    "no fix planned": "kein Fix geplant",
+    "no longer supported": "nicht mehr unterstützt",
+    "still being examined": "wird noch untersucht",
+    "fix postponed": "Fix verschoben",
+    # Terminal
+    "Open terminal": "Terminal öffnen",
+    "Terminal on {host}": "Terminal auf {host}",
+    "Close terminal": "Terminal schließen",
+    "Open connections: {count}. Programs running there may be aborted. Close?": (
+        "Offene Verbindungen: {count}. Dort laufende Programme brechen womöglich ab. Schließen?"
+    ),
+    "The connection is closed. Enter connects again.": (
+        "Die Verbindung ist beendet. Enter verbindet neu."
+    ),
+    "The terminal could not be started: {reason}": ("Das Terminal konnte nicht starten: {reason}"),
+    "Copy": "Kopieren",
+    "Paste": "Einfügen",
+    "{host} is not in the inventory.": "{host} steht nicht im Inventar.",
+    "{host} is not connected by SSH.": "{host} wird nicht per SSH verbunden.",
+    "The terminal cannot evaluate the template in {key} of {host}.": (
+        "Das Terminal kann die Vorlage in {key} von {host} nicht auswerten."
+    ),
+    "{key} of {host} is invalid: {reason}": "{key} von {host} ist ungültig: {reason}",
+    "{host} is not defined in hosts.yaml. Set {key} by hand.": (
+        "{host} ist nicht in hosts.yaml definiert. Setze {key} von Hand."
+    ),
+    # Settings
+    "Settings": "Einstellungen",
+    "Settings…": "Einstellungen…",
+    "minutes": "Minuten",
+    "days": "Tage",
+    "Query every:": "Abfrage alle:",
+    "Keep measurements for:": "Messwerte aufbewahren:",
+    "Threshold": "Schwelle",
+    "An empty field switches the threshold off.": "Ein leeres Feld schaltet die Schwelle ab.",
+    "Please check: {names}": "Bitte prüfen: {names}",
+    "Please enter numbers only.": "Bitte nur Zahlen eingeben.",
+    "Disk space in use, in percent": "Belegter Speicherplatz in Prozent",
+    "Memory in use, in percent": "Belegter Arbeitsspeicher in Prozent",
+    "Load per processor": "Last je Prozessor",
+    "Failed services": "Fehlgeschlagene Dienste",
+    "Pending reboot, days since the last start": (
+        "Ausstehender Neustart, Tage seit dem letzten Start"
+    ),
+    "Days until the end of support, below": "Tage bis zum Supportende, unter",
+    "Age of the backup in hours": "Alter des Backups in Stunden",
+    "Days until a certificate expires, below": "Tage bis zum Ablauf eines Zertifikats, unter",
+    "Restarts of a container": "Neustarts eines Containers",
+    "Pending security updates, days since the last update": (
+        "Ausstehende Sicherheitsupdates, Tage seit dem letzten Update"
+    ),
+    "Exploited CVEs": "Ausgenutzte CVEs",
+    "Critical CVEs with an available fix": "Kritische CVEs mit verfügbarem Fix",
+    "Critical CVEs without an update": "Kritische CVEs ohne Update",
+    "High CVEs with an available fix": "Hohe CVEs mit verfügbarem Fix",
+    "Measurements are outdated after hours": "Messwerte veralten nach Stunden",
+    "Package data is outdated after hours": "Paketdaten veralten nach Stunden",
+    "Vulnerability data is outdated after days": "Schwachstellendaten veralten nach Tagen",
     # Credentials
     "Credentials…": "Zugangsdaten…",
     "Credentials": "Zugangsdaten",

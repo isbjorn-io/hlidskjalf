@@ -8,6 +8,7 @@ Hlidskjalf itself only writes `inventory/hosts.yaml`.
 from __future__ import annotations
 
 import re
+import shlex
 from collections.abc import Iterable
 from dataclasses import dataclass, field
 from pathlib import Path
@@ -25,6 +26,8 @@ _HOST = re.compile(r"[A-Za-z0-9_][A-Za-z0-9_.-]*")
 _ADDRESS = re.compile(r"[A-Za-z0-9_:][A-Za-z0-9_.:%-]*")
 _USER = re.compile(r"[A-Za-z0-9_][A-Za-z0-9_.@\\-]*")
 _GROUP = re.compile(r"[A-Za-z_][A-Za-z0-9_]*")
+# Whether a server can be reached from the internet. Only the user knows that.
+EXPOSED = "hlid_exposed"
 _RESERVED_GROUPS = {"all", "ungrouped", "_meta"}
 
 
@@ -35,6 +38,7 @@ class Host:
     user: str = ""
     port: int | None = None
     groups: tuple[str, ...] = ()
+    exposed: bool = False
 
 
 @dataclass
@@ -63,9 +67,84 @@ def read_hosts(workspace: Workspace) -> list[Host]:
             user=str(hostvars.get(name, {}).get("ansible_user", "")),
             port=_port(hostvars.get(name, {}).get("ansible_port")),
             groups=tuple(sorted(group for group, hosts in members.items() if name in hosts)),
+            exposed=hostvars.get(name, {}).get(EXPOSED) is True,
         )
         for name in sorted(names)
     ]
+
+
+def ssh_command(workspace: Workspace, name: str) -> list[str]:
+    """The call that opens a shell on a server, with the connection settings Ansible uses.
+
+    Has to run in the workspace folder, because paths may be relative to it.
+    """
+    data = ansible.inventory(workspace.inventory_dir, cwd=workspace.root)
+    hostvars = data.get("_meta", {}).get("hostvars", {})
+    if name not in _members(data, "all", set()) | set(hostvars):
+        raise InventoryError("{host} is not in the inventory.", host=name)
+    variables = hostvars.get(name, {})
+
+    def value(*keys: str) -> str:
+        for key in keys:
+            if (found := variables.get(key)) not in (None, ""):
+                if "{{" in str(found) or "{%" in str(found):
+                    raise InventoryError(
+                        "The terminal cannot evaluate the template in {key} of {host}.",
+                        key=key,
+                        host=name,
+                    )
+                return str(found)
+        return ""
+
+    connection = value("ansible_connection")
+    if connection not in ("", "ssh", "smart", "ansible.builtin.ssh"):
+        raise InventoryError("{host} is not connected by SSH.", host=name)
+    command = ["ssh"]
+    for keys in (("ansible_ssh_args",), ("ansible_ssh_common_args",), ("ansible_ssh_extra_args",)):
+        try:
+            command += shlex.split(value(*keys))
+        except ValueError as exc:
+            raise InventoryError(
+                "{key} of {host} is invalid: {reason}", key=keys[0], host=name, reason=exc
+            ) from exc
+    if port := value("ansible_port", "ansible_ssh_port"):
+        command += ["-p", port]
+    if user := value("ansible_user", "ansible_ssh_user"):
+        command += ["-l", user]
+    if key := value("ansible_ssh_private_key_file", "ansible_private_key_file"):
+        command += ["-i", str(Path(key).expanduser())]
+    return [*command, "--", value("ansible_host", "ansible_ssh_host") or name]
+
+
+def set_exposed(workspace: Workspace, name: str, exposed: bool) -> None:
+    """Note in hosts.yaml whether a server can be reached from the internet."""
+    file = _open_hosts_file(workspace)
+    entry = _defined(file.data, name)
+    if entry is None:
+        raise InventoryError(
+            "{host} is not defined in hosts.yaml. Set {key} by hand.", host=name, key=EXPOSED
+        )
+    hosts, variables = entry
+    if variables is None:
+        variables = hosts[name] = {}
+    variables[EXPOSED] = exposed
+    file.save()
+
+
+def _defined(node: Any, name: str) -> tuple[dict, dict | None] | None:
+    """The `hosts:` section and variables of a host, preferably where it already has some."""
+    found = None
+    for body in node.values() if isinstance(node, dict) else ():
+        if not isinstance(body, dict):
+            continue
+        hosts = body.get("hosts")
+        candidates = [_defined(body.get("children"), name)]
+        if isinstance(hosts, dict) and name in hosts and isinstance(hosts[name], dict | None):
+            candidates.insert(0, (hosts, hosts[name]))
+        for candidate in candidates:
+            if candidate and (found is None or (candidate[1] and not found[1])):
+                found = candidate
+    return found
 
 
 def _members(data: dict[str, Any], group: str, seen: set[str]) -> set[str]:

@@ -1,0 +1,63 @@
+<!DOCTYPE html>
+<!-- SPDX-License-Identifier: GPL-3.0-only -->
+<html>
+<head>
+<meta charset="utf-8">
+<link rel="stylesheet" href="xterm.css">
+<style>
+  html, body { margin: 0; height: 100%; background: #1e1e1e; overflow: hidden; }
+  #terminal { position: absolute; inset: 4px; }
+</style>
+<script src="qrc:///qtwebchannel/qwebchannel.js"></script>
+<script src="xterm.js"></script>
+<script src="addon-fit.js"></script>
+</head>
+<body>
+<div id="terminal"></div>
+<script>
+"use strict";
+new QWebChannel(qt.webChannelTransport, (channel) => {
+  const session = channel.objects.session;
+  const terminal = new Terminal({
+    fontFamily: "monospace",
+    fontSize: 14,
+    scrollback: 10000,
+    theme: { background: "#1e1e1e" },
+    // Links come from the server and must not open anything.
+    linkHandler: { activate: () => {} },
+  });
+  const fit = new FitAddon.FitAddon();
+  terminal.loadAddon(fit);
+  terminal.open(document.getElementById("terminal"));
+  window.terminal = terminal;
+
+  session.output.connect((encoded) => {
+    const bytes = Uint8Array.from(atob(encoded), (c) => c.charCodeAt(0));
+    terminal.write(bytes, () => session.acknowledge(bytes.length));
+  });
+  session.pasted.connect((text) => terminal.paste(text));
+  session.copy_wanted.connect(() => session.copy(terminal.getSelection()));
+  terminal.onData((text) => session.send(text));
+  terminal.onBinary((text) => session.send_binary(btoa(text)));
+  terminal.onResize(({ cols, rows }) => session.resize(cols, rows));
+  // Ctrl+C and Ctrl+V belong to the server, as in every terminal.
+  terminal.attachCustomKeyEventHandler((event) => {
+    if (event.ctrlKey && event.shiftKey && ["KeyC", "KeyV"].includes(event.code)) {
+      event.preventDefault();
+      if (event.type === "keydown") {
+        if (event.code === "KeyC") session.copy(terminal.getSelection());
+        else session.paste();
+      }
+      return false;
+    }
+    return true;
+  });
+  new ResizeObserver(() => fit.fit()).observe(document.body);
+  window.addEventListener("focus", () => terminal.focus());
+  fit.fit();
+  terminal.focus();
+  session.ready(terminal.cols, terminal.rows);
+});
+</script>
+</body>
+</html>

@@ -4,6 +4,7 @@
 import time
 
 import pytest
+from helpers import until
 from hlidskjalf.dialogs import AddHostDialog, DeleteWorkspaceDialog, SshImportDialog
 from hlidskjalf.window import MainWindow
 from hlidskjalf_core.errors import SecretsUnavailable
@@ -35,14 +36,6 @@ def window(app, tmp_path, monkeypatch):
     window.messages = messages
     yield window
     window.close()
-
-
-def until(app, condition, seconds=20):
-    end = time.monotonic() + seconds
-    while not condition():
-        assert time.monotonic() < end, "timed out"
-        app.processEvents()
-        time.sleep(0.005)
 
 
 def names(window):

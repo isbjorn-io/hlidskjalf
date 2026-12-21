@@ -8,6 +8,7 @@ import pytest
 from hlidskjalf import i18n
 from hlidskjalf_core.collect import runner
 from hlidskjalf_core.secrets import SecretServiceStore
+from PySide6.QtCore import Qt
 from PySide6.QtWidgets import QApplication
 
 
@@ -29,4 +30,5 @@ def isolated(tmp_path, monkeypatch):
 
 @pytest.fixture
 def app():
+    QApplication.setAttribute(Qt.ApplicationAttribute.AA_ShareOpenGLContexts)  # as in main()
     return QApplication.instance() or QApplication(["test"])

@@ -16,11 +16,14 @@ def main(argv: Sequence[str] | None = None) -> int:
     parser.parse_args(argv)
 
     # Imported late so that --version and --help work without a display or Qt libraries.
+    from PySide6.QtCore import Qt
     from PySide6.QtWidgets import QApplication
 
     from hlidskjalf import i18n
     from hlidskjalf.window import MainWindow
 
+    # The terminal loads the web engine later, which is only possible with this set now.
+    QApplication.setAttribute(Qt.ApplicationAttribute.AA_ShareOpenGLContexts)
     app = QApplication.instance() or QApplication(["hlid"])
     app.setApplicationName("hlidskjalf")
     app.setApplicationDisplayName("Hlidskjalf")

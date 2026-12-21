@@ -8,6 +8,7 @@ import json
 import os
 import re
 import subprocess
+import sys
 import tempfile
 import threading
 from pathlib import Path
@@ -63,7 +64,22 @@ class Trivy:
         with tempfile.TemporaryDirectory(prefix="hlidskjalf-") as folder:
             output = Path(folder) / "out.json"
             self._run([*command, *options, "--output", str(output), str(target)], MATCH_SECONDS)
-            return json.loads(output.read_text(encoding="utf-8"))
+            return self._shortened(output)
+
+    def _shortened(self, output: Path) -> dict[str, Any]:
+        short = output.with_suffix(".short")
+        with output.open("rb") as source, short.open("wb") as target:
+            process = subprocess.Popen(
+                [sys.executable, "-m", "hlidskjalf_core.cve.shorten"],
+                cwd=output.parent,
+                stdin=source,
+                stdout=target,
+                stderr=subprocess.DEVNULL,
+            )
+            self._wait(process, MATCH_SECONDS)
+        if process.returncode != 0:
+            raise CveError("The answer of Trivy is unreadable.")
+        return json.loads(short.read_text(encoding="utf-8"))
 
     def fetch_bill(self, image: str, target: Path) -> None:
         """Download an image from its registry and store what it contains."""

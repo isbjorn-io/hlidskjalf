@@ -2,7 +2,7 @@
 
 Desktop-App für Linux, mit der eine Person Linux-Server, Kubernetes-Cluster und später Windows-Server mehrerer Umgebungen verwaltet. Einen zentralen Server braucht sie nicht. Der Kurzbefehl ist `hlid`.
 
-Stand: Arbeitsbereiche lassen sich anlegen, öffnen und löschen, Server eintragen, importieren, abfragen, auf bekannte Schwachstellen prüfen und nach festen Regeln bewerten. Serverdetails, die vollständige CVE-Liste und das Terminal fehlen noch.
+Stand: Arbeitsbereiche lassen sich anlegen, öffnen und löschen, Server eintragen, importieren, abfragen, auf bekannte Schwachstellen prüfen und nach festen Regeln bewerten. Dazu gibt es Serverdetails, eine CVE-Liste mit Filter, eine Liste der nicht geprüften Bereiche, ein Terminal und Einstellungen. Ein Installationspaket fehlt noch.
 
 - [Konzept](docs/konzept.md)
 - [Umsetzungsplan Schritt 1](docs/plan-schritt-1.md)

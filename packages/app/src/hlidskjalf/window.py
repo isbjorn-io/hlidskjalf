@@ -26,6 +26,7 @@ from hlidskjalf.dialogs import (
     CredentialsDialog,
     DeleteWorkspaceDialog,
     NewWorkspaceDialog,
+    SettingsDialog,
     SshImportDialog,
     import_summary,
 )
@@ -58,7 +59,7 @@ class MainWindow(QMainWindow):
         self.start.open_requested.connect(self.open_workspace)
         self.start.forget_requested.connect(self._forget)
         self.page = WorkspacePage()
-        self.page.back_requested.connect(self.close_workspace)
+        self.page.back_requested.connect(self._leave)
         self.page.add_requested.connect(self._ask_add)
         self.page.ssh_import_requested.connect(self._ask_ssh_import)
         self.page.file_import_requested.connect(self._ask_file_import)
@@ -75,6 +76,9 @@ class MainWindow(QMainWindow):
         self.collector.report_arrived.connect(self.page.show_report)
         self.collector.check_failed.connect(self._check_failed)
         self.page.check_requested.connect(self.check)
+        self.page.settings_requested.connect(self._ask_settings)
+        self.page.terminal_requested.connect(self.open_terminal)
+        self.page.exposed_changed.connect(self.set_exposed)
         self.pages = QStackedWidget()
         self.pages.addWidget(self.start)
         self.pages.addWidget(self.page)
@@ -90,8 +94,17 @@ class MainWindow(QMainWindow):
 
     # --- opening and closing ------------------------------------------------
 
+    def _leave(self) -> None:
+        if self._may_close_terminals():
+            self.close_workspace()
+
+    def _may_close_terminals(self) -> bool:
+        running = self.page.running_terminals()
+        return not running or self.page.confirm_closing(running)
+
     def close_workspace(self) -> None:
         self.collector.cancel()
+        self.page.close_terminals()
         self._clock.stop()
         self.workspace = None
         self._reload_timer.stop()
@@ -182,6 +195,48 @@ class MainWindow(QMainWindow):
 
         # An unreadable inventory is already reported when the list is loaded.
         self._run(work, lambda known: self.page.show_older(*known), lambda _: None)
+
+    # --- terminal and settings ----------------------------------------------
+
+    def open_terminal(self, name: str) -> None:
+        current = self.workspace
+
+        def done(command: list[str]) -> None:
+            # Loads the web engine, which not everybody needs.
+            from hlidskjalf.terminal import TerminalView
+
+            self.page.add_terminal(name, TerminalView(command, current.root))
+
+        self._run(lambda: inventory.ssh_command(current, name), done)
+
+    def set_exposed(self, name: str, exposed: bool) -> None:
+        current = self.workspace
+
+        def failed(error: Exception) -> None:
+            self._refresh_hosts()  # puts the check mark back
+            self.show_error(error)
+
+        self._run(
+            lambda: inventory.set_exposed(current, name, exposed),
+            lambda _: self._refresh_hosts(),
+            failed,
+        )
+
+    def _ask_settings(self) -> None:
+        dialog = SettingsDialog(self.workspace, self)
+        if dialog.exec():
+            self.save_settings(dialog.settings())
+
+    def save_settings(self, settings: dict[str, Any]) -> None:
+        current = self.workspace
+
+        def done(changed: Workspace) -> None:
+            self.workspace = changed
+            # A shorter interval counts from now on, not only after the next round.
+            self._minutes_left = min(self._minutes_left, changed.config.interval_minutes)
+            self._show_workspace()
+
+        self._run(lambda: workspace.save_settings(current, **settings), done)
 
     # --- credentials --------------------------------------------------------
 
@@ -407,6 +462,10 @@ class MainWindow(QMainWindow):
         box.open()
 
     def closeEvent(self, event: QCloseEvent) -> None:
+        if not self._may_close_terminals():
+            event.ignore()
+            return
+        self.page.close_terminals()
         # A running import must not be cut off while it writes.
         self.background.wait()
         self.collector.stop()
