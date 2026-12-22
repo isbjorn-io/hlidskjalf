@@ -1327,7 +1327,6 @@ GERMAN = {
     ),
     "GitLab does not say what the token may do.": "GitLab gibt nicht an, was das Token darf.",
     "GitLab refused it: {reason}": "GitLab hat abgelehnt: {reason}",
-    "Image": "Image",
     "Image:": "Image:",
     "In {repo}, branch {branch}: {files}. New branch: {name}": (
         "In {repo}, Zweig {branch}: {files}. Neuer Zweig: {name}"
@@ -1337,7 +1336,6 @@ GERMAN = {
     "Merge request !{iid} is open. Merging it is up to you.": (
         "Merge Request !{iid} ist offen. Das Zusammenführen liegt bei dir."
     ),
-    "Merge requests": "Merge Requests",
     "New tag:": "Neues Tag:",
     "No change possible: {reason}": "Keine Änderung möglich: {reason}",
     "No line below {path} sets {image}. Kustomize or Helm values are not changed yet.": (
@@ -1412,7 +1410,6 @@ GERMAN = {
         "Es gibt noch keine Schwachstellendaten. Bitte zuerst CVEs prüfen."
     ),
     "Update image by merge request": "Image per Merge Request aktualisieren",
-    "Update image by merge request…": "Image per Merge Request aktualisieren…",
     "approved": "freigegeben",
     "closed in GitLab": "in GitLab geschlossen",
     "done, vulnerabilities gone: {count}": "erledigt, Schwachstellen behoben: {count}",
@@ -1451,4 +1448,156 @@ GERMAN = {
     "{tool} shows {name} as {state}. The change may not arrive.": (
         "{tool} zeigt {name} als {state}. Die Änderung kommt womöglich nicht an."
     ),
+    "All affected workloads are available.": "Alle betroffenen Workloads sind verfügbar.",
+    "Allow Helm": "Helm erlauben",
+    "Cancelled before the change.": "Vor der Änderung abgebrochen.",
+    "Cancelled while waiting. The rollout goes on in the cluster.": (
+        "Beim Warten abgebrochen. Der Rollout läuft im Cluster weiter."
+    ),
+    "Carried out. Waiting for the rollout…": "Ausgeführt. Warte auf den Rollout…",
+    "Change:": "Änderung:",
+    "Changes": "Änderungen",
+    "Chart from:": "Chart aus:",
+    "Chart {chart}: {old} → {new}": "Chart {chart}: {old} → {new}",
+    "Done: rolled out, the new version runs.": "Erledigt: ausgerollt, die neue Version läuft.",
+    "Failed: {reason}": "Fehlgeschlagen: {reason}",
+    "Helm is not allowed for {cluster}. Helm keeps its releases in secrets, which "
+    "the app only reads with permission.": (
+        "Helm ist für {cluster} nicht erlaubt. Helm legt seine Releases in Secrets ab, "
+        "und die liest die App nur mit Erlaubnis."
+    ),
+    "Helm keeps its releases in secrets. Only if allowed, the app reads them, for "
+    "plans and upgrades of releases.": (
+        "Helm legt seine Releases in Secrets ab. Nur wenn es erlaubt ist, liest die App"
+        " sie, für Pläne und Upgrades von Releases."
+    ),
+    "Helm manages it as release {name}.": "Helm verwaltet es als Release {name}.",
+    "It is unclear who manages {app}, so there is no plan.": (
+        "Wer {app} verwaltet, ist unklar. Deshalb gibt es keinen Plan."
+    ),
+    "New tag of an image": "Neues Tag eines Images",
+    "New version of the chart": "Neue Version des Charts",
+    "New version:": "Neue Version:",
+    "No tool manages {app} in {cluster}. After a dry run on the server the app "
+    "changes the image with kubectl and waits for the rollout. If the new version "
+    "does not get ready, it stops there, and the old version keeps running.": (
+        "Kein Werkzeug verwaltet {app} in {cluster}. Nach einem Probelauf auf dem "
+        "Server ändert die App das Image mit kubectl und wartet auf den Rollout. Wird "
+        "die neue Version nicht bereit, hält sie dort an, und die alte Version läuft "
+        "weiter."
+    ),
+    "No tool manages {app}.": "Kein Werkzeug verwaltet {app}.",
+    "No value of the chart {chart} sets {image}. A new version of the chart may "
+    "bring a newer image.": (
+        "Kein Wert des Charts {chart} setzt {image}. Eine neue Version des Charts "
+        "bringt womöglich ein neueres Image."
+    ),
+    "Permissions are missing in {namespace}: {names}": "In {namespace} fehlen Rechte: {names}",
+    "Plan update…": "Update planen…",
+    "Planning, the cluster works out the change in a dry run…": (
+        "Plan wird erstellt, der Cluster rechnet die Änderung im Probelauf durch…"
+    ),
+    "Rolls out: {names}": "Rollt aus: {names}",
+    "Secrets are neither shown nor compared: {names}": (
+        "Secrets werden weder gezeigt noch verglichen: {names}"
+    ),
+    "Stop waiting": "Warten beenden",
+    "Stopped: {reason}": "Angehalten: {reason}",
+    "The answer of helm is unreadable.": "Die Antwort von helm ist nicht lesbar.",
+    "The app ended while sending the change. Whether it arrived is not known.": (
+        "Die App wurde beendet, während sie die Änderung schickte. Ob sie angekommen "
+        "ist, ist nicht bekannt."
+    ),
+    "The change is only made in the cluster. Deploying {app} again from elsewhere undoes it.": (
+        "Die Änderung gibt es nur im Cluster. Wird {app} von anderswo neu ausgerollt, ist sie weg."
+    ),
+    "The change of {app} is not cleared by the checks.": (
+        "Die Änderung von {app} ist durch die Prüfungen nicht freigegeben."
+    ),
+    "The chart at {source} is called {found}, but the release uses {chart}.": (
+        "Das Chart unter {source} heißt {found}, das Release verwendet aber {chart}."
+    ),
+    "The chart runs these hooks at the upgrade: {names}": (
+        "Das Chart führt beim Upgrade diese Hooks aus: {names}"
+    ),
+    "The cluster is locked: {reason}": "Der Cluster ist gesperrt: {reason}",
+    "The cluster is no longer in the list.": "Der Cluster steht nicht mehr in der Liste.",
+    "The cluster is not locked.": "Der Cluster ist nicht gesperrt.",
+    "The dry run changes nothing.": "Der Probelauf ändert nichts.",
+    "The dry run gives the same diff as the plan.": (
+        "Der Probelauf ergibt denselben Diff wie der Plan."
+    ),
+    "The dry run now gives another diff than the plan.": (
+        "Der Probelauf ergibt jetzt einen anderen Diff als der Plan."
+    ),
+    "The manifest of the release is unreadable.": "Das Manifest des Releases ist nicht lesbar.",
+    "The permissions in {namespace} suffice.": "Die Rechte in {namespace} reichen.",
+    "The release has this version of the chart already.": (
+        "Das Release hat diese Version des Charts schon."
+    ),
+    "The release {name} is busy: {status}": "Das Release {name} ist beschäftigt: {status}",
+    "The release {name} is {status}.": "Das Release {name} ist im Zustand {status}.",
+    "The rollout did not finish within {minutes} minutes.": (
+        "Der Rollout war nach {minutes} Minuten nicht fertig."
+    ),
+    "The values {names} do not change the image.": "Die Werte {names} ändern das Image nicht.",
+    "There is no maintenance window for this cluster.": (
+        "Für diesen Cluster gibt es kein Wartungsfenster."
+    ),
+    "Update in the cluster": "Im Cluster aktualisieren",
+    "Way": "Weg",
+    "Where the chart {chart} comes from is not known. Please give its repository or"
+    " oci:// address.": (
+        "Woher das Chart {chart} kommt, ist nicht bekannt. Bitte das Repository oder "
+        "die oci://-Adresse angeben."
+    ),
+    "being carried out": "wird ausgeführt",
+    "carried out, waiting for the rollout": "ausgeführt, wartet auf den Rollout",
+    "done": "erledigt",
+    "helm upgrade of {release}, chart {chart} from {source}": (
+        "helm upgrade von {release}, Chart {chart} aus {source}"
+    ),
+    "helm was not found.": "helm wurde nicht gefunden.",
+    "https://… or oci://…": "https://… oder oci://…",
+    "k3s manages {app} and would undo the change.": (
+        "k3s verwaltet {app} und würde die Änderung zurücknehmen."
+    ),
+    "stopped: {reason}": "angehalten: {reason}",
+    "{app} does not come from a chart.": "{app} kommt nicht aus einem Chart.",
+    "{app} in {cluster} belongs to the Helm release {release}. After a dry run on "
+    "the server the app runs helm upgrade and waits for the rollout. If the new "
+    "version does not get ready, it stops there, and the old version keeps running.": (
+        "{app} in {cluster} gehört zum Helm-Release {release}. Nach einem Probelauf auf"
+        " dem Server führt die App helm upgrade aus und wartet auf den Rollout. Wird "
+        "die neue Version nicht bereit, hält sie dort an, und die alte Version läuft "
+        "weiter."
+    ),
+    "{app} is no Deployment, StatefulSet or DaemonSet. Only those are changed.": (
+        "{app} ist kein Deployment, StatefulSet oder DaemonSet. Nur diese werden geändert."
+    ),
+    "{app} was applied from files with kubectl apply. They still name the old "
+    "image, and applying them again undoes the change.": (
+        "{app} wurde mit kubectl apply aus Dateien eingespielt. Dort steht noch das "
+        "alte Image, und erneutes Einspielen nimmt die Änderung zurück."
+    ),
+    "{name} is not fully available right now: {state}": (
+        "{name} ist gerade nicht voll verfügbar: {state}"
+    ),
+    "{name} makes no progress: {reason}": "{name} kommt nicht voran: {reason}",
+    "{name} no longer exists.": "{name} gibt es nicht mehr.",
+    "{pod}: {reason}. The old version keeps running: {state}": (
+        "{pod}: {reason}. Die alte Version läuft weiter: {state}"
+    ),
+    "{source} is no address of a chart repository.": (
+        "{source} ist keine Adresse eines Chart-Repositorys."
+    ),
+    "{tool} manages {app}. It is changed by merge request.": (
+        "{tool} verwaltet {app}. Die Änderung geht über einen Merge Request."
+    ),
+    "{version} is not a valid version.": "{version} ist keine gültige Version.",
+    "{updated} of {wanted} updated, {available} available": (
+        "{updated} von {wanted} aktualisiert, {available} verfügbar"
+    ),
+    "{name}: {state}": "{name}: {state}",
+    "Dry run": "Probelauf",
 }

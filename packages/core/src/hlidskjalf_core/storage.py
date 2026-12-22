@@ -73,7 +73,7 @@ MIGRATIONS = (
     CREATE TRIGGER results_are_final BEFORE UPDATE ON jobs WHEN OLD.finished_at IS NOT NULL
     BEGIN SELECT RAISE(ABORT, 'a result cannot be changed'); END;
     """,
-    # Plans for merge requests. Kept apart, they concern clusters and not servers.
+    # Plans for clusters: merge requests, and changes directly in the cluster.
     """
     CREATE TABLE merge_plans (
         id TEXT PRIMARY KEY,
@@ -205,7 +205,7 @@ class Database:
         row = self._connection.execute("SELECT payload FROM plans WHERE id = ?", (name,)).fetchone()
         return json.loads(row[0]) if row else None
 
-    def add_merge_plan(
+    def add_cluster_plan(
         self, name: str, cluster: str, created_at: dt.datetime, payload: Any
     ) -> None:
         self._connection.execute(
@@ -213,11 +213,19 @@ class Database:
             (name, cluster, _stamp(created_at), json.dumps(payload)),
         )
 
-    def merge_plan(self, name: str) -> Any:
+    def cluster_plan(self, name: str) -> Any:
         row = self._connection.execute(
             "SELECT payload FROM merge_plans WHERE id = ?", (name,)
         ).fetchone()
         return json.loads(row[0]) if row else None
+
+    def cluster_plans(self, cluster: str, limit: int = 50) -> list[Any]:
+        """The latest plans for a cluster, newest first."""
+        rows = self._connection.execute(
+            "SELECT payload FROM merge_plans WHERE cluster = ? ORDER BY created_at DESC LIMIT ?",
+            (cluster, limit),
+        )
+        return [json.loads(row[0]) for row in rows]
 
     def plans_since(self, moment: dt.datetime) -> list[tuple[Any, bool]]:
         """Plans and whether they were started, oldest first."""
@@ -370,7 +378,8 @@ class Database:
             )
             self._connection.execute(
                 "DELETE FROM merge_plans WHERE created_at < ? AND id NOT IN (SELECT "
-                "json_extract(payload, '$.plan') FROM protocol WHERE kind = 'merge_approval')",
+                "json_extract(payload, '$.plan') FROM protocol "
+                "WHERE kind IN ('merge_approval', 'direct_approval'))",
                 (limit,),
             )
         return self._connection.execute(

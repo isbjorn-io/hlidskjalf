@@ -4,6 +4,7 @@
 from __future__ import annotations
 
 import datetime as dt
+import threading
 from collections.abc import Callable
 from pathlib import Path
 from typing import Any
@@ -13,14 +14,18 @@ from hlidskjalf_core import credentials, inventory, sshconfig, workspace
 from hlidskjalf_core.change import protocol, workarounds
 from hlidskjalf_core.change.models import Plan
 from hlidskjalf_core.cluster import clusters, connection, kubeconfig
+from hlidskjalf_core.cluster import owners as owner_tools
 from hlidskjalf_core.cluster import service as cluster_service
 from hlidskjalf_core.cluster.clusters import Cluster
 from hlidskjalf_core.cluster.kubeconfig import Context
+from hlidskjalf_core.cluster.models import Owner
 from hlidskjalf_core.collect import service
 from hlidskjalf_core.cve import service as cve
 from hlidskjalf_core.cve.models import Report
 from hlidskjalf_core.cve.overview import Entry as CveEntry
 from hlidskjalf_core.cve.workarounds import blocks as blocked_modules
+from hlidskjalf_core.direct import plan as direct_plans
+from hlidskjalf_core.direct import run as direct_run
 from hlidskjalf_core.errors import HlidError
 from hlidskjalf_core.gitops import plan as merge_plans
 from hlidskjalf_core.gitops import run as merge_run
@@ -55,7 +60,7 @@ from hlidskjalf.dialogs import (
     import_summary,
 )
 from hlidskjalf.i18n import explain, say, tr
-from hlidskjalf.merges import MergeDialog, merge_rows
+from hlidskjalf.merges import MergeDialog, direct_rows, merge_rows
 from hlidskjalf.pages import StartPage, WorkspacePage
 
 # Editors often write a file in several steps. Wait until they are finished.
@@ -74,6 +79,9 @@ class MainWindow(QMainWindow):
         self._credentials_dialog: CredentialsDialog | None = None
         self.background = Background(self)
         self._reading = Background(self)  # the log, which must not block changes of the inventory
+        # Changes in clusters wait for the rollout, for minutes. Nothing else waits for them.
+        self._direct = Background(self)
+        self._direct_cancel = threading.Event()
         self.collector = Collector(self.registry, self.secrets, self)
         self.changer = Changer(self.registry, self.secrets, self)
         self._minutes_left = 0
@@ -101,6 +109,7 @@ class MainWindow(QMainWindow):
         clusters.remove_requested.connect(self._ask_remove_cluster)
         clusters.allow_requested.connect(self._ask_allow)
         clusters.merge_requested.connect(self.ask_merge)
+        clusters.helm_requested.connect(self.allow_helm)
         self.collector.merges_changed.connect(self._refresh_merges)
         self._merge_dialog: MergeDialog | None = None
         self.collector.cluster_arrived.connect(clusters.show_state)
@@ -563,15 +572,30 @@ class MainWindow(QMainWindow):
                 known = {
                     e.approval.plan: merge_plans.load(database, e.approval.plan) for e in found
                 }
+                made = direct_run.records(database)
+                done = {e.approval.plan: direct_plans.load(database, e.approval.plan) for e in made}
             listed = {name: plan for name, plan in known.items() if plan}
-            rows = list(merge_rows(found, listed))
-            owners = [listed[e.approval.plan].cluster for e in found if e.approval.plan in listed]
-            return list(zip(owners, rows, strict=True))
+            changed = {name: plan for name, plan in done.items() if plan}
+            rows = [
+                *zip(
+                    [e for e in found if e.approval.plan in listed],
+                    merge_rows(found, listed),
+                    strict=True,
+                ),
+                *zip(
+                    [e for e in made if e.approval.plan in changed],
+                    direct_rows(made, changed),
+                    strict=True,
+                ),
+            ]
+            rows.sort(key=lambda pair: pair[0].approval.approved_at, reverse=True)
+            return [(entry.approval.cluster, row) for entry, row in rows]
 
         self._run(work, self.page.clusters.show_merges, lambda _: None)
 
     def ask_merge(self, cluster: str, app: str) -> MergeDialog | None:
-        """Plan a new image for an application from Git, and open a merge request for it."""
+        """Plan a new image for an application: by merge request if it comes from Git,
+        otherwise directly in the cluster."""
         state = self.page.clusters.states.get(cluster)
         if state is None:
             return None
@@ -582,16 +606,142 @@ class MainWindow(QMainWindow):
             if app in image.apps and not image.problem
         }
         config = self.workspace.config
-        dialog = MergeDialog(cluster, app, images, config.name if config.production else "", self)
-        dialog.plan_requested.connect(
-            lambda image, tag: self._plan_merge(dialog, cluster, app, image, tag)
-        )
-        dialog.check_requested.connect(lambda: self._check_merge(dialog))
-        dialog.approve_requested.connect(lambda typed: self._approve_merge(dialog, typed))
+        production = config.name if config.production else ""
+        owner = (snapshot.owners or {}).get(app) or Owner()
+        if owner.tool in (owner_tools.ARGO, owner_tools.FLUX):
+            dialog = MergeDialog(cluster, app, images, production, self)
+            dialog.plan_requested.connect(
+                lambda image, tag, _: self._plan_merge(dialog, cluster, app, image, tag)
+            )
+            dialog.check_requested.connect(lambda: self._check_merge(dialog))
+            dialog.approve_requested.connect(lambda typed: self._approve_merge(dialog, typed))
+        else:
+            dialog = self._direct_dialog(cluster, app, images, production, owner)
         dialog.finished.connect(dialog.deleteLater)
         self._merge_dialog = dialog
         dialog.show()
         return dialog
+
+    # --- changes directly in a cluster ----------------------------------------
+
+    def allow_helm(self, cluster: str, allowed: bool) -> None:
+        try:
+            clusters.allow_helm(self.workspace, cluster, allowed)
+        except HlidError as exc:
+            self.show_error(exc)
+        self._refresh_clusters()
+
+    def _direct_dialog(
+        self, cluster: str, app: str, images: dict[str, str], production: str, owner: Owner
+    ) -> MergeDialog:
+        helm = owner.tool == owner_tools.HELM
+        source = ""
+        if helm:
+            with self.registry.database(self.workspace) as database:
+                source = direct_plans.last_source(database, cluster, owner.name)
+        dialog = MergeDialog(
+            cluster,
+            app,
+            images,
+            production,
+            self,
+            way="helm" if helm else "kubectl",
+            release=owner.name,
+            source=source,
+        )
+        dialog.plan_requested.connect(
+            lambda image, tag, source: self._plan_direct(dialog, cluster, app, image, tag, source)
+        )
+        dialog.check_requested.connect(lambda: self._check_direct(dialog))
+        dialog.approve_requested.connect(lambda typed: self._approve_direct(dialog, typed))
+        dialog.stop_requested.connect(self._direct_cancel.set)
+        return dialog
+
+    def _plan_direct(
+        self, dialog: MergeDialog, cluster: str, app: str, image: str, tag: str, source: str
+    ) -> None:
+        current = self.workspace
+        trust = self.registry.trust(current)
+        examine = merge_plans.examiner(
+            self.registry.cache,
+            self.registry.files(current),
+            credentials.logins(current, self.secrets),
+        )
+
+        def work() -> tuple[Any, Any]:
+            with self.registry.database(current) as database:
+                plan = direct_plans.make(
+                    current,
+                    database,
+                    trust,
+                    cluster=cluster,
+                    app=app,
+                    image=image,
+                    tag=tag if image else "",
+                    version="" if image else tag,
+                    source=source,
+                    examine=examine,
+                )
+                checked = None
+                if plan.executable:
+                    checked = direct_run.preflight(current, database, trust, plan)
+                return plan, checked
+
+        dialog.show_busy(True, tr("Planning, the cluster works out the change in a dry run…"))
+        self._run(
+            work,
+            lambda found: _alive(dialog) and dialog.show_plan(*found),
+            lambda e: _alive(dialog) and dialog.show_problem(e),
+        )
+
+    def _check_direct(self, dialog: MergeDialog) -> None:
+        current, plan = self.workspace, dialog.plan
+        if plan is None:
+            return
+        trust = self.registry.trust(current)
+
+        def work() -> Any:
+            with self.registry.database(current) as database:
+                return direct_run.preflight(current, database, trust, plan)
+
+        dialog.show_busy(True, tr("Checking…"))
+        self._run(
+            work,
+            lambda checked: _alive(dialog) and dialog.show_plan(plan, checked),
+            lambda e: _alive(dialog) and dialog.show_problem(e),
+        )
+
+    def _approve_direct(self, dialog: MergeDialog, typed: str) -> None:
+        current, shown = self.workspace, dialog.preflight
+        if shown is None:
+            return
+        trust = self.registry.trust(current)
+        with self.registry.database(current) as database:
+            try:
+                approval = direct_run.approve(current, database, shown, typed_name=typed)
+            except HlidError as exc:
+                dialog.show_problem(exc)
+                return
+        self._direct_cancel.clear()
+        cancel = self._direct_cancel
+
+        def work() -> Any:
+            with self.registry.database(current) as database:
+                return direct_run.carry_out(current, database, trust, approval.id, cancel)
+
+        def done(end: Any) -> None:
+            if _alive(dialog):
+                dialog.show_finished(end)
+            self._refresh_merges()
+
+        def failed(error: Exception) -> None:
+            if _alive(dialog):
+                dialog.show_problem(error)
+            self._refresh_merges()
+
+        dialog.show_running()
+        self._run(work, done, failed, background=self._direct)
+        self._refresh_merges()
 
     def _plan_merge(
         self, dialog: MergeDialog, cluster: str, app: str, image: str, tag: str
@@ -891,6 +1041,9 @@ class MainWindow(QMainWindow):
             return
         self.page.close_terminals()
         self.changer.close()
+        # The waiting for a rollout ends. The rollout itself goes on in the cluster.
+        self._direct_cancel.set()
+        self._direct.wait()
         # A running import must not be cut off while it writes.
         self.background.wait()
         self._reading.wait()

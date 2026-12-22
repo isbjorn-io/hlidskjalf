@@ -163,6 +163,9 @@ def check_title(name: str) -> str:
         "branch": tr("Branch"),
         "gitops": tr("GitOps"),
         "merge_request": tr("Merge request"),
+        "policies": tr("Lock"),
+        "state": tr("State"),
+        "diff": tr("Dry run"),
     }
     return titles.get(name) or area_title(name)
 

@@ -154,6 +154,29 @@ Für Anwendungen ohne GitOps: Probelauf auf dem Server, Diff, Vorprüfung (Recht
 
 Fertig, wenn ein fehlerhaftes Image den Ablauf anhält, der alte Stand weiterläuft und im Protokoll kein Wert aus einem Secret steht.
 
+Umsetzung:
+
+- `direct/plan.py` plant für Anwendungen, die niemand oder Helm verwaltet, ein neues Image-Tag. Bei Helm geht auch eine neue Chart-Version. Unter ArgoCD oder Flux verweist der Plan auf den Merge Request, bei k3s und unklarem Eigentümer gibt es keinen Plan.
+- Einfache Manifeste: ein Strategic-Merge-Patch auf Deployment, StatefulSet oder DaemonSet, nur für die Container mit dem alten Image. Den Probelauf rechnet der Server (`--dry-run=server`), der Diff vergleicht das Objekt vorher und nachher ohne die Felder, die der Cluster selbst schreibt. Wurde die Anwendung mit `kubectl apply` eingespielt, sagt der Plan, dass erneutes Einspielen die Änderung zurücknimmt.
+- Helm: `helm upgrade --reset-then-reuse-values` mit `--set-string` nur für die Werte, die das Image setzen (`repository` und `tag`, mit oder ohne `registry`, oder ein ganzer `image`-Wert). Woher das Chart kommt, speichert Helm nicht. Der Nutzer gibt das Repository oder die `oci://`-Adresse einmal an, danach schlägt die App sie vor. Helm läuft mit leeren eigenen Einstellungen, Repositories und Anmeldungen des Nutzers gelten nicht. Erst wenn der Nutzer Helm für den Cluster erlaubt (Knopf „Helm erlauben"), liest die App Releases.
+- Secrets: Im Probelauf verdeckt `--hide-secret` sie, im Diff fehlen Objekte der Art Secret ganz, und der Plan nennt nur ihre Namen. Von den Werten eines Release kommen nur die Pfade für das Image in den Plan.
+- Vorprüfung: Cluster, Eigentümer, Sperre und Wartungsfenster aus `policies.yaml` (Cluster stehen dort mit ihrem Namen, wie Server), Rechte per `auth can-i` im Namespace, Zustand der betroffenen Workloads und ein neuer Probelauf, der denselben Diff ergeben muss.
+- Ausführung: Unmittelbar davor läuft der Probelauf noch einmal. Weicht der Diff ab, startet nichts. Der Patch trägt die `resourceVersion` des gerade geprüften Objekts, eine Änderung dazwischen lehnt der Cluster ab. Danach fragt die App alle fünf Sekunden den Rollout ab: Pods, die seit der Änderung in `ImagePullBackOff`, `CrashLoopBackOff` oder ähnlichem hängen, beenden das Warten sofort als fehlgeschlagen. Zurückgenommen wird nichts, die alten Pods laufen weiter. Nach zehn Minuten ohne Abschluss gilt der Rollout als fehlgeschlagen. Fertig ist er, wenn alle Pods aktualisiert und verfügbar sind und das neue Image läuft, das alte nicht mehr.
+- Wird die App während des Wartens beendet, prüft die regelmäßige Abfrage den Rollout zu Ende. Endete sie, bevor die Änderung gesendet war, steht im Protokoll, dass das Ergebnis unbekannt ist.
+- Nach einem fehlgeschlagenen Update steht im Workload oder in den Werten das neue Tag, in den laufenden Pods das alte. Der nächste Plan ersetzt dann das Tag desselben Images, und der Diff zeigt, was wirklich dort steht.
+- Oberfläche: derselbe Dialog wie in Paket 5, bei Helm mit Auswahl zwischen Image-Tag und Chart-Version und dem Feld für die Chart-Quelle. Der Reiter „Änderungen" zeigt Merge Requests und direkte Änderungen zusammen.
+
+Geprüft im Drei-Node-Cluster mit einem eigenen Chart, dessen Secret ein bekanntes Passwort enthält:
+
+- Ein Tag, das es nicht gibt, hielt das Helm-Upgrade nach 17 Sekunden an. Beide alten Pods liefen weiter, der neue hing in `ImagePullBackOff`. Dasselbe mit einem einfachen Deployment nach 43 Sekunden.
+- Danach ließ sich vom laufenden Image aus ein gültiges Tag planen und ausrollen.
+- Das Passwort stand weder im Klartext noch in Base64 in der Datenbank oder einer anderen Datei der App.
+- Mit dem Lesezugang blockierten die fehlenden Rechte. Eine Sperre in `policies.yaml` blockierte, und ohne den Namen des produktiven Arbeitsbereichs gab es keine Freigabe.
+- Die App wurde nach dem Senden der Änderung hart beendet. Die Nachverfolgung fand den Rollout danach fertig und schloss den Eintrag ab.
+- Ein Upgrade von podinfo 6.7.0 auf 6.17.0 aus dem öffentlichen Chart-Repository lief in 13 Sekunden durch, eine neue Chart-Version ergab den erwarteten Diff mit Labels und Image.
+
+Nicht geprüft: Charts mit Abhängigkeiten zu anderen Charts, Charts aus einer OCI-Registry mit Anmeldung, StatefulSets und DaemonSets im echten Cluster (nur in Tests) und Rollouts, die länger als zehn Minuten brauchen dürfen.
+
 ### 7. Betriebssystem der Nodes
 
 Nodes den Servern im Inventar zuordnen. Je Node: Vorprüfung samt PodDisruptionBudgets, freien Kapazitäten und lokalen Volumes, dann cordon, drain, Update wie in Schritt 2, Neustart, uncordon, Nachprüfung. Bleibt etwas hängen, hält der Ablauf an und die App zeigt, welche Nodes noch gesperrt sind. Auch nach einem Absturz der App muss das erkennbar sein. Pods ohne Controller und Daten in `emptyDir`, die verloren gehen, nennt der Plan einzeln vor der Freigabe. Bei nur einem Node entfällt drain, der Plan nennt dann den Ausfall.

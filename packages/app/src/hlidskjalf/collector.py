@@ -13,6 +13,7 @@ from hlidskjalf_core.cluster import service as clusters
 from hlidskjalf_core.collect import service
 from hlidskjalf_core.cve import service as cve
 from hlidskjalf_core.cve.models import Report
+from hlidskjalf_core.direct import run as direct
 from hlidskjalf_core.errors import HlidError
 from hlidskjalf_core.gitops import run as merges
 from hlidskjalf_core.registry import Registry
@@ -137,10 +138,12 @@ class Collector(QObject):
             self._follow(workspace, database, cancel)
 
     def _follow(self, workspace: Workspace, database: Database, cancel: threading.Event) -> None:
-        """What became of merge requests: merged, rolled out, vulnerabilities gone."""
+        """What became of merge requests and of changes the app could not wait for to the end."""
         try:
             access = credentials.gitlab_access(workspace, self._secrets)
-            if merges.follow(workspace, database, access):
+            changed = merges.follow(workspace, database, access)
+            changed += direct.follow(workspace, database, self._registry.trust(workspace))
+            if changed:
                 self._merges_from_thread.emit(cancel)
         except HlidError as exc:
             self._problem_from_thread.emit(cancel, exc)

@@ -68,6 +68,8 @@ class ClusterView(QWidget):
     remove_requested = Signal(str)
     # The login program of this cluster was not agreed to yet.
     allow_requested = Signal(object)
+    # Name of a cluster, and whether helm may be used for it.
+    helm_requested = Signal(str, bool)
     # Cluster and application whose image is to be updated by merge request.
     merge_requested = Signal(str, str)
     changed = Signal()
@@ -90,6 +92,15 @@ class ClusterView(QWidget):
         self.remove.clicked.connect(lambda: self.remove_requested.emit(self.selected()))
         self.allow = QPushButton(tr("Allow login program…"))
         self.allow.clicked.connect(lambda: self.allow_requested.emit(self._cluster()))
+        self.helm = QPushButton(tr("Allow Helm"))
+        self.helm.setCheckable(True)
+        self.helm.setToolTip(
+            tr(
+                "Helm keeps its releases in secrets. Only if allowed, the app reads them, "
+                "for plans and upgrades of releases."
+            )
+        )
+        self.helm.clicked.connect(lambda on: self.helm_requested.emit(self.selected(), bool(on)))
         self.role = QPushButton(tr("Copy role for reading"))
         self.role.setToolTip(
             tr(
@@ -118,19 +129,17 @@ class ClusterView(QWidget):
         )
         self.apps.horizontalHeader().setSectionResizeMode(QHeaderView.ResizeMode.Stretch)
         self.apps.itemSelectionChanged.connect(self._update_buttons)
-        self.update = QPushButton(tr("Update image by merge request…"))
+        self.update = QPushButton(tr("Plan update…"))
         self.update.clicked.connect(
             lambda: self.merge_requested.emit(self.selected(), self.selected_app())
         )
-        self.merges = table(
-            tr("Application"), tr("Image"), tr("Merge request"), tr("State"), tr("Since")
-        )
+        self.merges = table(tr("Application"), tr("Change"), tr("Way"), tr("State"), tr("Since"))
         self.merges.horizontalHeader().setSectionResizeMode(QHeaderView.ResizeMode.Stretch)
-        # Everything the app did by merge request, with the cluster it belongs to.
+        # Everything the app changed, by merge request or directly, with the cluster it belongs to.
         self.merge_records: list[tuple[str, tuple[str, ...]]] = []
 
         tools = QHBoxLayout()
-        for button in (self.add, self.remove, self.allow, self.role):
+        for button in (self.add, self.remove, self.allow, self.helm, self.role):
             tools.addWidget(button)
         tools.addStretch()
         parts = QSplitter()
@@ -153,7 +162,7 @@ class ClusterView(QWidget):
         buttons.addStretch()
         column.addLayout(buttons)
         self.pages.addTab(applications, tr("Applications"))
-        self.pages.addTab(self.merges, tr("Merge requests"))
+        self.pages.addTab(self.merges, tr("Changes"))
         lower.addWidget(self.pages, 1)
         whole = QSplitter(Qt.Orientation.Vertical)
         whole.addWidget(self.table)
@@ -288,7 +297,7 @@ class ClusterView(QWidget):
         return item.text() if item else ""
 
     def show_merges(self, rows: list[tuple[str, tuple[str, ...]]]) -> None:
-        """Rows for the table of merge requests, each with the name of its cluster."""
+        """Rows for the table of changes, each with the name of its cluster."""
         self.merge_records = rows
         self._selection_changed()
 
@@ -305,7 +314,9 @@ class ClusterView(QWidget):
             if state and state.snapshot.owners
             else None
         )
-        self.update.setEnabled(bool(owner and owner.tool in (owners.ARGO, owners.FLUX)))
+        self.update.setEnabled(bool(owner) and not self._busy)
+        self.helm.setEnabled(not self._busy and cluster is not None)
+        self.helm.setChecked(bool(cluster and cluster.helm))
 
 
 def _apps(snapshot: ClusterSnapshot) -> Iterable[tuple[str, str, str, str]]:

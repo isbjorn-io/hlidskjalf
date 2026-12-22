@@ -80,12 +80,12 @@ def make(
         plan.reuse = _reuse(snapshot, plan)
         if examine:
             _compare(plan, database, examine)
-    database.add_merge_plan(plan.id, cluster, plan.created_at, plan.model_dump(mode="json"))
+    database.add_cluster_plan(plan.id, cluster, plan.created_at, plan.model_dump(mode="json"))
     return plan
 
 
 def load(database: Database, name: str) -> ImagePlan | None:
-    stored = database.merge_plan(name)
+    stored = database.cluster_plan(name)
     return ImagePlan.model_validate(stored) if stored else None
 
 

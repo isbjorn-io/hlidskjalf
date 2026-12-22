@@ -16,7 +16,7 @@ from typing import Annotated, Literal
 from pydantic import BaseModel, ConfigDict, Field, StringConstraints, ValidationError
 
 from hlidskjalf_core import inventory
-from hlidskjalf_core.errors import WorkspaceError
+from hlidskjalf_core.errors import HlidError, WorkspaceError
 from hlidskjalf_core.files import YamlFile
 from hlidskjalf_core.workspace import Name, Workspace, _invalid
 
@@ -30,7 +30,7 @@ Clock = Annotated[str, StringConstraints(pattern=r"^([01]\d|2[0-3]):[0-5]\d$")]
 class _Rule(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
-    # Names of servers or groups, or "all".
+    # Names of servers, groups or clusters, or "all".
     hosts: list[Name] = Field(min_length=1)
     reason: Name
     # The last day on which the rule applies.
@@ -155,12 +155,24 @@ def load(workspace: Workspace) -> Policies:
         raise _invalid(path, exc) from exc
 
 
+def _clusters(workspace: Workspace) -> set[str]:
+    """Clusters are named like servers. A broken list is reported where the clusters are."""
+    from hlidskjalf_core.cluster import clusters
+
+    try:
+        return {cluster.name for cluster in clusters.load(workspace)}
+    except HlidError:
+        return set()
+
+
 def for_host(workspace: Workspace, host: str, now: dt.datetime | None = None) -> HostPolicies:
+    """The rules for a server, or for a cluster by its name."""
     policies = load(workspace)
     if not policies.rules:
         return HostPolicies()
     known = inventory.read_hosts(workspace)
     names = {"all", *(entry.name for entry in known)} | {g for entry in known for g in entry.groups}
+    names |= _clusters(workspace)
     own = {"all", host} | {g for entry in known if entry.name == host for g in entry.groups}
     today = (now or dt.datetime.now(dt.UTC)).astimezone().date()
 

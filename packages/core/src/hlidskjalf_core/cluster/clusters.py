@@ -77,6 +77,20 @@ def remove(workspace: Workspace, name: str) -> None:
     file.save()
 
 
+def allow_helm(workspace: Workspace, name: str, allowed: bool) -> None:
+    """Whether the app may use helm for this cluster, which reads the secrets of releases."""
+    if all(known.name != name for known in load(workspace)):
+        raise ClusterError("{name} is not in the list.", name=name)
+    file = YamlFile(workspace.root / CLUSTERS_FILE)
+    entry = next(entry for entry in file.data["clusters"] if entry["name"] == name)
+    if allowed:
+        entry["helm"] = True
+    else:
+        entry.pop("helm", None)
+    _parsed(file)
+    file.save()
+
+
 def path_of(workspace: Workspace, text: str) -> Path:
     return workspace.root / Path(text).expanduser()
 

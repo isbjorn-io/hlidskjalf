@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: Apache-2.0
-"""Queries one cluster. This version can only read.
+"""Queries one cluster. Kubectl can only read, Writer can also change workloads and releases.
 
 Every call names the kubeconfig and the context. The context that is active in a
 terminal is never used, so that nothing ends up in the wrong cluster.
@@ -30,6 +30,8 @@ _SECRETS = re.compile(r"(^|[,/])secrets?\b", re.I)
 class Kubectl:
     """One context of one kubeconfig."""
 
+    allowed: tuple[tuple[str, ...], ...] = READING
+
     def __init__(
         self,
         path: Path,
@@ -57,11 +59,10 @@ class Kubectl:
         except ValueError as exc:
             raise ClusterError("The answer of the cluster is unreadable.", kind="answer") from exc
 
-    def can(self, verb: str, resource: str) -> bool:
-        """Whether these credentials may do this in all namespaces."""
-        answer = self.run(
-            "auth", "can-i", verb, resource, "--all-namespaces", accept=(0, 1)
-        ).strip()
+    def can(self, verb: str, resource: str, namespace: str = "") -> bool:
+        """Whether these credentials may do this in all namespaces, or in this one."""
+        where = ("--namespace", namespace) if namespace else ("--all-namespaces",)
+        answer = self.run("auth", "can-i", verb, resource, *where, accept=(0, 1)).strip()
         if answer not in ("yes", "no"):
             raise ClusterError("The answer of the cluster is unreadable.", kind="answer")
         return answer == "yes"
@@ -69,10 +70,14 @@ class Kubectl:
     def run(self, *arguments: str, accept: tuple[int, ...] = (0,)) -> str:
         if any(argument.startswith(_CHOICES) for argument in arguments):
             raise ValueError("the cluster and the login are not chosen here")
-        if not any(arguments[: len(allowed)] == allowed for allowed in READING):
+        if not any(arguments[: len(allowed)] == allowed for allowed in self.allowed):
             raise ValueError(f"kubectl {arguments[0]} is not allowed")
-        if arguments[0] == "get" and any(_SECRETS.search(argument) for argument in arguments):
+        if arguments[0] in ("get", "patch") and any(_SECRETS.search(a) for a in arguments):
             raise ValueError("secrets are never read")
+        options = [*self._chosen(), f"--request-timeout={SECONDS}s"]
+        return call([*arguments, *options], self._cancel, accept=accept)
+
+    def _chosen(self, context_option: str = "--context") -> list[str]:
         # Asked again if the file changed since the user agreed.
         entry = self._entry()
         if not self._trust.allows(entry):
@@ -81,9 +86,7 @@ class Kubectl:
                 kind="untrusted",
                 command=entry.shown_command,
             )
-        options = ["--kubeconfig", str(self._path), "--context", self._context]
-        options.append(f"--request-timeout={SECONDS}s")
-        return call([*arguments, *options], self._cancel, accept=accept)
+        return ["--kubeconfig", str(self._path), context_option, self._context]
 
     def _entry(self) -> Context:
         try:
@@ -94,3 +97,36 @@ class Kubectl:
         if state is None or self._known is None or self._known[0] != state:
             self._known = (state, kubeconfig.context(self._path, self._context))
         return self._known[1]
+
+
+class Writer(Kubectl):
+    """Changes, as far as a plan for one application needs them, and nothing else."""
+
+    allowed = (*READING, ("patch",))
+
+    def patch(
+        self, kind: str, namespace: str, name: str, body: dict[str, Any], *, dry_run: bool
+    ) -> dict[str, Any]:
+        """A strategic merge patch. A resourceVersion in the body makes it fail on any change."""
+        arguments = ["patch", kind, name, "--namespace", namespace, "--type", "strategic"]
+        arguments += ["--patch", json.dumps(body), "--output", "json"]
+        if dry_run:
+            arguments.append("--dry-run=server")
+        try:
+            return json.loads(self.run(*arguments))
+        except ValueError as exc:
+            raise ClusterError("The answer of the cluster is unreadable.", kind="answer") from exc
+
+    def helm(self, *arguments: str, seconds: float = SECONDS) -> str:
+        """Helm, with the cluster chosen here. Only reading, and upgrades of a release."""
+        if arguments[:2] not in (("get", "metadata"), ("get", "values"), ("get", "manifest")) and (
+            arguments[:1] not in (("upgrade",), ("show",))
+        ):
+            raise ValueError(f"helm {arguments[0]} is not allowed")
+        if any(
+            a.startswith(("--kube", "--context", "--insecure", "--post-renderer"))
+            for a in arguments
+        ):
+            raise ValueError("the cluster and the login are not chosen here")
+        options = [] if arguments[0] == "show" else self._chosen("--kube-context")
+        return call([*arguments, *options], self._cancel, program="helm", seconds=seconds)

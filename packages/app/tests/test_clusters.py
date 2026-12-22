@@ -429,3 +429,56 @@ def test_an_image_is_updated_by_merge_request_from_the_window(app, window, tmp_p
         dialog.close()
     finally:
         lab.close()
+
+
+def test_a_plain_workload_is_updated_directly_and_a_broken_image_stops(app, window, monkeypatch):
+    import sys
+    from pathlib import Path
+
+    # The cluster of the core tests that answers like kubectl.
+    sys.path.insert(0, str(Path(__file__).parents[2] / "core" / "tests"))
+    from hlidskjalf_core.cluster import clusters as listed
+    from hlidskjalf_core.cluster.models import Image
+    from hlidskjalf_core.cve.models import Report
+    from hlidskjalf_core.direct import plan as direct_plans
+    from hlidskjalf_core.direct import run as direct_run
+    from hlidskjalf_core.gitops import plan as merge_plans
+    from test_direct import NEW, OLD, FakeCluster
+
+    fake = FakeCluster()
+    monkeypatch.setattr(direct_plans, "writer_for", fake.writer)
+    monkeypatch.setattr(direct_run, "POLL", 0.01)
+    monkeypatch.setattr(merge_plans, "examiner", lambda *_: lambda image, platform: Report())
+    image = Image(name=OLD, digest="ghcr.io/team/shop@sha256:1", apps=["web/shop"])
+    current = window.workspace
+    listed.add(current, Cluster(name="prod", kubeconfig="/kc", context="ctx", id="1"))
+    found = state(owners={"web/shop": Owner()}, images=[image])
+    with window.registry.database(current) as database:
+        database.add_snapshot(
+            "prod", service.CLUSTER, found.collected_at, found.snapshot.model_dump(mode="json")
+        )
+    until(app, lambda: idle(window))
+    window._refresh_clusters()
+    until(app, lambda: "prod" in window.page.clusters.states and idle(window))
+    view = window.page.clusters
+    view.table.selectRow(0)
+    assert not view.helm.isChecked()
+    view.helm.click()
+    until(app, lambda: listed.load(current)[0].helm and idle(window))
+
+    fake.outcome = "ImagePullBackOff"
+    dialog = window.ask_merge("prod", "web/shop")
+    assert dialog.way == "kubectl" and not dialog.source.isVisible()
+    dialog.tag.setText("1.1")
+    dialog.make.click()
+    until(app, lambda: dialog.plan is not None and idle(window))
+    assert f"+        image: {NEW}" in dialog.diff.toPlainText()
+    assert "Rolls out: Deployment web/shop" in dialog.summary.text()
+    assert dialog.approve.isEnabled(), dialog.summary.text()
+    dialog.approve.click()
+    until(app, lambda: dialog.summary.text().startswith("Failed:"), 20)
+    assert "ImagePullBackOff. The old version keeps running" in dialog.summary.text()
+    until(app, lambda: view.merge_records and idle(window))
+    assert view.merges.item(0, 2).text() == "kubectl"
+    assert view.merges.item(0, 3).text().startswith("failed: shop-b: ImagePullBackOff")
+    dialog.close()

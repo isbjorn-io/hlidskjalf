@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: Apache-2.0
-"""The only place that starts kubectl."""
+"""The only place that starts kubectl and helm."""
 
 from __future__ import annotations
 
@@ -17,7 +17,7 @@ from hlidskjalf_core.errors import ClusterError
 SECONDS = 30
 # Of the user's own settings for kubectl, none may change results here. The file
 # "kuberc" can for example set another namespace for every query.
-_SETTINGS = ("KUBECONFIG", "KUBERC", "KUBECTL_", "KUBE_")
+_SETTINGS = ("KUBECONFIG", "KUBERC", "KUBECTL_", "KUBE_", "HELM_")
 
 
 class Cancelled(Exception):
@@ -29,25 +29,32 @@ def call(
     cancel: threading.Event | None = None,
     *,
     accept: tuple[int, ...] = (0,),
+    program: str = "kubectl",
+    seconds: float = SECONDS,
 ) -> str:
-    """Start kubectl with exactly these arguments and return what it prints."""
-    program = programs.find("kubectl")
-    if not program:
+    """Start kubectl or helm with exactly these arguments and return what it prints."""
+    found = programs.find(program)
+    if not found:
+        if program == "helm":
+            raise ClusterError("helm was not found.", kind="program")
         raise ClusterError("kubectl was not found.", kind="program")
     env = {key: value for key, value in os.environ.items() if not key.startswith(_SETTINGS)}
     env |= {"KUBERC": "off", "LC_ALL": "C.UTF-8"}
     with tempfile.TemporaryDirectory(prefix="hlidskjalf-") as folder:
+        # Helm gets its own empty settings: no repositories or logins of the user.
+        for name in ("CACHE", "CONFIG", "DATA"):
+            env[f"HELM_{name}_HOME"] = str(Path(folder) / "helm" / name.lower())
         output, errors = Path(folder) / "stdout", Path(folder) / "stderr"
         with output.open("wb") as stdout, errors.open("wb") as stderr:
             process = subprocess.Popen(
-                [program, *arguments],
+                [found, *arguments],
                 cwd=folder,
                 env=env,
                 stdin=subprocess.DEVNULL,
                 stdout=stdout,
                 stderr=stderr,
             )
-            _wait(process, cancel or threading.Event())
+            _wait(process, cancel or threading.Event(), seconds)
         text = output.read_text(encoding="utf-8", errors="replace")
         message = errors.read_text(encoding="utf-8", errors="replace")
     # An accepted exit code other than 0 is an answer only if there is one.
@@ -56,9 +63,9 @@ def call(
     return text
 
 
-def _wait(process: subprocess.Popen, cancel: threading.Event) -> None:
+def _wait(process: subprocess.Popen, cancel: threading.Event, seconds: float) -> None:
     # Longer than kubectl's own limit, which does not cover the login program.
-    remaining = SECONDS + 15.0
+    remaining = seconds + 15.0
     try:
         while remaining > 0:
             try:

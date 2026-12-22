@@ -13,7 +13,7 @@ import hlidskjalf_core
 import pytest
 from hlidskjalf_core.cluster import clusters, command, connection, kubeconfig
 from hlidskjalf_core.cluster.clusters import Cluster, Trust
-from hlidskjalf_core.cluster.kubectl import Kubectl
+from hlidskjalf_core.cluster.kubectl import Kubectl, Writer
 from hlidskjalf_core.errors import ClusterError, WorkspaceError
 from hlidskjalf_core.files import YamlFile
 from hlidskjalf_core.registry import Registry
@@ -116,7 +116,7 @@ def test_only_one_module_starts_kubectl():
     starts = [
         str(file.relative_to(package))
         for file in package.rglob("*.py")
-        if re.search(r"find\(\s*[\"'](kubectl|helm)[\"']", file.read_text())
+        if re.search(r"find\(\s*([\"'](kubectl|helm)[\"']|program\))", file.read_text())
     ]
     assert starts == ["cluster/command.py"]
     users = [
@@ -147,6 +147,29 @@ def test_what_is_never_asked(fake, trust):
     ):
         with pytest.raises(ValueError, match="not allowed|not chosen|never read"):
             kubectl.run(*arguments)
+    assert not (fake.folder / "calls").exists()
+
+
+def test_the_writer_changes_workloads_and_releases_and_nothing_else(fake, trust):
+    writer = Writer(fake.kubeconfig, "ctx", trust)
+    for arguments in (
+        ("delete", "pod", "x"),
+        ("apply", "-f", "x"),
+        ("patch", "secret", "x", "-p", "{}"),
+        ("patch", "deploy", "x", "--context=other"),
+    ):
+        with pytest.raises(ValueError, match="not allowed|not chosen|never read"):
+            writer.run(*arguments)
+    for arguments in (
+        ("install", "x", "y"),
+        ("uninstall", "x"),
+        ("rollback", "x"),
+        ("get", "all", "x"),
+        ("upgrade", "x", "y", "--kube-context", "other"),
+        ("upgrade", "x", "y", "--post-renderer", "/bin/sh"),
+    ):
+        with pytest.raises(ValueError, match="not allowed|not chosen"):
+            writer.helm(*arguments)
     assert not (fake.folder / "calls").exists()
 
 
