@@ -40,7 +40,7 @@ from PySide6.QtWidgets import (
 from hlidskjalf.background import Background
 from hlidskjalf.changer import Board
 from hlidskjalf.changes import PlansView, ProtocolView
-from hlidskjalf.clusters import ClusterView, level_counts, overall_of
+from hlidskjalf.clusters import ClusterView, cluster_label, level_counts, overall_of
 from hlidskjalf.dialogs import PRODUCTION_COLOR, PRODUCTION_STYLE, plain_label
 from hlidskjalf.i18n import explain, tr
 from hlidskjalf.states import describe, describe_rating, describe_report, moment
@@ -310,13 +310,24 @@ class WorkspacePage(QWidget):
         for row, host in enumerate(hosts):
             if host.name == selected:
                 self.table.selectRow(row)
-        self.cves.show_servers([host.name for host in hosts])
+        self._show_places()
         self._selection_changed()
         self._update_status()
 
-    def show_clusters(self, listed: list[Cluster], states: dict[str, ClusterState]) -> None:
-        self.clusters.show_clusters(listed, states)
+    def show_clusters(
+        self,
+        listed: list[Cluster],
+        states: dict[str, ClusterState],
+        reports: dict[str, Report] | None = None,
+    ) -> None:
+        self.clusters.show_clusters(listed, states, reports)
+        self._show_places()
         self._update_buttons()
+
+    def _show_places(self) -> None:
+        """For the filter of the vulnerabilities."""
+        clusters = [cluster_label(cluster.name) for cluster in self.clusters.clusters]
+        self.cves.show_servers([host.name for host in self.hosts] + clusters)
 
     def show_problem(self, text: str) -> None:
         self.problem.setText(text)
@@ -391,7 +402,7 @@ class WorkspacePage(QWidget):
         found += [
             (name, entry)
             for name, ratings in self.clusters.ratings.items()
-            for entry in unknown(ratings)
+            for entry in unknown(ratings, self.clusters.reports.get(name))
         ]
         self.unchecked.show_entries(found)
         self._set_title(self.unchecked, tr("Not checked ({count})", count=len(found)))
@@ -410,6 +421,8 @@ class WorkspacePage(QWidget):
             return
         names = {host.name for host in self.hosts}
         reports = {name: report for name, report in self.reports.items() if name in names}
+        # Named apart, because a cluster may have the name of a server.
+        reports |= {cluster_label(name): report for name, report in self.clusters.reports.items()}
         exposed = {host.name for host in self.hosts if host.exposed}
         hints = self.cves.hints.isChecked()
 
@@ -496,7 +509,7 @@ class WorkspacePage(QWidget):
         anything = bool(self.hosts or self.clusters.clusters)
         self.refresh.setEnabled(not self._collecting and anything)
         self.clusters.set_busy(self._busy)
-        self.check.setEnabled(not self._collecting and bool(self.hosts))
+        self.check.setEnabled(not self._collecting and anything)
         self.cancel.setEnabled(self._collecting)
         self.plan.setEnabled(bool(self.hosts) and self.plans.plan.isEnabled())
         self.cves.set_plannable(self.plan.isEnabled())

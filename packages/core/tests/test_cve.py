@@ -89,6 +89,7 @@ class Trivy:
     def __init__(self, hits=(), red_hat=(), lose=0):
         self.hits, self.red_hat, self.lose = list(hits), list(red_hat), lose
         self.seen, self.fetched, self.date = [], [], dt.datetime.now(dt.UTC)
+        self.platforms, self.logins = [], []
 
     def _result(self, found, hits):
         found = found[self.lose :]
@@ -117,14 +118,17 @@ class Trivy:
         ]
         return self._result(found, self.red_hat if system["name"] == "redhat" else self.hits)
 
-    def fetch_bill(self, image, target):
+    def fetch_bill(self, image, target, *, platform="", login=None):
         self.fetched.append(image)
+        self.platforms.append(platform)
+        self.logins.append(login)
         if "private" in image:
             raise CveError("Trivy failed: {reason}", reason="unauthorized")
         target.parent.mkdir(parents=True, exist_ok=True)
         hits = [hit("CVE-IMAGE", "musl", "1", "2")]
         content = [{"Class": "os-pkgs", "Packages": [{"Name": "musl"}], "Vulnerabilities": hits}]
-        target.write_text(json.dumps({"Results": content}))
+        left_out = [{"name": trivy.THIRD_PARTY, "value": "nginx"}] if "third" in image else []
+        target.write_text(json.dumps({"Results": content, "metadata": {"properties": left_out}}))
 
     def database_at(self):
         return self.date
@@ -412,7 +416,7 @@ def test_trivy_stays_silent_and_ignores_the_users_settings(program, tmp_path, mo
     started.fetch_bill("r/x@sha256:1", tmp_path / "files" / "x.json")
     assert (tmp_path / "files" / "x.json").exists()
     lines = log.read_text().splitlines()
-    assert len(lines) == 3
+    assert len(lines) == 4, "the bill and the list of packages"
     for line in lines:
         assert "--disable-telemetry" in line and "--skip-version-check" in line and "[]" in line
     assert "--offline-scan" in lines[1] and "--skip-db-update" in lines[1]
@@ -469,3 +473,136 @@ def test_feeds(tmp_path, monkeypatch):
         "KEV",
         "EPSS",
     ]
+
+
+# --- clusters -------------------------------------------------------------------------
+
+
+def test_images_of_clusters_are_matched_by_architecture(matcher, registry, workspace):
+    from hlidskjalf_core.cluster.clusters import Cluster
+    from hlidskjalf_core.cluster.models import ClusterSnapshot, Image
+    from hlidskjalf_core.cve.trivy import Login
+
+    def image(name, platform="linux/amd64", digest="r/web@sha256:1", **more):
+        return Image(name=name, digest=digest, platform=platform, **more)
+
+    snapshot = ClusterSnapshot(
+        id="7",
+        images=[
+            image("web:1", apps=["shop/web"], more=3),
+            image("web:1", "linux/arm64", apps=["shop/web"]),
+            image("p:1", digest="private@sha256:2"),
+            image("own:1", digest="", problem="local"),
+            image("new:1", digest="", problem="missing"),
+            image("third:1", digest="r/third@sha256:9"),
+        ],
+    )
+    now = dt.datetime.now(dt.UTC)
+    database = matcher.database
+    database.add_snapshot("prod", "cluster", now, snapshot.model_dump(mode="json"))
+    database.add_snapshot("other", "cluster", now, ClusterSnapshot(id="8").model_dump(mode="json"))
+    database.add_snapshot("blind", "cluster", now, ClusterSnapshot(id="9").model_dump(mode="json"))
+    asked = []
+
+    def logins(name):
+        asked.append(name)
+        return Login("u", "geheim") if name.startswith("private") else None
+
+    seen = {}
+    service.check(
+        database,
+        [],
+        cache=registry.cache,
+        files=registry.files(workspace),
+        on_report=seen.__setitem__,
+        download=True,
+        clusters=[
+            Cluster(name="prod", kubeconfig="k", context="c", id="7"),
+            Cluster(name="other", kubeconfig="k", context="c", id="renamed"),
+            Cluster(name="blind", kubeconfig="k", context="c", id="9"),
+        ],
+        on_cluster_report=lambda name, report: seen.__setitem__(("cluster", name), report),
+        logins=logins,
+    )
+    fake = matcher.trivy
+    assert sorted(zip(fake.fetched, fake.platforms, strict=True)) == [
+        ("private@sha256:2", "linux/amd64"),
+        ("r/third@sha256:9", "linux/amd64"),
+        ("r/web@sha256:1", "linux/amd64"),
+        ("r/web@sha256:1", "linux/arm64"),
+    ]
+    assert Login("u", "geheim") in fake.logins and "geheim" not in repr(fake.logins)
+    report = seen[("cluster", "prod")]
+    found = [f for f in report.findings if f.id == "CVE-IMAGE" and f.image == "web:1"]
+    assert {(f.platform, tuple(f.apps), f.more_apps) for f in found} == {
+        ("linux/amd64", ("shop/web",), 3),
+        ("linux/arm64", ("shop/web",), 0),
+    }
+    gaps = [str(gap) for gap in report.gaps]
+    assert any("p:1 could not be examined: unauthorized" in gap for gap in gaps)
+    assert (
+        "The image own:1 exists only on the nodes, not in a registry, and is not examined." in gaps
+    )
+    assert "The image new:1 has not been loaded yet and is not examined." in gaps
+    left_out = (
+        "Packages in the image third:1 that do not come from its distribution are not checked"
+    )
+    assert f"{left_out}: nginx" in gaps
+    other = [str(gap) for gap in seen[("cluster", "other")].gaps]
+    assert other == ["There is no data from this cluster yet."]
+    blind = [str(gap) for gap in seen[("cluster", "blind")].gaps]
+    assert blind == ["The images in use are unknown, because the pods were not readable."]
+    assert set(service.reports(database, ["prod"], service.CLUSTER_CVES)) == {"prod"}
+    assert service.reports(database, ["prod"]) == {}, "apart from servers of the same name"
+
+
+def test_an_image_is_examined_for_one_architecture_with_the_login_of_its_registry(
+    program, tmp_path, monkeypatch
+):
+    monkeypatch.setenv("DOCKER_CONFIG", "/home/someone/.docker")
+    monkeypatch.setenv("REGISTRY_AUTH_FILE", "/run/user/1/containers/auth.json")
+    log = tmp_path / "log"
+
+    def component(name, ref):
+        properties = [{"name": "aquasecurity:trivy:PkgID", "value": f"{name}@1"}]
+        return {"bom-ref": ref, "name": name, "properties": properties}
+
+    bill = {
+        "metadata": {},
+        "components": [component("libc6", "a"), component("nginx", "b")],
+        "dependencies": [{"ref": "a", "dependsOn": []}, {"ref": "b", "dependsOn": ["a"]}],
+    }
+    packages = {
+        "Results": [
+            {
+                "Packages": [
+                    {"ID": "libc6@1", "Repository": {"Class": "official"}},
+                    {"ID": "nginx@1", "Repository": {"Class": "third-party"}},
+                ]
+            }
+        ]
+    }
+    (tmp_path / "bill").write_text(json.dumps(bill))
+    (tmp_path / "packages").write_text(json.dumps(packages))
+    started = program(
+        f'echo "$@" "[$TRIVY_USERNAME:$TRIVY_PASSWORD]" "[$REGISTRY_AUTH_FILE]" >> {log}\n'
+        f'ls "$DOCKER_CONFIG" | wc -l >> {log}\n'
+        'case "$*" in *cyclonedx*) answer=bill;; *) answer=packages;; esac\n'
+        f'while [ $# -gt 0 ]; do [ "$1" = --output ] && cp {tmp_path}/$answer "$2"; shift; done\n'
+    )
+    target = tmp_path / "files" / "x.cdx.json"
+    started.fetch_bill(
+        "r/x@sha256:1", target, platform="linux/arm64", login=trivy.Login("bot", "geheim")
+    )
+    lines = log.read_text().splitlines()
+    for line in lines[::2]:
+        assert "--platform linux/arm64" in line and line.endswith("[bot:geheim] []")
+        assert "geheim" not in line.split("[")[0], "never as an argument"
+    # Only the file with the error messages, no logins of Docker.
+    assert lines[1::2] == ["1", "1"]
+    stored = json.loads(target.read_text())
+    assert [c["name"] for c in stored["components"]] == ["libc6"]
+    assert stored["dependencies"] == [{"ref": "a", "dependsOn": []}]
+    assert trivy.third_party(target) == "nginx"
+    assert trivy.third_party(tmp_path / "packages") == ""
+    assert not list(target.parent.glob("*.p*")), "no leftovers"

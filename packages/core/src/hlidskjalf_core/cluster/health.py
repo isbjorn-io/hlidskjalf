@@ -25,6 +25,7 @@ from hlidskjalf_core.cluster.models import (
     Certificate,
     Claim,
     ClusterSnapshot,
+    Image,
     Node,
     PodProblem,
     Workload,
@@ -134,6 +135,8 @@ def collect(kubectl: Kubectl, found: Identity, entry: Context) -> ClusterSnapsho
     for rule, count in problems.items():
         if count:
             missing[rule].append(Text("More problems that are not listed: {count}", count=count))
+    if "pods" in answers:
+        snapshot.images = _part(lambda _: images(pods, nodes), {})
     snapshot.missing = dict(missing)
     return snapshot
 
@@ -189,6 +192,7 @@ def _node(item: dict) -> Node:
         system=info.get("osImage", ""),
         kernel=info.get("kernelVersion", ""),
         architecture=info.get("architecture", ""),
+        os=info.get("operatingSystem", ""),
     )
 
 
@@ -390,3 +394,78 @@ def minor(version: str) -> str:
     """1.37 for v1.37.4+k3s1."""
     found = re.match(r"v?(\d+\.\d+)", version)
     return found[1] if found else ""
+
+
+# --- images -------------------------------------------------------------------------
+
+# More applications for one image are counted, not named.
+APPS_PER_IMAGE = 20
+# The prefixes of container runtimes before the digest.
+_RUNTIMES = ("docker-pullable://", "docker://", "containerd://", "cri-o://")
+
+
+def images(pods: Items, nodes: list[Node]) -> list[Image]:
+    """The images that run, once for each digest and architecture.
+
+    Pods that have ended do not count. Without a digest from a registry an image is
+    listed with the reason, because it cannot be examined.
+    """
+    platforms = {node.name: f"{node.os or 'linux'}/{node.architecture}" for node in nodes}
+    found: dict[tuple[str, str, str], Image] = {}
+    apps: dict[tuple[str, str, str], dict[str, None]] = defaultdict(dict)
+    for pod in pods:
+        status = pod.get("status") or {}
+        if status.get("phase") in ("Succeeded", "Failed"):
+            continue
+        app, spec = _app(pod), pod.get("spec") or {}
+        platform = platforms.get(spec.get("nodeName", ""), "")
+        # The runtime may name an image by its ID. The pod has the name the user wrote.
+        written = {
+            container.get("name"): container.get("image", "")
+            for key in ("initContainers", "containers", "ephemeralContainers")
+            for container in spec.get(key) or ()
+        }
+        containers = [
+            *(status.get("initContainerStatuses") or ()),
+            *(status.get("containerStatuses") or ()),
+            *(status.get("ephemeralContainerStatuses") or ()),
+        ]
+        for container in containers:
+            name = written.get(container.get("name")) or container.get("image", "")
+            digest, problem = _digest(container.get("imageID", ""))
+            if not platform and not problem:
+                problem = "node"
+            key = (digest or name, platform, problem)
+            if key not in found:
+                found[key] = Image(name=name, digest=digest, platform=platform, problem=problem)
+            apps[key][app] = None
+    for key, image in found.items():
+        listed = sorted(apps[key])
+        image.apps, image.more = listed[:APPS_PER_IMAGE], max(0, len(listed) - APPS_PER_IMAGE)
+    return sorted(found.values(), key=lambda image: (image.name, image.platform))
+
+
+def _digest(text: str) -> tuple[str, str]:
+    """Repository and digest, or why there is none."""
+    for prefix in _RUNTIMES:
+        text = text.removeprefix(prefix)
+    if not text:
+        # The image is still being loaded, or could not be.
+        return "", "missing"
+    if "@sha256:" not in text:
+        # Only the node knows it, for example after "k3s ctr images import".
+        return "", "local"
+    return text, ""
+
+
+def _app(pod: dict) -> str:
+    """The application a pod belongs to, as a user knows it."""
+    meta = pod["metadata"]
+    owner = next(iter(meta.get("ownerReferences") or ()), None)
+    name = meta["name"]
+    if owner:
+        name = owner["name"]
+        suffix = "-" + ((meta.get("labels") or {}).get("pod-template-hash") or "")
+        if owner["kind"] == "ReplicaSet" and suffix != "-" and name.endswith(suffix):
+            name = name.removesuffix(suffix)
+    return f"{meta.get('namespace', '')}/{name}"

@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: Apache-2.0
-"""Matches the stored state of a workspace. The servers are not contacted."""
+"""Matches the stored state of a workspace. Servers and clusters are not contacted."""
 
 from __future__ import annotations
 
@@ -13,28 +13,52 @@ from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any
 
+from hlidskjalf_core.cluster.clusters import Cluster
+from hlidskjalf_core.cluster.models import ClusterSnapshot
+from hlidskjalf_core.cluster.service import CLUSTER
 from hlidskjalf_core.collect.models import HostSnapshot
 from hlidskjalf_core.collect.parse import parse_document
 from hlidskjalf_core.collect.service import HOST, PACKAGES
 from hlidskjalf_core.cve import feeds, match, workarounds
 from hlidskjalf_core.cve.models import Finding, Gap, Report, ranking
-from hlidskjalf_core.cve.trivy import Cancelled, Trivy
+from hlidskjalf_core.cve.trivy import Cancelled, Login, Trivy, third_party
 from hlidskjalf_core.errors import CveError
 from hlidskjalf_core.storage import Database
 
 CVES = "cves"
+# Apart from those of servers, because a cluster may have the name of a server.
+CLUSTER_CVES = "cluster_cves"
 # Changing how results are built must renew stored ones.
-RULES = 3
+RULES = 4
 PARALLEL = 3
+
+Logins = Callable[[str], Login | None]
+
+
+@dataclass(frozen=True)
+class _Image:
+    """An image to examine: repository@digest, and the name to show."""
+
+    digest: str
+    name: str
+    platform: str = ""
+    apps: tuple[str, ...] = ()
+    more: int = 0
+
+    @property
+    def key(self) -> str:
+        return f"{self.digest}|{self.platform}" if self.platform else self.digest
 
 
 @dataclass
 class _Input:
     host: str
+    kind: str = CVES
+    about: str = ""
     snapshot: HostSnapshot | None = None
     packages: dict[str, Any] | None = None
     packages_at: dt.datetime | None = None
-    images: dict[str, str] = field(default_factory=dict)
+    images: list[_Image] = field(default_factory=list)
     gaps: list[Gap] = field(default_factory=list)
 
 
@@ -47,11 +71,15 @@ def check(
     on_report: Callable[[str, Report], None],
     download: bool,
     cancel: threading.Event | None = None,
+    clusters: Iterable[Cluster] = (),
+    on_cluster_report: Callable[[str, Report], None] = lambda *_: None,
+    logins: Logins = lambda _: None,
 ) -> None:
-    """Match all servers and save each result.
+    """Match all servers and clusters and save each result.
 
     `download` allows fetching the first database and the images in use, which
     can be gigabytes. Without it only an existing database is kept up to date.
+    `logins` gives the login for the registry of an image, if there is one.
     """
     cancel = cancel or threading.Event()
     trivy = Trivy(cache / "trivy", cancel)
@@ -72,14 +100,15 @@ def check(
                 )
         known = feeds.load(cache, download=True)
         inputs = [_read(database, host) for host in hosts]
-        problems = _bills(trivy, files, inputs, download)
+        inputs += [_read_cluster(database, cluster) for cluster in clusters]
+        problems = _bills(trivy, files, inputs, download, logins)
         if cancel.is_set():
             return
         with ThreadPoolExecutor(PARALLEL) as pool:
             pending = []
             for entry in inputs:
                 key = _key(entry, trivy, known, files, problems, notes)
-                stored = database.latest_snapshot(entry.host, CVES)
+                stored = database.latest_snapshot(entry.host, entry.kind)
                 if not stored or stored[1].get("key") != key:
                     pending.append(
                         (entry, key, pool.submit(_match, entry, trivy, known, files, problems))
@@ -87,19 +116,20 @@ def check(
             for entry, key, job in pending:
                 report = job.result()
                 report.gaps += notes
-                report.key = key
+                report.key, report.about = key, entry.about
                 now = dt.datetime.now(dt.UTC)
-                database.replace_snapshot(entry.host, CVES, now, report.model_dump(mode="json"))
-                on_report(entry.host, report)
+                data = report.model_dump(mode="json")
+                database.replace_snapshot(entry.host, entry.kind, now, data)
+                (on_report if entry.kind == CVES else on_cluster_report)(entry.host, report)
     except Cancelled:
         return
 
 
-def reports(database: Database, hosts: Iterable[str]) -> dict[str, Report]:
-    """The stored results. Servers never matched are missing."""
+def reports(database: Database, hosts: Iterable[str], kind: str = CVES) -> dict[str, Report]:
+    """The stored results. Servers or clusters never matched are missing."""
     found = {}
     for host in hosts:
-        if latest := database.latest_snapshot(host, CVES):
+        if latest := database.latest_snapshot(host, kind):
             found[host] = Report.model_validate(latest[1])
     return found
 
@@ -116,13 +146,56 @@ def _read(database: Database, host: str) -> _Input:
     else:
         reason = answer[1].get("packages_missing") or "?"
         entry.gaps.append(Gap("The installed packages are unknown: {reason}", reason=reason))
-    entry.images, gaps = match.images_of(entry.snapshot)
+    images, gaps = match.images_of(entry.snapshot)
+    entry.images = [_Image(digest, name) for digest, name in images.items()]
     entry.gaps += gaps
     return entry
 
 
-def _bill(files: Path, digest: str) -> Path:
-    return files / "images" / f"{hashlib.sha256(digest.encode()).hexdigest()}.cdx.json"
+def _not_examined(image: str, problem: str) -> Gap:
+    """Why an image in a cluster is not examined."""
+    if problem == "missing":
+        return Gap("The image {image} has not been loaded yet and is not examined.", image=image)
+    if problem == "local":
+        return Gap(
+            "The image {image} exists only on the nodes, not in a registry, and is not examined.",
+            image=image,
+        )
+    if problem == "node":
+        return Gap(
+            "The node of the image {image} is unknown, and so is its architecture.", image=image
+        )
+    return Gap("The image {image} is not examined.", image=image)
+
+
+def _read_cluster(database: Database, cluster: Cluster) -> _Input:
+    entry = _Input(cluster.name, CLUSTER_CVES, cluster.id)
+    answer = database.latest_snapshot(cluster.name, CLUSTER, answered=True)
+    snapshot = ClusterSnapshot.model_validate(answer[1]) if answer else None
+    # Another cluster may have had this name before.
+    if snapshot is None or snapshot.id != cluster.id:
+        entry.gaps.append(Gap("There is no data from this cluster yet."))
+        return entry
+    if snapshot.images is None:
+        entry.gaps.append(Gap("The images in use are unknown, because the pods were not readable."))
+        return entry
+    for image in snapshot.images:
+        if image.problem:
+            entry.gaps.append(_not_examined(image.name, image.problem))
+        else:
+            entry.images.append(
+                _Image(image.digest, image.name, image.platform, tuple(image.apps), image.more)
+            )
+    return entry
+
+
+# Bills made before packages from other sources were left out are made again.
+BILLS = "2"
+
+
+def _bill(files: Path, key: str) -> Path:
+    name = hashlib.sha256(f"{BILLS}|{key}".encode()).hexdigest()
+    return files / "images" / f"{name}.cdx.json"
 
 
 def _reason(error: Exception) -> str:
@@ -134,30 +207,34 @@ def _unexamined(image: str, reason: str) -> Gap:
     return Gap("The image {image} could not be examined: {reason}", image=image, reason=reason)
 
 
-def _bills(trivy: Trivy, files: Path, inputs: list[_Input], download: bool) -> dict[str, Gap]:
+def _bills(
+    trivy: Trivy, files: Path, inputs: list[_Input], download: bool, logins: Logins
+) -> dict[str, Gap]:
     """Make sure the contents of all images are known. Returns those that are not."""
-    names = {digest: name for entry in inputs for digest, name in entry.images.items()}
+    images = {image.key: image for entry in inputs for image in entry.images}
     if (files / "images").is_dir():
-        used = {_bill(files, digest).with_suffix("") for digest in names}
+        used = {_bill(files, key).with_suffix("") for key in images}
         for old in (files / "images").iterdir():
             if old.with_suffix("") not in used:
                 old.unlink(missing_ok=True)
     problems = {}
-    for digest, name in names.items():
-        target = _bill(files, digest)
+    for key, image in images.items():
+        target = _bill(files, key)
         if target.exists():
             continue
         failure = target.with_suffix(".error")
         if not download and failure.exists():
-            problems[digest] = _unexamined(name, failure.read_text(encoding="utf-8"))
+            problems[key] = _unexamined(image.name, failure.read_text(encoding="utf-8"))
             continue
         if not download:
-            problems[digest] = Gap("The image {image} was not examined yet.", image=name)
+            problems[key] = Gap("The image {image} was not examined yet.", image=image.name)
             continue
         try:
-            trivy.fetch_bill(digest, target)
+            trivy.fetch_bill(
+                image.digest, target, platform=image.platform, login=logins(image.digest)
+            )
         except CveError as exc:
-            problems[digest] = _unexamined(name, _reason(exc))
+            problems[key] = _unexamined(image.name, _reason(exc))
             failure.write_text(_reason(exc), encoding="utf-8")
         else:
             failure.unlink(missing_ok=True)
@@ -175,11 +252,16 @@ def _key(
     snapshot = entry.snapshot
     parts = [
         RULES,
+        entry.kind,
+        entry.about,
         str(trivy.database_at()),
         known.version,
         [str(gap) for gap in (*known.gaps, *notes, *entry.gaps)],
         entry.packages,
-        [(digest, name, str(problems.get(digest))) for digest, name in entry.images.items()],
+        [
+            (image.key, image.name, image.apps, image.more, str(problems.get(image.key)))
+            for image in entry.images
+        ],
         snapshot and snapshot.identity.kernel.release,
         snapshot and snapshot.reboot.newest_installed_kernel,
         snapshot and snapshot.identity.os.model_dump(mode="json"),
@@ -206,15 +288,28 @@ def _match(
             findings += found
             gaps += more
             kernel_known = match.kernel_known(entry.snapshot, entry.packages)
-    for digest, name in entry.images.items():
-        if digest in problems:
-            gaps.append(problems[digest])
+    for image in entry.images:
+        if image.key in problems:
+            gaps.append(problems[image.key])
             continue
+        bill = _bill(files, image.key)
         try:
-            found, more = match.of_image(trivy.match_bill(_bill(files, digest)), name)
+            found, more = match.of_image(trivy.match_bill(bill), image.name)
         except (CveError, OSError, ValueError, KeyError) as exc:
-            gaps.append(_unexamined(name, _reason(exc)))
+            gaps.append(_unexamined(image.name, _reason(exc)))
         else:
+            if names := third_party(bill):
+                gaps.append(
+                    Gap(
+                        "Packages in the image {image} that do not come from its distribution "
+                        "are not checked: {names}",
+                        image=image.name,
+                        names=names,
+                    )
+                )
+            for finding in found:
+                finding.platform, finding.apps = image.platform, list(image.apps)
+                finding.more_apps = image.more
             findings += found
             gaps += more
     for finding in findings:

@@ -104,6 +104,7 @@ class MainWindow(QMainWindow):
         self.collector.state_arrived.connect(self.page.show_state)
         self.collector.failed.connect(self._refresh_failed)
         self.collector.report_arrived.connect(self.page.show_report)
+        self.collector.cluster_report_arrived.connect(self.page.clusters.show_report)
         self.collector.check_failed.connect(self._check_failed)
         self.page.check_requested.connect(self.check)
         self.page.settings_requested.connect(self._ask_settings)
@@ -530,12 +531,16 @@ class MainWindow(QMainWindow):
     def _refresh_clusters(self) -> None:
         current = self.workspace
 
-        def work() -> tuple[list[Cluster], dict[str, cluster_service.State]]:
+        def work() -> tuple[list[Cluster], dict[str, cluster_service.State], dict[str, Report]]:
             listed = clusters.load(current)
+            names = [cluster.name for cluster in listed]
             with self.registry.database(current) as database:
-                return listed, cluster_service.states(database, listed)
+                states = cluster_service.states(database, listed)
+                return listed, states, cve.reports(database, names, cve.CLUSTER_CVES)
 
-        def done(found: tuple[list[Cluster], dict[str, cluster_service.State]]) -> None:
+        def done(
+            found: tuple[list[Cluster], dict[str, cluster_service.State], dict[str, Report]],
+        ) -> None:
             self.page.show_clusters(*found)
 
         self._run(work, done, self._clusters_failed)

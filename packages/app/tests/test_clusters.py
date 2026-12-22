@@ -78,7 +78,8 @@ def test_list_and_details(app):
         {"prod": state(tools=["ArgoCD"], app_problems=[broken])},
     )
     assert view.summary.text() == "yellow: 1   unknown: 1"
-    assert view.table.item(0, 1).text() == "yellow 1, unknown 1"
+    # Also unknown: the vulnerabilities in its images.
+    assert view.table.item(0, 1).text() == "yellow 1, unknown 2"
     assert view.table.item(1, 2).text() == "not queried yet"
     view.table.selectRow(0)
     rows = [
@@ -189,12 +190,13 @@ def test_from_adding_to_removing(app, window, reachable, monkeypatch):
     monkeypatch.setattr(connection, "add", add)
     messages = []
     monkeypatch.setattr(window, "show_message", lambda *texts, **_: messages.append(texts))
-    assert not window.page.refresh.isEnabled()
+    assert not window.page.refresh.isEnabled() and not window.page.check.isEnabled()
     window.add_cluster("prod", "/tmp/kc", PLAIN)
     view = window.page.clusters
     until(app, lambda: view.states and idle(window))
     assert reachable == ["prod"] and "pods are missing" in messages[0][2]
     assert view.table.item(0, 2).text() == "reachable" and window.page.refresh.isEnabled()
+    assert window.page.check.isEnabled(), "images can be checked without any server"
     until(app, lambda: not window.page.tabs.tabIcon(1).isNull())
     window.refresh()
     until(app, lambda: len(reachable) == 2 and idle(window))
@@ -301,3 +303,23 @@ def test_the_tab_shows_the_worst_level():
     ratings = [[Rating("a", Level.GREEN)], [Rating("a", Level.UNKNOWN), Rating("b", Level.GREEN)]]
     assert views.overall_of(ratings) is Level.UNKNOWN
     assert views.overall_of([]) is None
+
+
+def test_vulnerabilities_of_the_images_are_rated(app):
+    from hlidskjalf_core.cluster.models import Image
+    from hlidskjalf_core.cve.models import Finding, Report
+
+    view = ClusterView()
+    images = [Image(name="web:1", digest="r@sha256:1"), Image(name="own:1", problem="local")]
+    found = Finding(id="CVE-1", package="musl", installed="1", severity="CRITICAL", fixed="2")
+    view.show_clusters([cluster()], {"prod": state(images=images)}, {"prod": Report(about="1")})
+    view.show_report("prod", Report(findings=[found], about="1"))
+    view.show_report("prod", Report(about="another cluster"))
+    ratings = {rating.rule: rating.level for rating in view.ratings["prod"]}
+    assert ratings["cves"] is Level.RED
+    view.table.selectRow(0)
+    rows = range(view.facts.rowCount())
+    facts = {view.facts.item(r, 0).text(): view.facts.item(r, 1).text() for r in rows}
+    assert facts["Images"] == "2 by architecture, not examinable: 1"
+    view.show_clusters([cluster(number="2")], {})
+    assert view.reports == {}, "the report belongs to the cluster that had the name before"

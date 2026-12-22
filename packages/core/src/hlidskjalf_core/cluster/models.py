@@ -29,6 +29,8 @@ class Node(_Model):
     system: str = ""
     kernel: str = ""
     architecture: str = ""
+    # As in nodeInfo, for example "linux".
+    os: str = ""
 
 
 class Workload(_Model):
@@ -78,6 +80,24 @@ class Certificate(_Model):
     problem: str = ""
 
 
+class Image(_Model):
+    """An image that runs in the cluster, once for each architecture."""
+
+    # As written in the pod, for example "nginx:1.27".
+    name: str
+    # Repository and digest, for example "docker.io/library/nginx@sha256:…". With several
+    # architectures this is the digest of the list, so the platform belongs to it.
+    digest: str = ""
+    # For example "linux/arm64".
+    platform: str = ""
+    # Namespace and name of the applications that use it, for example "web/shop".
+    apps: list[str] = Field(default_factory=list)
+    # Applications beyond those listed.
+    more: int = 0
+    # Why it cannot be examined, for example "local". Empty if it can.
+    problem: str = ""
+
+
 class ClusterSnapshot(_Model):
     # "unreachable" as in the answers of servers, because the database looks at it.
     probe_mode: str = "full"
@@ -107,6 +127,8 @@ class ClusterSnapshot(_Model):
     apps: int = 0
     app_problems: list[App] = Field(default_factory=list)
     certificates: list[Certificate] = Field(default_factory=list)
+    # None if the pods could not be read.
+    images: list[Image] | None = None
 
     @property
     def reachable(self) -> bool:

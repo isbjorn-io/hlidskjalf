@@ -11,6 +11,7 @@ from hlidskjalf_core.cluster import connection
 from hlidskjalf_core.cluster.clusters import Cluster
 from hlidskjalf_core.cluster.kubeconfig import Context
 from hlidskjalf_core.cluster.service import State
+from hlidskjalf_core.cve.models import Report
 from hlidskjalf_core.rating.clusters import evaluate
 from hlidskjalf_core.rating.rules import Rating, overall
 from hlidskjalf_core.rating.thresholds import ORDER, Level, Thresholds
@@ -50,6 +51,11 @@ def overall_of(all_ratings: Iterable[list[Rating]]) -> Level | None:
     return next((level for level in ORDER if level in levels), None)
 
 
+def cluster_label(name: str) -> str:
+    """Where a cluster appears next to servers."""
+    return tr("Cluster {name}", name=name)
+
+
 def default_kubeconfig() -> str:
     path = Path.home() / ".kube" / "config"
     return "~/.kube/config" if path.is_file() else ""
@@ -66,6 +72,8 @@ class ClusterView(QWidget):
         super().__init__()
         self.clusters: list[Cluster] = []
         self.states: dict[str, State] = {}
+        # Vulnerabilities in the images, by the name of the cluster.
+        self.reports: dict[str, Report] = {}
         self.ratings: dict[str, list[Rating]] = {}
         self.thresholds = Thresholds()
         self._busy = False
@@ -130,10 +138,17 @@ class ClusterView(QWidget):
 
     def clear(self) -> None:
         self.states = {}
+        self.reports = {}
         self.show_clusters([], {})
 
-    def show_clusters(self, listed: list[Cluster], states: dict[str, State]) -> None:
+    def show_clusters(
+        self,
+        listed: list[Cluster],
+        states: dict[str, State],
+        reports: dict[str, Report] | None = None,
+    ) -> None:
         """The list and older answers. A running query may already have newer ones."""
+        self.reports = (reports or {}) | self.reports
         selected = self.selected()
         self.show_problem("")
         self.clusters = listed
@@ -148,6 +163,9 @@ class ClusterView(QWidget):
         ids = {cluster.name: cluster.id for cluster in listed}
         self.states = {
             name: state for name, state in self.states.items() if ids.get(name) == state.snapshot.id
+        }
+        self.reports = {
+            name: report for name, report in self.reports.items() if ids.get(name) == report.about
         }
         self.table.setRowCount(len(listed))
         for row, cluster in enumerate(listed):
@@ -172,9 +190,19 @@ class ClusterView(QWidget):
             self.states[state.name] = state
             self.show_ratings()
 
+    def show_report(self, name: str, report: Report) -> None:
+        if any((c.name, c.id) == (name, report.about) for c in self.clusters):
+            self.reports[name] = report
+            self.show_ratings()
+
     def show_ratings(self) -> None:
         self.ratings = {
-            cluster.name: evaluate(self.states.get(cluster.name), self.thresholds, now())
+            cluster.name: evaluate(
+                self.states.get(cluster.name),
+                self.thresholds,
+                now(),
+                self.reports.get(cluster.name),
+            )
             for cluster in self.clusters
         }
         for row, cluster in enumerate(self.clusters):
@@ -240,6 +268,16 @@ def _facts(cluster: Cluster, state: State | None) -> Iterable[tuple[str, str]]:
     yield tr("Version"), s.version
     counts = tr("{apps} with {pods} pods", apps=s.workloads, pods=s.pods)
     yield tr("Applications"), counts
+    if s.images is not None:
+        unusable = sum(bool(image.problem) for image in s.images)
+        yield (
+            tr("Images"),
+            tr(
+                "{count} by architecture, not examinable: {unusable}",
+                count=len(s.images),
+                unusable=unusable,
+            ),
+        )
     if s.tools:
         yield tr("GitOps"), ", ".join(s.tools)
     for node in s.nodes:

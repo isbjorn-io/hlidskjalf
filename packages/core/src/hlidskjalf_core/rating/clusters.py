@@ -14,7 +14,17 @@ from hlidskjalf_core.cluster.models import App, ClusterSnapshot, PodProblem
 from hlidskjalf_core.cluster.service import State
 from hlidskjalf_core.collect import lifecycle
 from hlidskjalf_core.collect.models import Lifecycle, LifecycleStatus, OsInfo
-from hlidskjalf_core.rating.rules import Rating, Reason, _by, _hours, _names, _rating, _unknown
+from hlidskjalf_core.cve.models import Report
+from hlidskjalf_core.rating.rules import (
+    Rating,
+    Reason,
+    _by,
+    _hours,
+    _names,
+    _rating,
+    _unknown,
+    cve_reasons,
+)
 from hlidskjalf_core.rating.thresholds import Level, Thresholds
 from hlidskjalf_core.text import Text
 
@@ -42,6 +52,7 @@ class Context:
     limits: Thresholds
     collected_at: dt.datetime
     now: dt.datetime
+    report: Report | None = None
 
     def lasts(self, since: dt.datetime | None, period: dt.timedelta) -> bool:
         return since is None or self.collected_at - since >= period
@@ -59,16 +70,22 @@ def rule(name: str) -> Callable[[Callable[[Context], Found]], Callable[[Context]
     return register
 
 
-def evaluate(state: State | None, limits: Thresholds, now: dt.datetime) -> list[Rating]:
-    """Rate one cluster by all rules."""
+def evaluate(
+    state: State | None, limits: Thresholds, now: dt.datetime, report: Report | None = None
+) -> list[Rating]:
+    """Rate one cluster by all rules. `report` holds the vulnerabilities of its images."""
     if state is None:
         never = Reason(Level.UNKNOWN, Text("The cluster was not queried yet."))
         return [Rating(name, Level.UNKNOWN, (never,)) for name in RULES]
-    context = Context(state.snapshot, limits, state.collected_at, now)
+    context = Context(state.snapshot, limits, state.collected_at, now, report)
     return [_rating(name, list(_apply(name, context))) for name in RULES]
 
 
 def _apply(name: str, c: Context) -> Found:
+    if name == "cves":
+        # From the latest answer, even if the cluster is silent now.
+        yield from cve_reasons(c.report, c.limits, c.now, complete=True)
+        return
     if name != "reachable" and not c.snapshot.reachable:
         yield _unknown(Text("There is no current data."))
         return
@@ -300,3 +317,9 @@ def _support(c: Context) -> Found:
     yield _by(c.limits.support_days, life.days_to_eol, text)
     if life.status is LifecycleStatus.STALE:
         yield _unknown(Text("The list of support dates is outdated. Please update Hlidskjalf."))
+
+
+@rule("cves")
+def _cves(c: Context) -> Found:
+    """Rated in _apply, here only for the order of the rules."""
+    return iter(())

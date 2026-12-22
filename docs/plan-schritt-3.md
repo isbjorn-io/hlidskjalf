@@ -99,6 +99,19 @@ Laufende Images aller Pods samt Init-Containern nach Digest und Architektur zusa
 
 Fertig, wenn die Funde mit einem direkten Trivy-Lauf übereinstimmen und jedes nicht untersuchte Image genannt wird.
 
+Umsetzung:
+
+- Die Images kommen aus der Abfrage der Pods, ohne weitere Anfrage an den Cluster. Gezählt werden laufende und wartende Pods mit Init- und ephemeren Containern, beendete nicht. Jedes Image erscheint einmal je Digest und Architektur, mit den Anwendungen, die es nutzen (höchstens 20 namentlich, der Rest gezählt). Der Name kommt aus der Pod-Definition, weil die Laufzeit ein Image manchmal nur mit seiner ID nennt.
+- Der Digest im Cluster gehört bei Multi-Arch-Images zur Liste aller Architekturen. Trivy bekommt deshalb die Plattform des Nodes mit.
+- Nicht untersucht und genannt werden: Images, die noch nicht geladen sind, Images, die es nur auf den Nodes gibt (zum Beispiel nach `k3s ctr images import`), und Images auf einem unbekannten Node.
+- Zugangsdaten je Registry stehen im Schlüsselbund, im Arbeitsbereich nur ihr Name (`registry:ghcr.io`). Sie gelten für Images in Clustern und auf Servern. Trivy bekommt sie als Umgebungsvariablen, nicht als Argument. Die Anmeldungen von Docker und Podman auf diesem Rechner verwendet die App nicht.
+- Eine Registry kann im Cluster unter einem anderen Namen erscheinen: Liegt derselbe Inhalt schon aus einer öffentlichen Quelle auf dem Node, nennt die Laufzeit diese. Für die Funde ist das gleich, weil der Digest gleich ist.
+- Pakete, die nicht aus der Distribution des Images stammen (bei nginx etwa die Pakete von nginx.org), lässt Trivy bei einer direkten Prüfung weg. In der Stückliste fehlt diese Angabe. Die App fragt sie deshalb beim Erstellen der Stückliste mit ab, nimmt die Pakete heraus und nennt sie als nicht geprüft. Stücklisten aus Schritt 1 werden dafür einmal neu erstellt.
+- Die Berichte der Cluster liegen getrennt von denen der Server, weil ein Cluster wie ein Server heißen darf. In der CVE-Liste steht ein Cluster als „Cluster NAME“, im Detail mit den Anwendungen, dem Image und der Architektur. Die Ampel des Clusters hat dafür den Punkt „Schwachstellen“ mit denselben Schwellwerten wie bei Servern.
+- „CVEs prüfen“ geht auch in einem Arbeitsbereich ohne Server.
+
+Geprüft im Drei-Node-Cluster mit 19 laufenden Images, darunter eines aus einer Registry mit Passwort und eines, das nur auf einem Node liegt: Für alle 17 untersuchbaren Images stimmen die Funde mit einem direkten `trivy image --platform` überein, CVE für CVE. Die beiden anderen sind genannt. Ohne oder mit falscher Anmeldung lehnt die Registry ab, das Passwort steht in keiner Meldung. Nicht geprüft: Nodes mit ARM (nur der Weg über `--platform` ist getestet), Windows-Nodes und Registries, die eine Anmeldung über einen Cloud-Anbieter verlangen.
+
 ### 4. Herkunft und offene Merge Requests
 
 Zu jeder Anwendung ermitteln, wer sie verwaltet: ArgoCD, Flux, Helm oder niemand, in dieser Reihenfolge. Was k3s selbst mitbringt, wird eigens gekennzeichnet. Bei GitOps auch Repository, Pfad und Zweig. Offene Merge Requests von Renovate zuordnen und neben der CVE zeigen.

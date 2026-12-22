@@ -573,7 +573,14 @@ def _workarounds(c: Context) -> Found:
 
 @rule("cves")
 def _cves(c: Context) -> Found:
-    report = c.report
+    complete = bool(c.report and c.report.packages_at)
+    yield from cve_reasons(c.report, c.limits, c.now, complete=complete)
+
+
+def cve_reasons(
+    report: Report | None, limits: Thresholds, now: dt.datetime, *, complete: bool
+) -> Found:
+    """For servers and clusters. Only `complete` reports can be good."""
     if report is None:
         yield _unknown(Text("Vulnerabilities were not checked yet."))
         return
@@ -581,19 +588,19 @@ def _cves(c: Context) -> Found:
     ids = {key: found - report.ids["mitigated"] for key, found in report.ids.items()}
     exploited = sorted(ids["exploited"])
     for limit, found, text in (
-        (c.limits.exploited_cves, exploited, Text("Exploited CVEs: {count} ({names})")),
+        (limits.exploited_cves, exploited, Text("Exploited CVEs: {count} ({names})")),
         (
-            c.limits.critical_cves_fixable,
+            limits.critical_cves_fixable,
             ids["CRITICAL"] & ids["fixable"],
             Text("Critical CVEs with an available fix: {count}."),
         ),
         (
-            c.limits.critical_cves_unfixed,
+            limits.critical_cves_unfixed,
             ids["CRITICAL"] - ids["fixable"],
             Text("Critical CVEs without an update: {count}."),
         ),
         (
-            c.limits.high_cves_fixable,
+            limits.high_cves_fixable,
             ids["HIGH"] & ids["fixable"],
             Text("High CVEs with an available fix: {count}."),
         ),
@@ -608,15 +615,15 @@ def _cves(c: Context) -> Found:
         yield _unknown(
             Text("Urgent CVEs according to Red Hat, to be verified: {count}.", count=urgent)
         )
-    if report.packages_at:
+    if complete:
         yield Reason(Level.GREEN, Text("No urgent CVEs."))
     if report.gaps:
         yield _unknown(Text("Points that could not be checked: {count}.", count=len(report.gaps)))
     if report.database_at:
-        days = (c.now - report.database_at).total_seconds() / 86400
-        if days > c.limits.cve_data_days:
+        days = (now - report.database_at).total_seconds() / 86400
+        if days > limits.cve_data_days:
             yield Reason(
                 Level.UNKNOWN,
                 Text("The vulnerability data is {days} days old.", days=int(days)),
-                c.limits.cve_data_days,
+                limits.cve_data_days,
             )

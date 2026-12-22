@@ -313,7 +313,32 @@ def test_good_news_expires_and_doubts_are_named():
 
 
 def test_every_rule_is_covered():
-    assert set(RULES) == {*CASES, "support"}
+    assert set(RULES) == {*CASES, "support", "cves"}
+
+
+def test_vulnerabilities_in_images_are_rated_even_while_the_cluster_is_silent():
+    from hlidskjalf_core.cve.models import Finding, Gap, Report
+
+    def rated(report, **found):
+        state = service.State("c", NOW, ClusterSnapshot(**found))
+        (rating,) = [r for r in evaluate(state, Thresholds(), NOW, report) if r.rule == "cves"]
+        return rating.level, [str(reason.text) for reason in rating.reasons]
+
+    def finding(severity, **more):
+        return Finding(id="CVE-1", package="musl", installed="1", severity=severity, **more)
+
+    assert rated(None) == (UNKNOWN, ["Vulnerabilities were not checked yet."])
+    assert rated(Report(database_at=NOW)) == (GREEN, ["No urgent CVEs."])
+    assert rated(Report(findings=[finding("HIGH", fixed="2")], database_at=NOW))[0] is YELLOW
+    level, texts = rated(
+        Report(findings=[finding("CRITICAL", fixed="2")]), probe_mode="unreachable"
+    )
+    assert level is RED and texts == ["Critical CVEs with an available fix: 1."]
+    gap = Gap("The image {image} was not examined yet.", image="x")
+    assert rated(Report(gaps=[gap], database_at=NOW)) == (
+        UNKNOWN,
+        ["Points that could not be checked: 1."],
+    )
 
 
 # --- what is kept ---------------------------------------------------------------------
@@ -487,3 +512,65 @@ def test_recorded_clusters(name, expected):
     ratings = {rating.rule: rating.level for rating in evaluate(state, Thresholds(), at)}
     assert {rule: ratings[rule] for rule in expected} == expected
     assert state.snapshot.missing == {}
+
+
+# --- images -----------------------------------------------------------------------------
+
+
+def running(name, node="n1", phase="Running", owner=None, hash_="", spec=None, **statuses):
+    meta = {"name": name, "namespace": "shop"}
+    if owner:
+        meta["ownerReferences"] = [{"kind": owner[0], "name": owner[1]}]
+    if hash_:
+        meta["labels"] = {"pod-template-hash": hash_}
+    spec = {"nodeName": node, **(spec or {})}
+    return {"metadata": meta, "spec": spec, "status": {"phase": phase, **statuses}}
+
+
+def started(image, image_id):
+    return {"image": image, "imageID": image_id}
+
+
+def test_images_are_grouped_by_digest_and_architecture():
+    from hlidskjalf_core.cluster.models import Node
+
+    nodes = [
+        Node(name="n1", architecture="amd64", os="linux"),
+        Node(name="n2", architecture="arm64"),
+    ]
+    web = started("web:1", "docker.io/r/web@sha256:1")
+    pods = [
+        running("web-5d9-a", owner=("ReplicaSet", "web-5d9"), hash_="5d9", containerStatuses=[web]),
+        running("web-5d9-b", node="n2", owner=("ReplicaSet", "web-5d9"), hash_="5d9",
+                containerStatuses=[web]),
+        running("db-0", owner=("StatefulSet", "db"),
+                initContainerStatuses=[started("init:1", "docker-pullable://r/init@sha256:2")],
+                containerStatuses=[web, started("own:1", "sha256:3")]),
+        running("new", phase="Pending", containerStatuses=[started("new:1", "")]),
+        running("gone", node="n9", containerStatuses=[started("x:1", "r/x@sha256:4")]),
+        running("done", phase="Succeeded", containerStatuses=[started("old:1", "r/o@sha256:5")]),
+        running("named", containerStatuses=[{"name": "c", **started("sha256:6", "r/n@sha256:6")}],
+                spec={"containers": [{"name": "c", "image": "named:1"}]}),
+    ]  # fmt: skip
+    found = {(i.name, i.platform): i for i in health.images(pods, nodes)}
+    assert set(found) == {
+        ("web:1", "linux/amd64"), ("web:1", "linux/arm64"), ("init:1", "linux/amd64"),
+        ("own:1", "linux/amd64"), ("new:1", "linux/amd64"), ("x:1", ""), ("named:1", "linux/amd64"),
+    }  # fmt: skip
+    assert found["web:1", "linux/amd64"].apps == ["shop/db", "shop/web"]
+    assert found["web:1", "linux/arm64"].digest == "docker.io/r/web@sha256:1"
+    assert found["init:1", "linux/amd64"].digest == "r/init@sha256:2"
+    assert [found[key].problem for key in (("own:1", "linux/amd64"), ("new:1", "linux/amd64"))] == [
+        "local",
+        "missing",
+    ]
+    assert found["x:1", ""].problem == "node"
+
+
+def test_many_applications_of_one_image_are_counted():
+    from hlidskjalf_core.cluster.models import Node
+
+    web = started("web:1", "r/web@sha256:1")
+    pods = [running(f"p{n:02}", containerStatuses=[web]) for n in range(25)]
+    (image,) = health.images(pods, [Node(name="n1", architecture="amd64")])
+    assert len(image.apps) == health.APPS_PER_IMAGE and image.more == 5

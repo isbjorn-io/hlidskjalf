@@ -7,7 +7,13 @@ from pathlib import Path
 from typing import Any
 
 from hlidskjalf_core.change.models import Plan, Preflight
-from hlidskjalf_core.credentials import KINDS, entry_name
+from hlidskjalf_core.credentials import (
+    KINDS,
+    REGISTRY,
+    entry_name,
+    login_value,
+    registry_entry,
+)
 from hlidskjalf_core.inventory import Host, ImportResult
 from hlidskjalf_core.rating.thresholds import Limit, Thresholds
 from hlidskjalf_core.workspace import Workspace
@@ -188,7 +194,7 @@ class CredentialsDialog(_Dialog):
             )
         )
         self.kind = QComboBox()
-        for kind in KINDS:
+        for kind in (*KINDS, REGISTRY):
             self.kind.addItem(_kind_text(kind), kind)
         self.scope = QComboBox()
         self.scope.addItem(tr("All servers"), {})
@@ -196,6 +202,10 @@ class CredentialsDialog(_Dialog):
             self.scope.addItem(tr("Group {name}", name=group), {"group": group})
         for host in hosts:
             self.scope.addItem(tr("Server {name}", name=host.name), {"host": host.name})
+        # Only for registries.
+        self.registry = QLineEdit()
+        self.registry.setPlaceholderText(tr("for example ghcr.io or registry.example.com:5000"))
+        self.username = QLineEdit()
         self.password = QLineEdit()
         self.password.setEchoMode(QLineEdit.EchoMode.Password)
         self.save = QPushButton(tr("Save"))
@@ -205,15 +215,19 @@ class CredentialsDialog(_Dialog):
             plain_label(
                 tr(
                     "Passwords are stored in the keyring of this computer. The workspace folder "
-                    "only contains the names of the entries. SSH keys need no entry here."
+                    "only contains the names of the entries. SSH keys need no entry here. "
+                    "A registry login is used to examine private images, also those in clusters. "
+                    "Logins in the cluster itself are never read."
                 )
             )
         )
         self.body.addWidget(self.list)
         self.body.addWidget(self.remove)
-        form = QFormLayout()
+        form = self.form = QFormLayout()
         form.addRow(tr("Type:"), self.kind)
         form.addRow(tr("Applies to:"), self.scope)
+        form.addRow(tr("Registry:"), self.registry)
+        form.addRow(tr("User name:"), self.username)
         form.addRow(tr("Password:"), self.password)
         self.body.addLayout(form)
         self.body.addWidget(self.save)
@@ -221,8 +235,11 @@ class CredentialsDialog(_Dialog):
         self.body.addWidget(self.buttons)
         for button in (self.remove, self.save):
             button.setAutoDefault(False)
-        self.password.textChanged.connect(self._update_buttons)
+        for field in (self.password, self.registry, self.username):
+            field.textChanged.connect(self._update_buttons)
         self.password.returnPressed.connect(self._save)
+        self.kind.currentIndexChanged.connect(self._kind_changed)
+        self._kind_changed()
         self.list.currentItemChanged.connect(self._update_buttons)
         self._update_buttons()
 
@@ -235,23 +252,49 @@ class CredentialsDialog(_Dialog):
             QListWidgetItem(text, self.list).setData(Qt.ItemDataRole.UserRole, name)
         self._update_buttons()
 
+    def _registry_chosen(self) -> bool:
+        return self.kind.currentData() == REGISTRY
+
+    def _kind_changed(self) -> None:
+        registry = self._registry_chosen()
+        self.form.setRowVisible(self.scope, not registry)
+        self.form.setRowVisible(self.registry, registry)
+        self.form.setRowVisible(self.username, registry)
+        self._update_buttons()
+
+    def _ready(self) -> bool:
+        if self._registry_chosen():
+            registry = self.registry.text().strip()
+            usable = bool(registry) and "/" not in registry and " " not in registry
+            return usable and bool(self.username.text().strip() and self.password.text())
+        return bool(self.password.text())
+
     def _save(self) -> None:
-        if self.password.text():
+        if not self._ready():
+            return
+        if self._registry_chosen():
+            name = registry_entry(self.registry.text().strip())
+            value = login_value(self.username.text().strip(), self.password.text())
+        else:
             name = entry_name(self.kind.currentData(), **self.scope.currentData())
-            self.save_requested.emit(name, self.password.text())
-            self.password.clear()
+            value = self.password.text()
+        self.save_requested.emit(name, value)
+        self.password.clear()
 
     def _update_buttons(self) -> None:
         self.remove.setEnabled(self.list.currentItem() is not None)
-        self.save.setEnabled(bool(self.password.text()))
+        self.save.setEnabled(self._ready())
 
 
 def _kind_text(kind: str) -> str:
-    return {"ssh": tr("SSH password"), "sudo": tr("sudo password")}.get(kind, kind)
+    texts = {"ssh": tr("SSH password"), "sudo": tr("sudo password"), REGISTRY: tr("Registry login")}
+    return texts.get(kind, kind)
 
 
 def _entry_text(name: str) -> str:
     kind, _, scope = name.partition(":")
+    if kind == REGISTRY and scope:
+        return f"{_kind_text(kind)}: {scope}"
     what, _, target = scope.partition(":")
     if kind not in KINDS:
         return name  # written by hand, or for a later version

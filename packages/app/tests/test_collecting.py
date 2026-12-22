@@ -210,3 +210,70 @@ def test_the_rating_names_reasons_and_follows_the_thresholds(app, window, server
 def test_every_rule_has_a_title(app):
     for name in RULES:
         assert area_title(name) != name
+
+
+def test_a_registry_login_needs_registry_user_and_password(app):
+    import json
+
+    dialog = CredentialsDialog([Host("web1")])
+    dialog.show()
+    saved = []
+    dialog.save_requested.connect(lambda *found: saved.append(found))
+    assert not dialog.registry.isVisible() and dialog.scope.isVisible()
+    dialog.kind.setCurrentIndex(dialog.kind.findData("registry"))
+    assert dialog.registry.isVisible() and not dialog.scope.isVisible()
+    dialog.password.setText("geheim")
+    assert not dialog.save.isEnabled()
+    dialog.registry.setText("ghcr.io/team")
+    dialog.username.setText("bot")
+    assert not dialog.save.isEnabled(), "a registry, not a repository"
+    dialog.registry.setText(" GHCR.io ")
+    dialog.save.click()
+    ((name, value),) = saved
+    assert name == "registry:ghcr.io" and json.loads(value) == {
+        "username": "bot",
+        "password": "geheim",
+    }
+    assert dialog.password.text() == ""
+    dialog.show_entries([name], [])
+    assert dialog.list.item(0).text() == "Registry login: ghcr.io"
+    dialog.hide()
+
+
+def test_clusters_are_matched_with_the_logins_of_the_workspace(app, window, servers, monkeypatch):
+    from hlidskjalf_core.cluster import clusters
+    from hlidskjalf_core.cluster.clusters import Cluster
+    from hlidskjalf_core.credentials import login_value
+
+    until(app, lambda: servers.rounds and idle(window))
+    clusters.add(window.workspace, Cluster(name="prod", kubeconfig="k", context="c", id="7"))
+    window.save_credential("registry:ghcr.io", login_value("bot", "geheim"))
+    until(app, lambda: idle(window))
+    seen = []
+    finding = Finding(
+        id="CVE-9", package="musl", packages=["musl"], installed="1", severity="HIGH",
+        fixed="2", image="ghcr.io/a/b:1", platform="linux/arm64", apps=["shop/web"],
+    )  # fmt: skip
+
+    def check(database, hosts, *, clusters, logins, on_cluster_report, **_):
+        seen.append(([c.name for c in clusters], logins("ghcr.io/a/b@sha256:1"), logins("nginx")))
+        on_cluster_report("prod", Report(findings=[finding], about="7"))
+        on_cluster_report("prod", Report(about="another cluster"))
+
+    monkeypatch.setattr(cve, "check", check)
+    window.reload()
+    until(app, lambda: window.page.clusters.clusters and idle(window))
+    window.check()
+    until(app, lambda: seen and idle(window))
+    ((names, login, none),) = seen
+    assert names == ["prod"] and (login.username, login.password) == ("bot", "geheim")
+    assert none is None
+    view = window.page.cves
+    until(app, lambda: view.all)
+    view.table.selectRow(0)
+    row = [view.where.item(0, column).text() for column in range(4)]
+    assert row[:2] == ["Cluster prod: shop/web", "musl (ghcr.io/a/b:1, linux/arm64)"]
+    assert view.server.findData("Cluster prod") > 0
+    assert not view.plan.isEnabled(), "images are replaced where they are built"
+    # The report about another cluster of this name came last, but does not count.
+    assert window.page.clusters.reports["prod"].findings == [finding]

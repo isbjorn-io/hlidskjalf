@@ -7,11 +7,13 @@ import threading
 from collections.abc import Callable
 from concurrent.futures import ThreadPoolExecutor
 
-from hlidskjalf_core import inventory
+from hlidskjalf_core import credentials, inventory
+from hlidskjalf_core.cluster import clusters as cluster_list
 from hlidskjalf_core.cluster import service as clusters
 from hlidskjalf_core.collect import service
 from hlidskjalf_core.cve import service as cve
 from hlidskjalf_core.cve.models import Report
+from hlidskjalf_core.errors import HlidError
 from hlidskjalf_core.registry import Registry
 from hlidskjalf_core.secrets import SecretStore
 from hlidskjalf_core.storage import Database
@@ -24,6 +26,7 @@ from hlidskjalf.background import Background
 class Collector(QObject):
     state_arrived = Signal(object)
     report_arrived = Signal(str, object)
+    cluster_report_arrived = Signal(str, object)
     cluster_arrived = Signal(object)
     clusters_failed = Signal(object)
     failed = Signal(object)
@@ -32,6 +35,7 @@ class Collector(QObject):
     running_changed = Signal(bool)
     _from_thread = Signal(object, object)
     _report_from_thread = Signal(object, str, object)
+    _cluster_report_from_thread = Signal(object, str, object)
     _problem_from_thread = Signal(object, object)
     _cluster_from_thread = Signal(object, object)
     _clusters_from_thread = Signal(object, object)
@@ -46,6 +50,7 @@ class Collector(QObject):
         # Emitted in the working thread, received in this object's thread.
         self._from_thread.connect(self._arrived)
         self._report_from_thread.connect(self._report_arrived)
+        self._cluster_report_from_thread.connect(self._cluster_report_arrived)
         self._problem_from_thread.connect(self._check_failed)
         self._cluster_from_thread.connect(self._cluster_arrived)
         self._clusters_from_thread.connect(self._clusters_failed)
@@ -99,6 +104,10 @@ class Collector(QObject):
         self, workspace: Workspace, database: Database, cancel: threading.Event, *, download: bool
     ) -> None:
         try:
+            listed = cluster_list.load(workspace)
+        except HlidError:
+            listed = []  # already reported where the clusters are shown
+        try:
             cve.check(
                 database,
                 [host.name for host in inventory.read_hosts(workspace)],
@@ -107,6 +116,11 @@ class Collector(QObject):
                 on_report=lambda host, report: self._report_from_thread.emit(cancel, host, report),
                 download=download,
                 cancel=cancel,
+                clusters=listed,
+                on_cluster_report=lambda name, report: self._cluster_report_from_thread.emit(
+                    cancel, name, report
+                ),
+                logins=credentials.logins(workspace, self._secrets),
             )
         except Exception as exc:  # handed over to the user interface
             self._problem_from_thread.emit(cancel, exc)
@@ -138,6 +152,11 @@ class Collector(QObject):
     def _report_arrived(self, cancel: threading.Event, host: str, report: Report) -> None:
         if not cancel.is_set():
             self.report_arrived.emit(host, report)
+
+    @Slot(object, str, object)
+    def _cluster_report_arrived(self, cancel: threading.Event, name: str, report: Report) -> None:
+        if not cancel.is_set():
+            self.cluster_report_arrived.emit(name, report)
 
     @Slot(object, object)
     def _check_failed(self, cancel: threading.Event, error: Exception) -> None:

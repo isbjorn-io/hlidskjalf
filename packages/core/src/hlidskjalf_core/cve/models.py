@@ -35,6 +35,11 @@ class Finding(BaseModel):
     packages: list[str] = Field(default_factory=list)
     # The image, or empty for packages of the server itself.
     image: str = ""
+    # In a cluster: the architecture of the image and the applications that use it.
+    platform: str = ""
+    apps: list[str] = Field(default_factory=list)
+    # Applications beyond those listed.
+    more_apps: int = 0
     # The fix is installed, but the server still runs the old kernel.
     needs_reboot: bool = False
     # Only another distribution says so, and this one builds its own packages.
@@ -61,6 +66,8 @@ class Report(BaseModel):
     kernel_known: bool = False
     # Identifies the inputs. The same key means the same result.
     key: str = ""
+    # The id of the cluster the report is about. Empty for servers.
+    about: str = ""
 
     @cached_property
     def ids(self) -> dict[str, set[str]]:

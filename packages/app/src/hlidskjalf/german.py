@@ -616,11 +616,6 @@ GERMAN = {
     # Credentials
     "Credentials…": "Zugangsdaten…",
     "Credentials": "Zugangsdaten",
-    "Passwords are stored in the keyring of this computer. The workspace folder only contains "
-    "the names of the entries. SSH keys need no entry here.": (
-        "Passwörter liegen im Schlüsselbund dieses Rechners. Im Ordner des Arbeitsbereichs "
-        "stehen nur die Namen der Einträge. SSH-Schlüssel brauchen hier keinen Eintrag."
-    ),
     "Remove": "Entfernen",
     "Save": "Speichern",
     "Type:": "Art:",
@@ -1212,5 +1207,49 @@ GERMAN = {
     "Not part of the regular query.": "Gehört nicht zur regelmäßigen Abfrage.",
     "A virtual machine ({kind}) has no disks of its own. Check them on the host.": (
         "Eine virtuelle Maschine ({kind}) hat keine eigenen Datenträger. Prüfe sie auf dem Host."
+    ),
+    " and {count} more": " und {count} weitere",
+    "All servers and clusters": "Alle Server und Cluster",
+    "Cluster {name}": "Cluster {name}",
+    "Images": "Images",
+    "Passwords are stored in the keyring of this computer. The workspace folder "
+    "only contains the names of the entries. SSH keys need no entry here. A "
+    "registry login is used to examine private images, also those in clusters. "
+    "Logins in the cluster itself are never read.": (
+        "Passwörter liegen im Schlüsselbund dieses Rechners. Im Ordner des "
+        "Arbeitsbereichs stehen nur die Namen der Einträge. SSH-Schlüssel brauchen hier"
+        " keinen Eintrag. Eine Registry-Anmeldung dient dazu, private Images zu "
+        "untersuchen, auch die in Clustern. Anmeldungen im Cluster selbst liest die App"
+        " nie."
+    ),
+    "Registry login": "Registry-Anmeldung",
+    "Registry:": "Registry:",
+    "Servers and clusters": "Server und Cluster",
+    "The images in use are unknown, because the pods were not readable.": (
+        "Welche Images laufen, ist unbekannt, weil die Pods nicht lesbar waren."
+    ),
+    "There is no data from this cluster yet.": ("Von diesem Cluster liegen noch keine Daten vor."),
+    "User name:": "Benutzername:",
+    "for example ghcr.io or registry.example.com:5000": (
+        "zum Beispiel ghcr.io oder registry.example.com:5000"
+    ),
+    "{count} by architecture, not examinable: {unusable}": (
+        "{count} nach Architektur, nicht untersuchbar: {unusable}"
+    ),
+    "The image {image} has not been loaded yet and is not examined.": (
+        "Das Image {image} wurde noch nicht geladen und wird nicht untersucht."
+    ),
+    "The image {image} exists only on the nodes, not in a registry, and is not examined.": (
+        "Das Image {image} gibt es nur auf den Nodes und in keiner Registry. Es wird "
+        "nicht untersucht."
+    ),
+    "The node of the image {image} is unknown, and so is its architecture.": (
+        "Der Node des Images {image} und damit seine Architektur sind unbekannt."
+    ),
+    "The image {image} is not examined.": "Das Image {image} wird nicht untersucht.",
+    "Packages in the image {image} that do not come from its distribution are not "
+    "checked: {names}": (
+        "Pakete im Image {image}, die nicht aus seiner Distribution stammen, werden "
+        "nicht geprüft: {names}"
     ),
 }

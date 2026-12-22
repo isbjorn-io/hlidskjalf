@@ -8,7 +8,7 @@ from collections.abc import Iterable
 from typing import Any
 
 from hlidskjalf_core.collect.service import State
-from hlidskjalf_core.cve.models import SEVERITIES
+from hlidskjalf_core.cve.models import SEVERITIES, Finding
 from hlidskjalf_core.cve.overview import Entry
 from hlidskjalf_core.inventory import Host
 from hlidskjalf_core.rating.rules import Rating
@@ -223,7 +223,7 @@ class _CveModel(QAbstractTableModel):
             tr("Likelihood"),
             tr("Package"),
             tr("Remedy"),
-            tr("Servers"),
+            tr("Servers and clusters"),
             tr("Description"),
         ]
 
@@ -318,7 +318,7 @@ class CveView(QWidget):
         self.link.clicked.connect(self._open_link)
         self.plan = QPushButton(tr("Plan remedy…"))
         self.plan.clicked.connect(lambda: self.plan_requested.emit(self.selected()))
-        self.where = table(tr("Server"), tr("Package"), tr("Installed"), tr("Remedy"))
+        self.where = table(tr("Server or cluster"), tr("Package"), tr("Installed"), tr("Remedy"))
         self.where.horizontalHeader().setSectionResizeMode(QHeaderView.ResizeMode.Stretch)
 
         filters = QHBoxLayout()
@@ -359,7 +359,7 @@ class CveView(QWidget):
         chosen = self.server.currentData()
         self.server.blockSignals(True)
         self.server.clear()
-        self.server.addItem(tr("All servers"), "")
+        self.server.addItem(tr("All servers and clusters"), "")
         for name in names:
             self.server.addItem(name, name)
         self.server.setCurrentIndex(max(0, self.server.findData(chosen)))
@@ -428,14 +428,7 @@ class CveView(QWidget):
         fill(
             self.where,
             (
-                (
-                    host,
-                    f"{', '.join(found.packages)} ({found.image})"
-                    if found.image
-                    else ", ".join(found.packages),
-                    found.installed,
-                    remedy(found),
-                )
+                (_place(host, found), _package(found), found.installed, remedy(found))
                 for host, found in entry.where
             ),
         )
@@ -450,6 +443,22 @@ class CveView(QWidget):
     def _open_link(self) -> None:
         if (entry := self.selected()) and entry.finding.url.startswith("https://"):
             QDesktopServices.openUrl(QUrl(entry.finding.url))
+
+
+def _place(host: str, found: Finding) -> str:
+    """In a cluster also the applications that use the image."""
+    if not found.apps:
+        return host
+    more = tr(" and {count} more", count=found.more_apps) if found.more_apps else ""
+    return f"{host}: {', '.join(found.apps)}{more}"
+
+
+def _package(found: Finding) -> str:
+    packages = ", ".join(found.packages)
+    if not found.image:
+        return packages
+    image = f"{found.image}, {found.platform}" if found.platform else found.image
+    return f"{packages} ({image})"
 
 
 def now() -> dt.datetime:
