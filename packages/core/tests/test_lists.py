@@ -56,10 +56,22 @@ def test_everything_that_was_not_checked_is_listed():
     found = areas(state, Report(gaps=[gap], database_at=NOW))
     assert ("load", "Could not be checked: broken") in found
     assert ("sshd", "requires root (missing right: sudo:x)") in found
-    assert ("logs", "Could not be checked: not requested") in found
+    assert ("logs", "Not part of the regular query.") in found
     assert ("disk_health", "Not available on this server: no smartctl") in found
     assert ("cves", "The image x was not examined yet.") in found
     assert not {area for area, _ in found} & {"memory", "firewall", "reachable"}
+
+
+def test_a_virtual_machine_has_no_disks_to_check():
+    identity = {"virtualization": {"type": "kvm", "role": "guest"}}
+    probes = {
+        "identity": {"status": "ok", "data": identity},
+        "disk_health": {"status": "unsupported", "reason": "smartctl not installed"},
+    }
+    document = {"schema_version": 1, "probe_mode": "full", "probes": probes}
+    state = State("h", NOW, parse_document(document, host="h"))
+    text = "A virtual machine (kvm) has no disks of its own. Check them on the host."
+    assert ("disk_health", text) in areas(state, None)
 
 
 def test_a_server_without_an_answer_is_listed():

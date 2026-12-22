@@ -13,6 +13,9 @@ from hlidskjalf_core.rating.rules import Rating
 from hlidskjalf_core.rating.thresholds import Level
 from hlidskjalf_core.text import Text
 
+# What the probe says about a block that the app left out on purpose (collect.runner.SKIP).
+NOT_REQUESTED = "not requested"
+
 # Read by the rules, which name what is missing in them.
 _RATED = {
     "identity", "reboot", "packages", "services", "filesystems", "memory", "load", "certs",
@@ -50,7 +53,16 @@ def unchecked(
         block = state.snapshot.block(name)
         if name in _RATED or block.status is ProbeStatus.OK:
             continue
-        if block.status is ProbeStatus.UNSUPPORTED and not block.missing_privilege:
+        guest = state.snapshot.identity.virtualization.role == "guest"
+        if block.status is ProbeStatus.SKIPPED and block.reason == NOT_REQUESTED:
+            text = Text("Not part of the regular query.")
+        elif name == "disk_health" and guest and block.status is ProbeStatus.UNSUPPORTED:
+            # Its disks belong to the host, and smartctl would see nothing there anyway.
+            text = Text(
+                "A virtual machine ({kind}) has no disks of its own. Check them on the host.",
+                kind=state.snapshot.identity.virtualization.type,
+            )
+        elif block.status is ProbeStatus.UNSUPPORTED and not block.missing_privilege:
             # The server has no such thing, for example no SMART data in a virtual machine.
             text = Text("Not available on this server: {reason}", reason=block.reason)
         elif block.missing_privilege:

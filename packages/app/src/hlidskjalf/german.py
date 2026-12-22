@@ -1209,4 +1209,8 @@ GERMAN = {
         "{provider} hat eigene Supportzeiten. Version: {version}"
     ),
     "{tool}: everything as in Git ({count})": "{tool}: alles wie in Git ({count})",
+    "Not part of the regular query.": "Gehört nicht zur regelmäßigen Abfrage.",
+    "A virtual machine ({kind}) has no disks of its own. Check them on the host.": (
+        "Eine virtuelle Maschine ({kind}) hat keine eigenen Datenträger. Prüfe sie auf dem Host."
+    ),
 }
