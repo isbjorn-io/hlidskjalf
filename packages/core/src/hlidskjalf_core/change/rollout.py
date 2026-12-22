@@ -30,17 +30,22 @@ from hlidskjalf_core.change.models import (
     Result,
     module_names,
 )
+from hlidskjalf_core.cluster.clusters import Trust
 from hlidskjalf_core.collect import service
 from hlidskjalf_core.credentials import Credentials
 from hlidskjalf_core.errors import ChangeError, HlidError
+from hlidskjalf_core.nodes import drain
+from hlidskjalf_core.nodes.models import Drained
 from hlidskjalf_core.storage import (
     BEGIN,
+    CORDONED,
     END,
     FOLLOW_UP,
     PREFLIGHT,
     REBOOT,
     REBOOTED,
     UNBLOCK,
+    UNCORDONED,
     Database,
 )
 from hlidskjalf_core.text import Text, sentences
@@ -67,7 +72,15 @@ class Control:
 
 
 Phase = Literal[
-    "checking", "checked", "updating", "rebooting", "following_up", "followed_up", "unblocking"
+    "checking",
+    "checked",
+    "draining",
+    "updating",
+    "rebooting",
+    "following_up",
+    "followed_up",
+    "uncordoning",
+    "unblocking",
 ]
 
 
@@ -88,6 +101,8 @@ class _Context:
     credentials: Mapping[str, Credentials]
     control: Control
     cache: Path | None
+    # For the kubeconfigs of clusters whose nodes are updated.
+    trust: Trust | None = None
 
 
 def run(
@@ -99,13 +114,14 @@ def run(
     cache: Path | None = None,
     credentials: Mapping[str, Credentials] | None = None,
     control: Control | None = None,
+    trust: Trust | None = None,
 ) -> End:
     """Carry out an approval once. Whatever is left over afterwards needs a new one.
 
     `cache` holds the vulnerability data. Without it the effect stays unknown.
     """
     context = _Context(
-        workspace, database, on_progress, credentials or {}, control or Control(), cache
+        workspace, database, on_progress, credentials or {}, control or Control(), cache, trust
     )
     with _alone(database):
         approved = approvals.valid(workspace, database, approval)
@@ -198,11 +214,16 @@ def _server(context: _Context, approval: str, item: ApprovedPlan) -> End | None:
     if plan is None:
         raise ChangeError("The plan for {host} does not exist.", host=host)
     # The one from the approval may be a day old.
-    fresh = preflight.check(workspace, database, plan, credentials=known, cancel=control.stop)
+    fresh = preflight.check(
+        workspace, database, plan, credentials=known, cancel=control.stop, trust=context.trust
+    )
     if control.stop.is_set():
         return End(state="cancelled", host=host)
     database.add_entry(approval, PREFLIGHT, host, _now(), fresh.model_dump(mode="json"))
     context.on_progress(Progress(host, "checked", preflight=fresh))
+    drained = None
+    if plan.node and plan.action == "update":
+        drained = _drain(context, approval, plan, fresh)
     status = jobs.run(
         workspace,
         database,
@@ -255,9 +276,43 @@ def _server(context: _Context, approval: str, item: ApprovedPlan) -> End | None:
                 reason=list(texts.values()),
             ),
         )
+    if drained and not control.leave.is_set():
+        _back(context, approval, plan, drained, rebooted)
     if plan.unblock and rebooted and not control.leave.is_set():
         _unblock(context, approval, plan)
     return None
+
+
+def _drain(context: _Context, approval: str, plan: Plan, fresh: Preflight) -> Drained:
+    """Empty the node, once it is certain that the approved update is about to start."""
+    assert plan.node is not None
+    if context.trust is None:
+        raise ChangeError("{host} is a node, but the cluster cannot be reached.", host=plan.host)
+    # The same verification as at the start of the job. The cluster is changed only after it.
+    approvals.plan_for(context.workspace, context.database, approval, plan.host, fresh)
+    context.on_progress(Progress(plan.host, "draining"))
+    leave = context.control.leave
+    drained = drain.prepare(context.workspace, plan.node, context.trust, leave)
+    # Written before the cordon: if anything stops after it, the node is known as cordoned.
+    payload = {"node": plan.node.model_dump(mode="json"), **drained.model_dump(mode="json")}
+    context.database.add_entry(approval, CORDONED, plan.host, _now(), payload)
+    drain.empty(context.workspace, plan.node, context.trust, drained, leave)
+    return drained
+
+
+def _back(context: _Context, approval: str, plan: Plan, drained: Drained, rebooted: bool) -> None:
+    """Uncordon the node and wait for its pods. Until then the next node must not start."""
+    assert plan.node is not None and context.trust is not None
+    context.on_progress(Progress(plan.host, "uncordoning"))
+    drain.back(
+        context.workspace,
+        plan.node,
+        context.trust,
+        drained,
+        context.control.leave,
+        rebooted=rebooted,
+    )
+    context.database.add_entry(approval, UNCORDONED, plan.host, _now(), {})
 
 
 def _unblock(context: _Context, approval: str, plan: Plan) -> None:

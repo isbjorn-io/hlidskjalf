@@ -67,15 +67,17 @@ class Kubectl:
             raise ClusterError("The answer of the cluster is unreadable.", kind="answer")
         return answer == "yes"
 
-    def run(self, *arguments: str, accept: tuple[int, ...] = (0,)) -> str:
+    def run(self, *arguments: str, accept: tuple[int, ...] = (0,), seconds: float = SECONDS) -> str:
         if any(argument.startswith(_CHOICES) for argument in arguments):
             raise ValueError("the cluster and the login are not chosen here")
+        if any(argument.startswith("--disable-eviction") for argument in arguments):
+            raise ValueError("PodDisruptionBudgets are never bypassed")
         if not any(arguments[: len(allowed)] == allowed for allowed in self.allowed):
             raise ValueError(f"kubectl {arguments[0]} is not allowed")
         if arguments[0] in ("get", "patch") and any(_SECRETS.search(a) for a in arguments):
             raise ValueError("secrets are never read")
         options = [*self._chosen(), f"--request-timeout={SECONDS}s"]
-        return call([*arguments, *options], self._cancel, accept=accept)
+        return call([*arguments, *options], self._cancel, accept=accept, seconds=seconds)
 
     def _chosen(self, context_option: str = "--context") -> list[str]:
         # Asked again if the file changed since the user agreed.
@@ -102,7 +104,20 @@ class Kubectl:
 class Writer(Kubectl):
     """Changes, as far as a plan for one application needs them, and nothing else."""
 
-    allowed = (*READING, ("patch",))
+    allowed = (*READING, ("patch",), ("cordon",), ("uncordon",), ("drain",))
+
+    def drain(self, node: str, seconds: int) -> str:
+        """Evict the pods of a node. PodDisruptionBudgets are kept, so this can wait."""
+        return self.run(
+            "drain",
+            node,
+            "--ignore-daemonsets",
+            # Both only after the plan has named the pods.
+            "--delete-emptydir-data",
+            "--force",
+            f"--timeout={seconds}s",
+            seconds=seconds + 30,
+        )
 
     def patch(
         self, kind: str, namespace: str, name: str, body: dict[str, Any], *, dry_run: bool

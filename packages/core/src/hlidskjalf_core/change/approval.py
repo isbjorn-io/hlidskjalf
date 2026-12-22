@@ -14,7 +14,7 @@ import uuid
 from collections.abc import Collection, Mapping, Sequence
 
 from hlidskjalf_core import workspace as workspaces
-from hlidskjalf_core.change.models import Approval, ApprovedPlan, Plan, Preflight
+from hlidskjalf_core.change.models import Approval, ApprovedPlan, Check, Plan, Preflight
 from hlidskjalf_core.errors import ChangeError
 from hlidskjalf_core.storage import APPROVAL, Database
 from hlidskjalf_core.workspace import Workspace
@@ -106,13 +106,32 @@ def plan_for(
     plan = _plan(database, item.plan, host)
     if not preflight.allows(plan, _now()):
         raise _not_cleared(host)
-    if added := preflight.added_since(item.preflight):
+    if added := preflight.added_since(item.preflight, _same_cluster(database, approval, plan)):
         raise ChangeError(
             "{host} needs a new approval, the checks found something that was not in it: {reason}",
             host=host,
             reason=[check.text for check in added],
         )
     return plan
+
+
+def _same_cluster(database: Database, approval: Approval, plan: Plan) -> list[Check]:
+    """What was shown for other nodes of the same cluster in this approval.
+
+    Draining one node moves its pods to the others. That a workload shown for the
+    first node turns up at the next one is then nothing new.
+    """
+    if plan.node is None:
+        return []
+    found = []
+    for other in approval.items:
+        if other.host == plan.host:
+            continue
+        stored = database.plan(other.plan)
+        node = stored and Plan.model_validate(stored).node
+        if node and node.cluster == plan.node.cluster and node.cluster_id == plan.node.cluster_id:
+            found += [check for check in other.preflight.open if check.name == "node"]
+    return found
 
 
 def _plan(database: Database, name: str, host: str) -> Plan:

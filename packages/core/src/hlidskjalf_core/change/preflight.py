@@ -15,9 +15,11 @@ from typing import Any
 from hlidskjalf_core.change import observe, policies
 from hlidskjalf_core.change.models import Check, Look, Plan, Preflight, Result
 from hlidskjalf_core.change.policies import HostPolicies
+from hlidskjalf_core.cluster.clusters import Trust
 from hlidskjalf_core.collect.service import State
 from hlidskjalf_core.credentials import Credentials
 from hlidskjalf_core.errors import HlidError
+from hlidskjalf_core.nodes import drain
 from hlidskjalf_core.rating.rules import evaluate
 from hlidskjalf_core.rating.thresholds import Level
 from hlidskjalf_core.storage import Database
@@ -44,8 +46,12 @@ def check(
     *,
     credentials: Credentials | None = None,
     cancel: threading.Event | None = None,
+    trust: Trust | None = None,
 ) -> Preflight:
     """Ask the server and look at the policies. Nothing is changed.
+
+    A server that is a node of a cluster is also looked at there, with `trust` for the
+    login programs of its kubeconfig. Without it, that part stays unknown.
 
     The fresh state of the server is saved, too. It is what the state after the
     update can be compared with.
@@ -65,7 +71,8 @@ def check(
         rules: HostPolicies | HlidError = policies.for_host(workspace, host, now)
     except HlidError as exc:
         rules = exc
-    return judge(workspace, plan, answer, state, rules, now)
+    node = list(drain.checks(workspace, plan.node, trust, now)) if plan.node else None
+    return judge(workspace, plan, answer, state, rules, now, node)
 
 
 def judge(
@@ -75,6 +82,7 @@ def judge(
     state: State | None,
     rules: HostPolicies | HlidError,
     now: dt.datetime,
+    node: list[tuple[Result, Text]] | None = None,
 ) -> Preflight:
     checked = answer["state"] == "checked"
     before = observe.look(workspace, answer, state, now)
@@ -98,6 +106,7 @@ def judge(
         "backup": _rated(ratings["backup"]) if state else _not_asked(),
         "automation": _automation(state) if state else _not_asked(),
         "module": _modules(plan, answer["modules"]) if checked else _not_asked(),
+        "node": iter(node) if node else _not_asked(),
     }
     checks = []
     for name in plan.checks:

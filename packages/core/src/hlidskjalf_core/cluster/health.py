@@ -209,6 +209,13 @@ def _node(item: dict) -> Node:
         kernel=info.get("kernelVersion", ""),
         architecture=info.get("architecture", ""),
         os=info.get("operatingSystem", ""),
+        addresses=sorted(
+            {
+                str(entry["address"])
+                for entry in item["status"].get("addresses") or ()
+                if entry.get("address")
+            }
+        ),
     )
 
 

@@ -145,6 +145,17 @@ def test_older_answers_do_not_replace_newer_ones(app):
     assert view.table.item(0, 2).text() == "not queried yet", "another cluster with this name"
 
 
+def test_nodes_left_cordoned_are_shown(app):
+    view = ClusterView()
+    assert view.cordoned.isHidden()
+    since = dt.datetime(2026, 3, 1, 9, 30, tzinfo=dt.UTC)
+    view.show_cordoned([("prod", "n2", since)])
+    assert not view.cordoned.isHidden()
+    assert "n2 in prod since" in view.cordoned.text() and "kubectl uncordon" in view.cordoned.text()
+    view.show_cordoned([])
+    assert view.cordoned.isHidden()
+
+
 def test_names_from_a_cluster_are_not_html(app):
     view = ClusterView()
     view.show_clusters([cluster()], {"prod": silent("timeout", "<b>x</b>")})

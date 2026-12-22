@@ -23,6 +23,7 @@ from hlidskjalf_core.cve.models import Finding, Gap, ranking
 from hlidskjalf_core.cve.service import CVES
 from hlidskjalf_core.cve.trivy import Trivy
 from hlidskjalf_core.errors import ChangeError, CveError
+from hlidskjalf_core.nodes import drain
 from hlidskjalf_core.storage import Database
 from hlidskjalf_core.workspace import Workspace
 
@@ -82,6 +83,7 @@ def create(
             | {key: result.get(key) for key in ("download", "extra")}
             | {key: result.get(key) or "" for key in ("problem", "refresh_problem")}
         )
+    plan.node = drain.find(workspace, database, host)
     if not plan.problem:
         compare(plan, database, snapshot, Trivy(cache / "trivy", cancel), cache)
         for cve in plan.remaining:

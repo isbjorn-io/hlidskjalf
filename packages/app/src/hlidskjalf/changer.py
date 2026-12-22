@@ -246,7 +246,14 @@ class Changer(QObject):
         known: Credentials | None,
         cancel: threading.Event,
     ) -> None:
-        found = preflight.check(board.workspace, database, plan, credentials=known, cancel=cancel)
+        found = preflight.check(
+            board.workspace,
+            database,
+            plan,
+            credentials=known,
+            cancel=cancel,
+            trust=self._registry.trust(board.workspace),
+        )
         if cancel.is_set():
             return
 
@@ -366,6 +373,7 @@ class Changer(QObject):
                 cache=self._registry.cache,
                 credentials=known,
                 control=run.control,
+                trust=self._registry.trust(workspace),
             )
 
         run = Run(workspace, list(hosts), plans={host: board.plans[host] for host in hosts})

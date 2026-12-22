@@ -6,7 +6,7 @@ metadata:
   name: hlidskjalf-read
 rules:
   - apiGroups: [""]
-    resources: [nodes, namespaces, pods, persistentvolumeclaims]
+    resources: [nodes, namespaces, pods, persistentvolumeclaims, persistentvolumes]
     verbs: [get, list]
   - apiGroups: [apps]
     resources: [deployments, statefulsets, daemonsets, replicasets]

@@ -197,6 +197,12 @@ def test_errors_are_told_apart(fake, trust):
             "Error from server (Forbidden): certificates.cert-manager.io is forbidden: User …",
             "forbidden",
         ),
+        (
+            'error when evicting pods/"web-1" -n "shop" (will retry after 5s): Cannot evict pod '
+            "as it would violate the pod's disruption budget.\nerror: unable to drain node "
+            '"n1" due to error: global timeout reached: 30s',
+            "budget",
+        ),
         ("something new", "unknown"),
     ):
         fake.save(error=message)

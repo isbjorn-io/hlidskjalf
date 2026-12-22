@@ -31,6 +31,8 @@ class Node(_Model):
     architecture: str = ""
     # As in nodeInfo, for example "linux".
     os: str = ""
+    # Addresses and host name as the node reports them, to find it in the inventory.
+    addresses: list[str] = Field(default_factory=list)
 
 
 class Workload(_Model):

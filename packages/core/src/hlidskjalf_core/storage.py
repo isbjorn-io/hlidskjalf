@@ -91,6 +91,8 @@ START, RESULT = "start", "result"
 APPROVAL, BEGIN, PREFLIGHT, END = "approval", "begin", "preflight", "end"
 REBOOT, REBOOTED, FOLLOW_UP = "reboot", "rebooted", "followup"
 UNBLOCK = "unblock"
+# A node of a cluster: drained before the update, and uncordoned when its server is fine.
+CORDONED, UNCORDONED = "cordoned", "uncordoned"
 
 
 class Database:

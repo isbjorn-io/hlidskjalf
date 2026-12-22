@@ -9,9 +9,11 @@ from typing import Any
 
 from hlidskjalf_core.change import plan as plans
 from hlidskjalf_core.change.models import Approval, End, FollowUp, Plan, Preflight
+from hlidskjalf_core.nodes.models import Drained, NodeRef
 from hlidskjalf_core.storage import (
     APPROVAL,
     BEGIN,
+    CORDONED,
     END,
     FOLLOW_UP,
     PREFLIGHT,
@@ -20,6 +22,7 @@ from hlidskjalf_core.storage import (
     RESULT,
     START,
     UNBLOCK,
+    UNCORDONED,
     Database,
 )
 from hlidskjalf_core.text import Text
@@ -49,6 +52,21 @@ class ServerRecord:
     # Whether blocks of kernel modules were undone after the update, and if not, why.
     unblocked: bool | None = None
     unblock_reason: Text | None = None
+    # For a node: what the drain did, and when it was uncordoned again.
+    node: NodeRef | None = None
+    drained: Drained | None = None
+    cordoned_at: dt.datetime | None = None
+    uncordoned_at: dt.datetime | None = None
+
+    @property
+    def left_cordoned(self) -> bool:
+        """Cordoned by this app and not uncordoned. The node may still be cordoned."""
+        return (
+            self.drained is not None
+            and not self.drained.skipped
+            and not self.drained.was_cordoned
+            and self.uncordoned_at is None
+        )
 
     @property
     def unfinished(self) -> bool:
@@ -121,6 +139,27 @@ def _add(server: ServerRecord, kind: str, moment: dt.datetime, payload: dict[str
         server.rebooted_at = moment
     elif kind == FOLLOW_UP:
         server.follow_up = FollowUp.model_validate(payload)
+    elif kind == CORDONED:
+        server.cordoned_at = moment
+        server.node = NodeRef.model_validate(payload["node"])
+        server.drained = Drained.model_validate(payload)
+    elif kind == UNCORDONED:
+        server.uncordoned_at = moment
     elif kind == UNBLOCK:
         server.unblocked = payload["done"]
         server.unblock_reason = payload["reason"] and Text.model_validate(payload["reason"])
+
+
+def cordoned(database: Database) -> list[tuple[str, str, dt.datetime]]:
+    """Nodes that this app cordoned and did not uncordon: cluster, node and since when."""
+    found = {}
+    for entry in reversed(records(database)):
+        for server in entry.servers:
+            if server.node is None or server.cordoned_at is None:
+                continue
+            key = (server.node.cluster, server.node.node)
+            if server.left_cordoned:
+                found[key] = server.cordoned_at
+            else:
+                found.pop(key, None)
+    return [(cluster, node, since) for (cluster, node), since in found.items()]

@@ -29,6 +29,7 @@ from hlidskjalf_core.direct import run as direct_run
 from hlidskjalf_core.errors import HlidError
 from hlidskjalf_core.gitops import plan as merge_plans
 from hlidskjalf_core.gitops import run as merge_run
+from hlidskjalf_core.nodes import left
 from hlidskjalf_core.registry import Registry
 from hlidskjalf_core.secrets import SecretServiceStore, SecretStore, missing
 from hlidskjalf_core.workspace import Workspace
@@ -370,6 +371,7 @@ class MainWindow(QMainWindow):
 
     def _change_ended(self, run: Run) -> None:
         if self.workspace and self.workspace.id == run.workspace.id:
+            self._refresh_merges()
             self._load_records()
             # A round that is under way may still have seen the state before.
             self.collector.cancel()
@@ -566,8 +568,9 @@ class MainWindow(QMainWindow):
     def _refresh_merges(self) -> None:
         current = self.workspace
 
-        def work() -> list[tuple[str, tuple[str, ...]]]:
+        def work() -> tuple[list[tuple[str, tuple[str, ...]]], list[Any]]:
             with self.registry.database(current) as database:
+                cordoned = left.cordoned(current, database)
                 found = merge_run.records(database)
                 known = {
                     e.approval.plan: merge_plans.load(database, e.approval.plan) for e in found
@@ -589,9 +592,13 @@ class MainWindow(QMainWindow):
                 ),
             ]
             rows.sort(key=lambda pair: pair[0].approval.approved_at, reverse=True)
-            return [(entry.approval.cluster, row) for entry, row in rows]
+            return [(entry.approval.cluster, row) for entry, row in rows], cordoned
 
-        self._run(work, self.page.clusters.show_merges, lambda _: None)
+        def done(found: tuple[list[tuple[str, tuple[str, ...]]], list[Any]]) -> None:
+            self.page.clusters.show_merges(found[0])
+            self.page.clusters.show_cordoned(found[1])
+
+        self._run(work, done, lambda _: None)
 
     def ask_merge(self, cluster: str, app: str) -> MergeDialog | None:
         """Plan a new image for an application: by merge request if it comes from Git,

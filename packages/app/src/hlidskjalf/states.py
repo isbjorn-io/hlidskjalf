@@ -166,6 +166,7 @@ def check_title(name: str) -> str:
         "policies": tr("Lock"),
         "state": tr("State"),
         "diff": tr("Dry run"),
+        "node": tr("Node"),
     }
     return titles.get(name) or area_title(name)
 
@@ -208,10 +209,12 @@ def phase_word(phase: str) -> str:
     return {
         "checking": tr("checking"),
         "checked": tr("checked"),
+        "draining": tr("draining the node"),
         "updating": tr("being changed"),
         "rebooting": tr("restarting"),
         "following_up": tr("comparing with the state before"),
         "followed_up": tr("compared"),
+        "uncordoning": tr("uncordoning the node, waiting for its pods"),
         "unblocking": tr("removing the block"),
     }[phase]
 

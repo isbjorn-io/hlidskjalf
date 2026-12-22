@@ -183,6 +183,25 @@ Nodes den Servern im Inventar zuordnen. Je Node: Vorprüfung samt PodDisruptionB
 
 Fertig, wenn ein rollierendes Kernel-Update über drei Nodes läuft, während eine Testanwendung mit `preStop`-Hook ununterbrochen antwortet, und ein blockierendes PodDisruptionBudget den Ablauf sauber anhält.
 
+Umsetzung:
+
+- `nodes/drain.py` ordnet einen Server einem Node zu, wenn genau ein Node eines eingetragenen Clusters passt: über den Namen (auch ohne Domain) oder über eine Adresse, die der Node meldet, verglichen mit `ansible_host`. Die Zuordnung kommt beim Erstellen in den Plan, zusammen mit der Id des Clusters und der Zahl seiner Nodes. Ist der Cluster inzwischen ein anderer, startet nichts.
+- Die Vorprüfung eines Updates aus Schritt 2 bekommt für solche Server den Prüfpunkt „Node": Sperre und Wartungsfenster des Clusters aus `policies.yaml`, Rechte für cordon und Räumung, PodDisruptionBudgets der Pods auf dem Node, freie Kapazität der übrigen Nodes nach Requests sowie Pods mit lokalem Volume (`local`, `hostPath` oder ein PersistentVolume mit Node-Affinität, etwa von local-path). Ein Budget, das nie eine Räumung erlaubt, blockiert. Eines, das gerade keine erlaubt, ist eine Warnung. Pods ohne Controller und Workloads mit `emptyDir` nennt die Vorprüfung einzeln, jeweils als eigener Punkt. Bei nur einem Node nennt sie den Ausfall, und drain entfällt.
+- Ablauf je Node in `change/rollout.py`: Vorprüfung, Abgleich mit der Freigabe, Eintrag ins Protokoll, cordon, drain, Update, Neustart, Nachprüfung auf dem Server, uncordon. Danach wartet der Ablauf, bis der Node nach dem Neustart mit neuer Boot-ID bereit ist und alle Workloads, deren Pods umziehen mussten, wieder vollständig verfügbar sind. Erst dann beginnt der nächste Node. Antwortet die API zwischendurch nicht, weil der Node sie selbst trägt, wartet der Ablauf weiter, höchstens zehn Minuten.
+- drain läuft mit `--ignore-daemonsets`, `--delete-emptydir-data` und `--force`, die beiden letzten nur, weil der Plan die betroffenen Pods vorher genannt hat, und mit einer Zeitgrenze von fünf Minuten. `--disable-eviction` lehnt die App ab, PodDisruptionBudgets gelten also immer. Hält ein Budget die Räumung bis zur Zeitgrenze auf, endet der Ablauf mit dem Namen des Pods, und der Node bleibt gesperrt. Ebenso, wenn die Nachprüfung scheitert oder der Node nicht wieder bereit wird. War ein Node schon vorher gesperrt, bleibt er es.
+- Der Eintrag „gesperrt" steht im Protokoll, bevor cordon gesendet wird. Die Clusteransicht zeigt alle Nodes, die die App gesperrt und nicht wieder freigegeben hat, auch nach einem Absturz. Der Hinweis verschwindet, wenn eine spätere Abfrage des Clusters den Node frei findet, etwa nach einem `kubectl uncordon` von Hand. Selbst gibt die App einen Node nach einem Abbruch nicht frei.
+- Zieht ein Workload beim drain des ersten Nodes auf den nächsten um, ist er dort nichts Neues, wenn er in derselben Freigabe bei einem Node desselben Clusters stand. Taucht etwas auf, das in keiner der Vorprüfungen stand, braucht es eine neue Freigabe.
+- Die lesende Rolle darf zusätzlich PersistentVolumes lesen. Schreibend kommen `cordon`, `uncordon` und `drain` zum `Writer` hinzu.
+
+Geprüft im Drei-Node-Cluster (ein Server, zwei Agents) mit einer Testanwendung aus drei Replikas mit Readiness-Probe, `preStop`-Hook und einem PodDisruptionBudget, das zwei verfügbare Pods verlangt, dazu ein Pod ohne Controller und eine Anwendung mit local-path-Volume:
+
+- Rollierendes Kernel-Update über alle drei Nodes von 6.8.0-155 auf 6.8.0-163, je Node mit drain, Neustart und uncordon, zusammen gut sechs Minuten. Ein Client außerhalb des Clusters fragte dabei alle 50 Millisekunden über den NodePort ab, wie ein Load Balancer: Einen Node, der keine Verbindung annimmt, überspringt er. Ergebnis über 567 Sekunden: 10690 Antworten, keine fehlgeschlagen. 123 Mal nahm ein Node gerade keine Verbindung an, weil er neu startete. Ohne einen solchen Vorgänger, der Nodes überspringt, sehen Clients die Neustarts.
+- Die Vorprüfung nannte den Pod ohne Controller, die Workloads mit `emptyDir` und die Anwendung mit lokalem Volume. Der Pod ohne Controller war danach weg, die Anwendung mit lokalem Volume lief wieder auf ihrem Node, nachdem er zurück war.
+- Ein PodDisruptionBudget, das keinen Pod gehen lässt, blockierte die Vorprüfung, eine Freigabe war nicht möglich.
+- Ein Budget, das gerade keine Räumung erlaubt, war eine Warnung. Nach Freigabe hielt drain an der Zeitgrenze an (für die Abnahme auf 30 Sekunden verkürzt). Das Update startete nicht, der Node blieb gesperrt, und die App nannte ihn als gesperrt, auch in einem neu gestarteten Prozess. Nach `kubectl uncordon` von Hand und einer neuen Abfrage verschwand der Hinweis.
+
+Nicht geprüft: Cluster mit mehreren Servern für die API, Nodes, die nicht unter Ubuntu laufen, und Anbieter-Cluster, deren Nodes nicht per SSH erreichbar sind.
+
 ### 8. Oberfläche und Abnahme
 
 Cluster in Übersicht, Details, CVE-Liste, Plänen und Protokoll. Die Oberfläche wächst ab Paket 2 mit, hier folgen Feinschliff und Abnahme.

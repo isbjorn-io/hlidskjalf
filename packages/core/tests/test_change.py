@@ -15,7 +15,7 @@ from pathlib import Path
 import pytest
 from hlidskjalf_core.change import approval, jobs, worker
 from hlidskjalf_core.change import plan as plans
-from hlidskjalf_core.change.models import CHECKS, Change, Check, Plan, Preflight, Result
+from hlidskjalf_core.change.models import Change, Check, Plan, Preflight, Result
 from hlidskjalf_core.errors import ChangeError
 from hlidskjalf_core.storage import Database
 from hlidskjalf_core.text import Text
@@ -106,7 +106,7 @@ PLAN = make_plan()
 
 
 def cleared(given, result=Result.PASSED, **more):
-    checks = [Check(name=name, result=result, text=Text("…")) for name in CHECKS]
+    checks = [Check(name=name, result=result, text=Text("…")) for name in given.checks]
     values = {"plan": given.id, "host": given.host, "checked_at": dt.datetime.now(dt.UTC)}
     return Preflight(**(values | {"checks": checks} | more))
 

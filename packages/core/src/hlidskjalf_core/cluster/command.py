@@ -83,6 +83,15 @@ def _wait(process: subprocess.Popen, cancel: threading.Event, seconds: float) ->
 
 
 def _error(message: str) -> ClusterError:
+    # kubectl drain retries until its timeout. Then it names the last pod it was refused.
+    refused = re.findall(r'evicting pods/"([^"]+)" -n "([^"]+)".*disruption budget', message)
+    if refused:
+        name, namespace = refused[-1]
+        return ClusterError(
+            "A PodDisruptionBudget did not allow to evict {pod} in time.",
+            kind="budget",
+            pod=f"{namespace}/{name}",
+        )
     lines = [line for line in message.splitlines() if line.strip()]
     reason = lines[-1][-500:] if lines else "?"
     for pattern, kind, build in _ERRORS:

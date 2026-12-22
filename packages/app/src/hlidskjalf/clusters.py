@@ -3,6 +3,7 @@
 
 from __future__ import annotations
 
+import datetime as dt
 from collections import Counter
 from collections.abc import Iterable
 from pathlib import Path
@@ -86,6 +87,10 @@ class ClusterView(QWidget):
         self.problem = plain_label("")
         self.problem.setStyleSheet(WARNING_STYLE)
         self.summary = plain_label("")
+        # Nodes this app cordoned and did not uncordon, for example after a stuck drain.
+        self.cordoned = plain_label("")
+        self.cordoned.setStyleSheet(WARNING_STYLE)
+        self.cordoned.setVisible(False)
         self.add = QPushButton(tr("Add cluster…"))
         self.add.clicked.connect(self.add_requested)
         self.remove = QPushButton(tr("Remove cluster"))
@@ -173,6 +178,7 @@ class ClusterView(QWidget):
         layout.addWidget(self.problem)
         layout.addLayout(tools)
         layout.addWidget(self.summary)
+        layout.addWidget(self.cordoned)
         layout.addWidget(whole, 1)
         self.clear()
 
@@ -295,6 +301,23 @@ class ClusterView(QWidget):
         row = self.apps.currentRow()
         item = self.apps.item(row, 0) if row >= 0 and self.apps.selectedItems() else None
         return item.text() if item else ""
+
+    def show_cordoned(self, found: list[tuple[str, str, dt.datetime]]) -> None:
+        """Nodes left cordoned by an update that did not get to its end."""
+        names = ", ".join(
+            tr("{node} in {cluster} since {since}", node=node, cluster=cluster, since=moment(since))
+            for cluster, node, since in found
+        )
+        self.cordoned.setText(
+            tr(
+                "Cordoned by Hlidskjalf and not uncordoned: {names}. Once the cause is "
+                "clear: kubectl uncordon with the name of the node.",
+                names=names,
+            )
+            if found
+            else ""
+        )
+        self.cordoned.setVisible(bool(found))
 
     def show_merges(self, rows: list[tuple[str, tuple[str, ...]]]) -> None:
         """Rows for the table of changes, each with the name of its cluster."""

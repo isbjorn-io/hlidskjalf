@@ -1600,4 +1600,71 @@ GERMAN = {
     ),
     "{name}: {state}": "{name}: {state}",
     "Dry run": "Probelauf",
+    "Cordoned by Hlidskjalf and not uncordoned: {names}. Once the cause is clear: "
+    "kubectl uncordon with the name of the node.": (
+        "Von Hlidskjalf gesperrt und nicht wieder freigegeben: {names}. Ist die Ursache"
+        " geklärt: kubectl uncordon mit dem Namen des Nodes."
+    ),
+    "Node": "Node",
+    "Permissions are missing for drain: {names}": "Für drain fehlen Rechte: {names}",
+    "The PodDisruptionBudget {name} allows no eviction right now. drain waits for "
+    "it up to {minutes} minutes.": (
+        "Das PodDisruptionBudget {name} erlaubt gerade keine Räumung. drain wartet "
+        "darauf bis zu {minutes} Minuten."
+    ),
+    "The PodDisruptionBudget {name} allows no pod to be evicted: {healthy} of "
+    "{expected} must stay.": (
+        "Das PodDisruptionBudget {name} erlaubt keine Räumung eines Pods: {healthy} von"
+        " {expected} müssen bleiben."
+    ),
+    "The cluster has only this node. There is no drain, and everything in it stops "
+    "while the node restarts.": (
+        "Der Cluster hat nur diesen Node. Es gibt kein drain, und alles darin steht, "
+        "während der Node neu startet."
+    ),
+    "The cluster {name} is another one than when the plan was made.": (
+        "Der Cluster {name} ist ein anderer als beim Plan."
+    ),
+    "The cluster {name} is no longer in the list.": (
+        "Der Cluster {name} steht nicht mehr in der Liste."
+    ),
+    "The cluster {name} was not asked.": "Der Cluster {name} wurde nicht gefragt.",
+    "The node {name} no longer exists.": "Den Node {name} gibt es nicht mehr.",
+    "The other nodes may lack room: {cpu} CPU and {memory} MiB are requested, "
+    "{free_cpu} CPU and {free_memory} MiB are free.": (
+        "Auf den anderen Nodes fehlt womöglich Platz: Angefordert sind {cpu} CPU und "
+        "{memory} MiB, frei sind {free_cpu} CPU und {free_memory} MiB."
+    ),
+    "Whether volumes are bound to the node is not known: {reason}": (
+        "Ob Volumes an den Node gebunden sind, ist nicht bekannt: {reason}"
+    ),
+    "draining the node": "Node wird geräumt",
+    "uncordoning the node, waiting for its pods": "Node wird freigegeben, warte auf seine Pods",
+    "{host} is a node, but the cluster cannot be reached.": (
+        "{host} ist ein Node, aber der Cluster ist nicht erreichbar."
+    ),
+    "{name} can be drained.": "{name} kann geräumt werden.",
+    "{name} is cordoned already. It stays cordoned after the update.": (
+        "{name} ist schon gesperrt. Nach dem Update bleibt er gesperrt."
+    ),
+    "{node} could not be drained and stays cordoned: {reason}": (
+        "{node} ließ sich nicht räumen und bleibt gesperrt: {reason}"
+    ),
+    "{node} did not get ready again and stays cordoned.": (
+        "{node} wurde nicht wieder bereit und bleibt gesperrt."
+    ),
+    "{node} in {cluster} since {since}": "{node} in {cluster} seit {since}",
+    "{node} is back, but these do not run fully again: {names}": (
+        "{node} ist zurück, aber diese laufen nicht wieder vollständig: {names}"
+    ),
+    "A PodDisruptionBudget did not allow to evict {pod} in time.": (
+        "Ein PodDisruptionBudget hat die Räumung von {pod} nicht rechtzeitig erlaubt."
+    ),
+    "The data of {name} in emptyDir is lost.": ("Die Daten von {name} in emptyDir gehen verloren."),
+    "{name} has no controller. The pod is deleted and does not come back.": (
+        "{name} hat keinen Controller. Der Pod wird gelöscht und kommt nicht wieder."
+    ),
+    "{name} keeps its data on the node and waits until it is back.": (
+        "{name} hat seine Daten auf dem Node und wartet, bis er zurück ist."
+    ),
 }

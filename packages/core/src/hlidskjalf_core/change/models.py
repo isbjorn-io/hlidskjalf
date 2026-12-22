@@ -2,12 +2,14 @@
 from __future__ import annotations
 
 import datetime as dt
+from collections.abc import Iterable
 from enum import StrEnum
 from typing import Any, Literal
 
 from pydantic import BaseModel, ConfigDict, Field
 
 from hlidskjalf_core.cve.models import Gap
+from hlidskjalf_core.nodes.models import NodeRef
 from hlidskjalf_core.rating.thresholds import Level
 from hlidskjalf_core.text import Text
 
@@ -145,6 +147,8 @@ class Plan(BaseModel):
     unblock: list[ModuleBlock] = Field(default_factory=list)
     # Why there is no plan. Then nothing can be carried out.
     problem: str = ""
+    # The node of a cluster that the server is. Then it is drained before the update.
+    node: NodeRef | None = None
 
     @property
     def executable(self) -> bool:
@@ -154,7 +158,9 @@ class Plan(BaseModel):
     @property
     def checks(self) -> tuple[str, ...]:
         """What has to be looked at before it is carried out."""
-        return CHECKS if self.action == "update" else MODULE_CHECKS
+        if self.action != "update":
+            return MODULE_CHECKS
+        return (*CHECKS, "node") if self.node else CHECKS
 
     def question(self) -> dict[str, Any]:
         """What the worker needs to work out the same transaction again."""
@@ -260,9 +266,12 @@ class Preflight(BaseModel):
             and not self.blocked
         )
 
-    def added_since(self, earlier: Preflight) -> list[Check]:
-        """Open points that were not shown before. A different amount is not a new point."""
-        known = {_point(check) for check in earlier.open}
+    def added_since(self, earlier: Preflight, also: Iterable[Check] = ()) -> list[Check]:
+        """Open points that were not shown before. A different amount is not a new point.
+
+        `also` are points that were shown elsewhere in the same approval.
+        """
+        known = {_point(check) for check in (*earlier.open, *also)}
         return [check for check in self.open if _point(check) not in known]
 
 
