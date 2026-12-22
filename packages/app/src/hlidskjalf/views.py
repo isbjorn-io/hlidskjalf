@@ -279,6 +279,8 @@ class CveView(QWidget):
 
     hints_changed = Signal(bool)
     plan_requested = Signal(object)
+    # Place and application of an image in a cluster, to update it by merge request.
+    merge_requested = Signal(str, str)
 
     def __init__(self) -> None:
         super().__init__()
@@ -321,8 +323,9 @@ class CveView(QWidget):
         self.link = QPushButton(tr("Open description in the browser"))
         self.link.clicked.connect(self._open_link)
         self.plan = QPushButton(tr("Plan remedy…"))
-        self.plan.clicked.connect(lambda: self.plan_requested.emit(self.selected()))
+        self.plan.clicked.connect(self._plan_clicked)
         self.where = table(tr("Server or cluster"), tr("Package"), tr("Installed"), tr("Remedy"))
+        self.where.itemSelectionChanged.connect(lambda: self.set_plannable(self._plannable))
         self.where.horizontalHeader().setSectionResizeMode(QHeaderView.ResizeMode.Stretch)
 
         filters = QHBoxLayout()
@@ -450,9 +453,27 @@ class CveView(QWidget):
     def set_plannable(self, on: bool) -> None:
         self._plannable = on
         entry = self.selected()
-        # Images are replaced where they are built, not on the server.
+        # Images are replaced where they are built, not on the server. In a cluster from Git.
         own = bool(entry and any(not found.image for _, found in entry.where))
-        self.plan.setEnabled(own and on)
+        self.plan.setEnabled((own and on) or (not own and self._in_cluster() is not None))
+
+    def _in_cluster(self) -> tuple[str, str] | None:
+        """The place and application of the chosen row, or of the first in a cluster."""
+        entry = self.selected()
+        if entry is None:
+            return None
+        places = [(host, found) for host, found in entry.where if found.apps]
+        row = self.where.currentRow() if self.where.selectedItems() else -1
+        if 0 <= row < len(entry.where) and entry.where[row][1].apps:
+            places = [entry.where[row]]
+        return (places[0][0], places[0][1].apps[0]) if places else None
+
+    def _plan_clicked(self) -> None:
+        entry = self.selected()
+        if entry and any(not found.image for _, found in entry.where):
+            self.plan_requested.emit(entry)
+        elif found := self._in_cluster():
+            self.merge_requested.emit(*found)
 
     def _open_link(self) -> None:
         if (entry := self.selected()) and entry.finding.url.startswith("https://"):

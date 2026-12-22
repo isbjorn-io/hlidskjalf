@@ -208,6 +208,7 @@ class WorkspacePage(QWidget):
         self.cves.merge_requests = self._merge_requests
         self.cves.hints_changed.connect(lambda _: self._collect_cves())
         self.cves.plan_requested.connect(self.plan_requested)
+        self.cves.merge_requested.connect(self._merge_requested)
         self.unchecked = UncheckedView()
         self.plans = PlansView()
         self.plans.plan_requested.connect(lambda: self.plan_requested.emit(None))
@@ -415,6 +416,11 @@ class WorkspacePage(QWidget):
 
     def _set_title(self, view: QWidget, title: str) -> None:
         self.tabs.setTabText(self.tabs.indexOf(view), title)
+
+    def _merge_requested(self, place: str, app: str) -> None:
+        for cluster in self.clusters.clusters:
+            if cluster_label(cluster.name) == place:
+                self.clusters.merge_requested.emit(cluster.name, app)
 
     def _merge_requests(self, place: str) -> list[MergeRequest]:
         for name, state in self.clusters.states.items():

@@ -364,3 +364,68 @@ def test_vulnerabilities_of_the_images_are_rated(app):
     assert facts["Images"] == "2 by architecture, not examinable: 1"
     view.show_clusters([cluster(number="2")], {})
     assert view.reports == {}, "the report belongs to the cluster that had the name before"
+
+
+def test_an_image_is_updated_by_merge_request_from_the_window(app, window, tmp_path, monkeypatch):
+    import datetime as dt
+    import sys
+    from pathlib import Path
+
+    # The GitLab of the core tests, on top of a real Git repository.
+    sys.path.insert(0, str(Path(__file__).parents[2] / "core" / "tests"))
+    from gitlab import GitLab
+    from hlidskjalf_core import credentials
+    from hlidskjalf_core.cluster import clusters as listed
+    from hlidskjalf_core.cluster.models import Image, Place
+    from hlidskjalf_core.cve.models import Finding, Report
+    from hlidskjalf_core.gitops import plan as merge_plans
+
+    old, new = "ghcr.io/team/shop:1.0", "ghcr.io/team/shop:1.1"
+    lab = GitLab(tmp_path / "git", {"shop/d.yaml": f"spec:\n  image: {old}\n"})
+    try:
+        host = lab.url.removeprefix("http://")
+        git = Place(kind="git", repo=f"{lab.url}/group/project.git", path="shop", revision="main")
+        owner = Owner(tool="ArgoCD", kind="Application", name="argocd/shop", sources=[git])
+        image = Image(
+            name=old, digest="ghcr.io/team/shop@sha256:1", platform="linux/amd64", apps=["web/shop"]
+        )
+        current = window.workspace
+        listed.add(current, Cluster(name="prod", kubeconfig="/kc", context="ctx", id="1"))
+        found = state(owners={"web/shop": owner}, images=[image])
+        with window.registry.database(current) as database:
+            database.add_snapshot(
+                "prod", service.CLUSTER, found.collected_at, found.snapshot.model_dump(mode="json")
+            )
+            stale = Finding(
+                id="CVE-1", package="openssl", installed="1", severity="HIGH", image=old
+            )
+            data = Report(findings=[stale]).model_dump(mode="json")
+            database.replace_snapshot("prod", "cluster_cves", dt.datetime.now(dt.UTC), data)
+        window.save_credential(
+            credentials.gitlab_entry(host), credentials.gitlab_value("token", lab.url)
+        )
+        monkeypatch.setattr(merge_plans, "examiner", lambda *_: lambda image, platform: Report())
+        until(app, lambda: idle(window))
+        window._refresh_clusters()
+        until(app, lambda: "prod" in window.page.clusters.states and idle(window))
+        dialog = window.ask_merge("prod", "web/shop")
+        assert dialog.image.currentData() == old and not dialog.approve.isEnabled()
+        dialog.tag.setText("1.1")
+        dialog.make.click()
+        until(app, lambda: dialog.plan is not None and idle(window))
+        assert dialog.approve.isEnabled(), dialog.summary.text()
+        assert (
+            f"+  image: {new}" in dialog.diff.toPlainText() and "Fixed: 1." in dialog.summary.text()
+        )
+        dialog.approve.click()
+        until(app, lambda: "Merge request !1 is open" in dialog.summary.text() and idle(window))
+        assert lab.read("shop/d.yaml", "hlidskjalf/web-shop-1.1") == f"spec:\n  image: {new}\n"
+        assert lab.read("shop/d.yaml") == f"spec:\n  image: {old}\n", "nothing merged"
+        view = window.page.clusters
+        until(app, lambda: view.merge_records)
+        view.table.selectRow(0)
+        assert view.merges.item(0, 2).text() == "!1"
+        assert view.merges.item(0, 3).text() == "open, waiting for the merge"
+        dialog.close()
+    finally:
+        lab.close()

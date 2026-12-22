@@ -136,6 +136,18 @@ Plan für eine neue Image- oder Chart-Version: Änderung in der Datei als Diff, 
 
 Fertig, wenn ein Image-Update über Merge Request und ArgoCD durchläuft, die CVE verschwindet und die App nur die geplante Zeile geändert hat.
 
+Umsetzung:
+
+- `gitops/plan.py` erstellt den Plan für eine Anwendung, die ArgoCD oder Flux aus Git ausrollt. Geändert werden nur Zeilen der Form `image: NAME:TAG` in YAML-Dateien unter dem Pfad der Anwendung auf dem ausgerollten Zweig. Das neue Image untersucht Trivy vorab, der Vergleich mit dem laufenden ergibt behobene, verbleibende und neue CVEs. Andere Cluster, die denselben Pfad ausrollen, stehen im Plan. Ein offener Merge Request mit demselben Ziel wird verwendet, statt einen zweiten zu öffnen. Das vorgeschlagene Tag kommt aus einem passenden offenen Merge Request, wenn es einen gibt.
+- Pläne liegen in der neuen Tabelle `merge_plans`, Freigabe und alle späteren Schritte im Protokoll des Arbeitsbereichs.
+- Vorprüfung: Cluster antwortet und ist derselbe, Herkunft unverändert, Token darf schreiben (Recht `api`), Dateien unverändert seit dem Plan, Zweig frei, ArgoCD oder Flux ohne Fehler. Bei der Ausführung läuft sie erneut. Kommt etwas Neues hinzu, bricht die App ab.
+- Ausführung: ein Commit mit `start_branch` und der Prüfsumme des letzten Commits, dann der Merge Request mit „Quellzweig nach dem Merge löschen". Danach liest die App die Änderung aus GitLab zurück und vergleicht sie mit dem Plan. Zusammenführen kann die App nicht, dafür gibt es keinen Aufruf.
+- Nachverfolgung im Takt der regelmäßigen Abfrage: zusammengeführt, ausgerollt (neues Image läuft, altes nicht mehr), nach der nächsten CVE-Prüfung erledigt oder fehlgeschlagen mit den CVEs, die noch da sind. Läuft das neue Image zwei Stunden nach dem Merge nicht, gilt es als fehlgeschlagen, ein geschlossener Merge Request beendet die Verfolgung.
+- Oberfläche: „Image per Merge Request aktualisieren…" in der Cluster-Ansicht unter „Anwendungen" und über „Abhilfe planen…" bei CVEs in Images. Der Reiter „Merge Requests" zeigt den Stand je Cluster.
+- Noch nicht unterstützt und im Plan so begründet: Chart-Versionen, Images in Kustomize (`images:`), Helm-Werte und Images, die über ihren Digest festgelegt sind.
+
+Geprüft im Drei-Node-Cluster mit dem GitLab-Nachbau: podinfo 6.7.0 auf 6.17.0 in einer Anwendung mit zwei Containern. Der Plan sagte 155 behobene Funde voraus (153 CVEs, manche in mehreren Paketen), 10 verbleibende und 21 neue. Nach dem Merge durch den Nutzer rollte ArgoCD das Image aus, die Nachprüfung fand alle 155 behoben und die 21 neuen wie vorhergesagt. Plan und Nachprüfung zählen je CVE und Paket, eine CVE kann also in einem Paket behoben sein und in einem anderen bleiben. Im Zweig der App änderte sich genau die geplante Zeile, der zweite Container und eine README mit demselben Image blieben unberührt. An GitLab gingen nur ein Commit und das Öffnen des Merge Requests, kein Merge. Ohne Namen des produktiven Arbeitsbereichs lehnt die Freigabe ab. Nicht geprüft: ein echtes GitLab und Flux mit einem echten Merge.
+
 ### 6. Helm und einfache Manifeste
 
 Für Anwendungen ohne GitOps: Probelauf auf dem Server, Diff, Vorprüfung (Rechte, Zustand der Anwendung, Sperren, Wartungsfenster), Ausführung und Warten auf den Rollout. Direkt vor der Ausführung wird der Diff neu berechnet. Weicht er ab, startet nichts.

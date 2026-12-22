@@ -157,6 +157,12 @@ def check_title(name: str) -> str:
         "config_files": tr("Configuration files"),
         "rating": tr("Rating"),
         "workaround": tr("Workaround"),
+        "cluster": tr("Cluster"),
+        "owner": tr("Origin"),
+        "file": tr("File"),
+        "branch": tr("Branch"),
+        "gitops": tr("GitOps"),
+        "merge_request": tr("Merge request"),
     }
     return titles.get(name) or area_title(name)
 

@@ -33,8 +33,17 @@ class Refused(Exception):
 class GitLab:
     """One project "group/project" with the branch "main"."""
 
-    def __init__(self, folder: Path, files: dict[str, str], *, token="token", address="127.0.0.1"):
+    def __init__(
+        self,
+        folder: Path,
+        files: dict[str, str],
+        *,
+        token="token",
+        address="127.0.0.1",
+        scopes=("api",),
+    ):
         self.token = token
+        self.scopes = list(scopes)
         self.repository = folder / "group/project.git"
         self.merge_requests: list[dict] = []
         self.requests: list[tuple[str, str]] = []
@@ -91,9 +100,18 @@ class GitLab:
         entry |= {"state": "merged", "merge_commit_sha": source}
 
     def api(self, method: str, parts: list[str], query: dict[str, str], body: dict):
+        if method != "GET" and "api" not in self.scopes:
+            raise Refused(403, "insufficient_scope")
         match method, parts:
             case "GET", []:
                 return {"id": 1, "path_with_namespace": "group/project", "default_branch": "main"}
+            case "GET", ["repository", "tree"]:
+                folder = query.get("path", "")
+                names = self.git("ls-tree", "-r", "--name-only", self.head(query["ref"])).split()
+                inside = [n for n in names if not folder or n.startswith(f"{folder.rstrip('/')}/")]
+                return [{"path": name, "type": "blob"} for name in inside]
+            case "GET", ["repository", "branches", name]:
+                return {"name": name, "commit": {"id": self.head(name)}}
             case "GET", ["repository", "files", path]:
                 commit = self.head(query["ref"])
                 content = self.git("show", f"{commit}:{path}")
@@ -173,6 +191,7 @@ class GitLab:
         entry |= {"description": body.get("description", ""), "iid": iid, "state": "opened"}
         entry |= {"sha": self.head(body["source_branch"]), "merge_commit_sha": None}
         entry["author"] = {"username": author}
+        entry["remove_source_branch"] = bool(body.get("remove_source_branch"))
         entry["web_url"] = f"{self.url}/group/project/-/merge_requests/{iid}"
         self.merge_requests.append(entry)
         return entry
@@ -194,6 +213,9 @@ def _handler(gitlab: GitLab) -> type[BaseHTTPRequestHandler]:
                 if self.headers.get("PRIVATE-TOKEN") != gitlab.token:
                     raise Refused(401, "401 Unauthorized")
                 parts = [unquote(part) for part in address.path.strip("/").split("/")]
+                if parts == ["api", "v4", "personal_access_tokens", "self"]:
+                    self._send(200, {"scopes": gitlab.scopes, "active": True})
+                    return
                 if parts[:3] != ["api", "v4", "projects"] or parts[3:4] != ["group/project"]:
                     raise Refused(404, "404 Project Not Found")
                 query = {key: values[0] for key, values in parse_qs(address.query).items()}

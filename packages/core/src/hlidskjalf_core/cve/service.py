@@ -272,7 +272,12 @@ def _key(
 
 
 def _match(
-    entry: _Input, trivy: Trivy, known: feeds.Feeds, files: Path, problems: dict[str, Gap]
+    entry: _Input,
+    trivy: Trivy,
+    known: feeds.Feeds,
+    files: Path,
+    problems: dict[str, Gap],
+    bill: Callable[[str], Path] | None = None,
 ) -> Report:
     findings: list[Finding] = []
     gaps = list(entry.gaps)
@@ -292,13 +297,13 @@ def _match(
         if image.key in problems:
             gaps.append(problems[image.key])
             continue
-        bill = _bill(files, image.key)
+        path = bill(image.key) if bill else _bill(files, image.key)
         try:
-            found, more = match.of_image(trivy.match_bill(bill), image.name)
+            found, more = match.of_image(trivy.match_bill(path), image.name)
         except (CveError, OSError, ValueError, KeyError) as exc:
             gaps.append(_unexamined(image.name, _reason(exc)))
         else:
-            if names := third_party(bill):
+            if names := third_party(path):
                 gaps.append(
                     Gap(
                         "Packages in the image {image} that do not come from its distribution "
@@ -325,3 +330,39 @@ def _match(
         packages_at=entry.packages_at,
         kernel_known=kernel_known,
     )
+
+
+def examine(
+    *,
+    cache: Path,
+    files: Path,
+    image: str,
+    platform: str = "",
+    login: Login | None = None,
+    cancel: threading.Event | None = None,
+) -> Report:
+    """One image that does not run anywhere yet, for example the next version of one.
+
+    The vulnerability data is not updated here. The image is fetched again each
+    time, because a tag can point to other contents tomorrow.
+    """
+    trivy = Trivy(cache / "trivy", cancel or threading.Event())
+    if trivy.database_at() is None:
+        raise CveError("There is no vulnerability data yet. Please check CVEs first.")
+    known = feeds.load(cache, download=False)
+    entry = _Image(digest=image, name=image, platform=platform)
+    target = _bill(files, f"candidate|{entry.key}")
+    target.parent.mkdir(parents=True, exist_ok=True)
+    try:
+        trivy.fetch_bill(image, target, platform=platform, login=login)
+        found = _match(
+            _Input(host="", kind=CLUSTER_CVES, images=[entry]),
+            trivy,
+            known,
+            files,
+            {},
+            bill=lambda _: target,
+        )
+    finally:
+        target.unlink(missing_ok=True)
+    return found

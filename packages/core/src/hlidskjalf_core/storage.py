@@ -73,6 +73,17 @@ MIGRATIONS = (
     CREATE TRIGGER results_are_final BEFORE UPDATE ON jobs WHEN OLD.finished_at IS NOT NULL
     BEGIN SELECT RAISE(ABORT, 'a result cannot be changed'); END;
     """,
+    # Plans for merge requests. Kept apart, they concern clusters and not servers.
+    """
+    CREATE TABLE merge_plans (
+        id TEXT PRIMARY KEY,
+        cluster TEXT NOT NULL,
+        created_at TEXT NOT NULL,
+        payload TEXT NOT NULL
+    );
+    CREATE TRIGGER merge_plans_are_final BEFORE UPDATE ON merge_plans
+    BEGIN SELECT RAISE(ABORT, 'a plan cannot be changed'); END;
+    """,
 )
 # Entries of the protocol that are written together with the job.
 START, RESULT = "start", "result"
@@ -192,6 +203,20 @@ class Database:
 
     def plan(self, name: str) -> Any:
         row = self._connection.execute("SELECT payload FROM plans WHERE id = ?", (name,)).fetchone()
+        return json.loads(row[0]) if row else None
+
+    def add_merge_plan(
+        self, name: str, cluster: str, created_at: dt.datetime, payload: Any
+    ) -> None:
+        self._connection.execute(
+            "INSERT INTO merge_plans (id, cluster, created_at, payload) VALUES (?, ?, ?, ?)",
+            (name, cluster, _stamp(created_at), json.dumps(payload)),
+        )
+
+    def merge_plan(self, name: str) -> Any:
+        row = self._connection.execute(
+            "SELECT payload FROM merge_plans WHERE id = ?", (name,)
+        ).fetchone()
         return json.loads(row[0]) if row else None
 
     def plans_since(self, moment: dt.datetime) -> list[tuple[Any, bool]]:
@@ -341,6 +366,11 @@ class Database:
                 "DELETE FROM plans WHERE created_at < ? AND id NOT IN ("
                 "SELECT json_extract(item.value, '$.plan') FROM protocol, "
                 "json_each(protocol.payload, '$.items') AS item WHERE protocol.kind = 'approval')",
+                (limit,),
+            )
+            self._connection.execute(
+                "DELETE FROM merge_plans WHERE created_at < ? AND id NOT IN (SELECT "
+                "json_extract(payload, '$.plan') FROM protocol WHERE kind = 'merge_approval')",
                 (limit,),
             )
         return self._connection.execute(

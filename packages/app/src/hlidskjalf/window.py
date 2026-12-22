@@ -22,6 +22,8 @@ from hlidskjalf_core.cve.models import Report
 from hlidskjalf_core.cve.overview import Entry as CveEntry
 from hlidskjalf_core.cve.workarounds import blocks as blocked_modules
 from hlidskjalf_core.errors import HlidError
+from hlidskjalf_core.gitops import plan as merge_plans
+from hlidskjalf_core.gitops import run as merge_run
 from hlidskjalf_core.registry import Registry
 from hlidskjalf_core.secrets import SecretServiceStore, SecretStore, missing
 from hlidskjalf_core.workspace import Workspace
@@ -53,6 +55,7 @@ from hlidskjalf.dialogs import (
     import_summary,
 )
 from hlidskjalf.i18n import explain, say, tr
+from hlidskjalf.merges import MergeDialog, merge_rows
 from hlidskjalf.pages import StartPage, WorkspacePage
 
 # Editors often write a file in several steps. Wait until they are finished.
@@ -97,6 +100,9 @@ class MainWindow(QMainWindow):
         clusters.add_requested.connect(self._ask_add_cluster)
         clusters.remove_requested.connect(self._ask_remove_cluster)
         clusters.allow_requested.connect(self._ask_allow)
+        clusters.merge_requested.connect(self.ask_merge)
+        self.collector.merges_changed.connect(self._refresh_merges)
+        self._merge_dialog: MergeDialog | None = None
         self.collector.cluster_arrived.connect(clusters.show_state)
         self.collector.clusters_failed.connect(self._clusters_failed)
         self.background.busy_changed.connect(self.page.set_busy)
@@ -542,8 +548,128 @@ class MainWindow(QMainWindow):
             found: tuple[list[Cluster], dict[str, cluster_service.State], dict[str, Report]],
         ) -> None:
             self.page.show_clusters(*found)
+            self._refresh_merges()
 
         self._run(work, done, self._clusters_failed)
+
+    # --- merge requests -------------------------------------------------------
+
+    def _refresh_merges(self) -> None:
+        current = self.workspace
+
+        def work() -> list[tuple[str, tuple[str, ...]]]:
+            with self.registry.database(current) as database:
+                found = merge_run.records(database)
+                known = {
+                    e.approval.plan: merge_plans.load(database, e.approval.plan) for e in found
+                }
+            listed = {name: plan for name, plan in known.items() if plan}
+            rows = list(merge_rows(found, listed))
+            owners = [listed[e.approval.plan].cluster for e in found if e.approval.plan in listed]
+            return list(zip(owners, rows, strict=True))
+
+        self._run(work, self.page.clusters.show_merges, lambda _: None)
+
+    def ask_merge(self, cluster: str, app: str) -> MergeDialog | None:
+        """Plan a new image for an application from Git, and open a merge request for it."""
+        state = self.page.clusters.states.get(cluster)
+        if state is None:
+            return None
+        snapshot = state.snapshot
+        images = {
+            image.name: merge_plans.suggested_tag(snapshot.merge_requests, app, image.name)
+            for image in snapshot.images or ()
+            if app in image.apps and not image.problem
+        }
+        config = self.workspace.config
+        dialog = MergeDialog(cluster, app, images, config.name if config.production else "", self)
+        dialog.plan_requested.connect(
+            lambda image, tag: self._plan_merge(dialog, cluster, app, image, tag)
+        )
+        dialog.check_requested.connect(lambda: self._check_merge(dialog))
+        dialog.approve_requested.connect(lambda typed: self._approve_merge(dialog, typed))
+        dialog.finished.connect(dialog.deleteLater)
+        self._merge_dialog = dialog
+        dialog.show()
+        return dialog
+
+    def _plan_merge(
+        self, dialog: MergeDialog, cluster: str, app: str, image: str, tag: str
+    ) -> None:
+        current = self.workspace
+        access = credentials.gitlab_access(current, self.secrets)
+        examine = merge_plans.examiner(
+            self.registry.cache,
+            self.registry.files(current),
+            credentials.logins(current, self.secrets),
+        )
+
+        def work() -> tuple[Any, Any]:
+            with self.registry.database(current) as database:
+                plan = merge_plans.make(
+                    current,
+                    database,
+                    cluster=cluster,
+                    app=app,
+                    image=image,
+                    tag=tag,
+                    gitlab_access=access,
+                    examine=examine,
+                )
+                checked = (
+                    merge_run.preflight(current, database, plan, access)
+                    if plan.executable
+                    else None
+                )
+                return plan, checked
+
+        dialog.show_busy(True, tr("Planning, the new image is examined…"))
+        self._run(
+            work,
+            lambda found: _alive(dialog) and dialog.show_plan(*found),
+            lambda e: _alive(dialog) and dialog.show_problem(e),
+        )
+
+    def _check_merge(self, dialog: MergeDialog) -> None:
+        current, plan = self.workspace, dialog.plan
+        if plan is None:
+            return
+        access = credentials.gitlab_access(current, self.secrets)
+
+        def work() -> Any:
+            with self.registry.database(current) as database:
+                return merge_run.preflight(current, database, plan, access)
+
+        dialog.show_busy(True, tr("Checking…"))
+        self._run(
+            work,
+            lambda checked: _alive(dialog) and dialog.show_plan(plan, checked),
+            lambda e: _alive(dialog) and dialog.show_problem(e),
+        )
+
+    def _approve_merge(self, dialog: MergeDialog, typed: str) -> None:
+        current, shown = self.workspace, dialog.preflight
+        if shown is None:
+            return
+        access = credentials.gitlab_access(current, self.secrets)
+
+        def work() -> Any:
+            with self.registry.database(current) as database:
+                approval = merge_run.approve(current, database, shown, typed_name=typed)
+                return merge_run.carry_out(current, database, approval.id, access)
+
+        def done(opened: Any) -> None:
+            if _alive(dialog):
+                dialog.show_opened(opened)
+            self._refresh_merges()
+
+        def failed(error: Exception) -> None:
+            if _alive(dialog):
+                dialog.show_problem(error)
+            self._refresh_merges()
+
+        dialog.show_busy(True, tr("Opening the merge request…"))
+        self._run(work, done, failed)
 
     def _clusters_failed(self, error: Exception) -> None:
         self.page.clusters.show_problem(
@@ -783,3 +909,7 @@ class MainWindow(QMainWindow):
             ),
         )
         return answer == QMessageBox.StandardButton.Yes
+
+
+def _alive(widget: QWidget) -> bool:
+    return shiboken6.isValid(widget)

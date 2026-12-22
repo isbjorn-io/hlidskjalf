@@ -14,6 +14,7 @@ from hlidskjalf_core.collect import service
 from hlidskjalf_core.cve import service as cve
 from hlidskjalf_core.cve.models import Report
 from hlidskjalf_core.errors import HlidError
+from hlidskjalf_core.gitops import run as merges
 from hlidskjalf_core.registry import Registry
 from hlidskjalf_core.secrets import SecretStore
 from hlidskjalf_core.storage import Database
@@ -33,6 +34,9 @@ class Collector(QObject):
     # Matching vulnerabilities failed. The state of the servers is still valid.
     check_failed = Signal(object)
     running_changed = Signal(bool)
+    # Something happened to a merge request that the app opened.
+    merges_changed = Signal()
+    _merges_from_thread = Signal(object)
     _from_thread = Signal(object, object)
     _report_from_thread = Signal(object, str, object)
     _cluster_report_from_thread = Signal(object, str, object)
@@ -54,6 +58,7 @@ class Collector(QObject):
         self._problem_from_thread.connect(self._check_failed)
         self._cluster_from_thread.connect(self._cluster_arrived)
         self._clusters_from_thread.connect(self._clusters_failed)
+        self._merges_from_thread.connect(self._merges_changed)
 
     @property
     def running(self) -> bool:
@@ -75,7 +80,10 @@ class Collector(QObject):
                     cancel=cancel,
                 )
             if not cancel.is_set():
-                self._check(workspace, database, cancel, download=False)
+                # A new image that was rolled out by merge request is fetched to check it.
+                self._follow(workspace, database, cancel)
+                waiting = merges.waiting(database)
+                self._check(workspace, database, cancel, download=waiting)
 
         self._start(workspace, work)
 
@@ -125,6 +133,22 @@ class Collector(QObject):
             )
         except Exception as exc:  # handed over to the user interface
             self._problem_from_thread.emit(cancel, exc)
+        else:
+            self._follow(workspace, database, cancel)
+
+    def _follow(self, workspace: Workspace, database: Database, cancel: threading.Event) -> None:
+        """What became of merge requests: merged, rolled out, vulnerabilities gone."""
+        try:
+            access = credentials.gitlab_access(workspace, self._secrets)
+            if merges.follow(workspace, database, access):
+                self._merges_from_thread.emit(cancel)
+        except HlidError as exc:
+            self._problem_from_thread.emit(cancel, exc)
+
+    @Slot(object)
+    def _merges_changed(self, cancel: threading.Event) -> None:
+        if not cancel.is_set():
+            self.merges_changed.emit()
 
     def _start(
         self, workspace: Workspace, work: Callable[[Database, threading.Event], None]

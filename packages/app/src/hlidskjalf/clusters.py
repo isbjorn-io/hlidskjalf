@@ -68,6 +68,8 @@ class ClusterView(QWidget):
     remove_requested = Signal(str)
     # The login program of this cluster was not agreed to yet.
     allow_requested = Signal(object)
+    # Cluster and application whose image is to be updated by merge request.
+    merge_requested = Signal(str, str)
     changed = Signal()
 
     def __init__(self) -> None:
@@ -115,6 +117,17 @@ class ClusterView(QWidget):
             tr("Application"), tr("Managed by"), tr("Source"), tr("Open merge requests")
         )
         self.apps.horizontalHeader().setSectionResizeMode(QHeaderView.ResizeMode.Stretch)
+        self.apps.itemSelectionChanged.connect(self._update_buttons)
+        self.update = QPushButton(tr("Update image by merge request…"))
+        self.update.clicked.connect(
+            lambda: self.merge_requested.emit(self.selected(), self.selected_app())
+        )
+        self.merges = table(
+            tr("Application"), tr("Image"), tr("Merge request"), tr("State"), tr("Since")
+        )
+        self.merges.horizontalHeader().setSectionResizeMode(QHeaderView.ResizeMode.Stretch)
+        # Everything the app did by merge request, with the cluster it belongs to.
+        self.merge_records: list[tuple[str, tuple[str, ...]]] = []
 
         tools = QHBoxLayout()
         for button in (self.add, self.remove, self.allow, self.role):
@@ -131,7 +144,16 @@ class ClusterView(QWidget):
         lower.addWidget(self.title)
         self.pages = QTabWidget()
         self.pages.addTab(parts, tr("Rating"))
-        self.pages.addTab(self.apps, tr("Applications"))
+        applications = QWidget()
+        column = QVBoxLayout(applications)
+        column.setContentsMargins(0, 0, 0, 0)
+        column.addWidget(self.apps, 1)
+        buttons = QHBoxLayout()
+        buttons.addWidget(self.update)
+        buttons.addStretch()
+        column.addLayout(buttons)
+        self.pages.addTab(applications, tr("Applications"))
+        self.pages.addTab(self.merges, tr("Merge requests"))
         lower.addWidget(self.pages, 1)
         whole = QSplitter(Qt.Orientation.Vertical)
         whole.addWidget(self.table)
@@ -256,7 +278,19 @@ class ClusterView(QWidget):
         state = self.states.get(cluster.name) if cluster else None
         fill(self.facts, _facts(cluster, state) if cluster else ())
         fill(self.apps, _apps(state.snapshot) if state else ())
+        name = cluster.name if cluster else None
+        fill(self.merges, (row for owner, row in self.merge_records if owner == name))
         self._update_buttons()
+
+    def selected_app(self) -> str:
+        row = self.apps.currentRow()
+        item = self.apps.item(row, 0) if row >= 0 and self.apps.selectedItems() else None
+        return item.text() if item else ""
+
+    def show_merges(self, rows: list[tuple[str, tuple[str, ...]]]) -> None:
+        """Rows for the table of merge requests, each with the name of its cluster."""
+        self.merge_records = rows
+        self._selection_changed()
 
     def _update_buttons(self) -> None:
         cluster = self._cluster()
@@ -266,6 +300,12 @@ class ClusterView(QWidget):
         untrusted = state is not None and state.snapshot.error_kind == "untrusted"
         self.allow.setVisible(untrusted)
         self.allow.setEnabled(not self._busy)
+        owner = (
+            state.snapshot.owners.get(self.selected_app())
+            if state and state.snapshot.owners
+            else None
+        )
+        self.update.setEnabled(bool(owner and owner.tool in (owners.ARGO, owners.FLUX)))
 
 
 def _apps(snapshot: ClusterSnapshot) -> Iterable[tuple[str, str, str, str]]:

@@ -303,6 +303,11 @@ def test_clusters_are_matched_with_the_logins_of_the_workspace(app, window, serv
     row = [view.where.item(0, column).text() for column in range(4)]
     assert row[:2] == ["Cluster prod: shop/web", "musl (ghcr.io/a/b:1, linux/arm64)"]
     assert view.server.findData("Cluster prod") > 0
-    assert not view.plan.isEnabled(), "images are replaced where they are built"
+    # Images are replaced where they come from: in a cluster by merge request.
+    asked = []
+    window.page.clusters.merge_requested.connect(lambda *found: asked.append(found))
+    assert view.plan.isEnabled()
+    view.plan.click()
+    assert asked == [("prod", "shop/web")]
     # The report about another cluster of this name came last, but does not count.
     assert window.page.clusters.reports["prod"].findings == [finding]

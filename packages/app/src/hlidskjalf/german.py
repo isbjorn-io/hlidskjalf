@@ -1314,4 +1314,141 @@ GERMAN = {
     "unclear: {reason}": "unklar: {reason}",
     "{tool}: {count}": "{tool}: {count}",
     "{app}: {reason}": "{app}: {reason}",
+    "!{iid} is no longer open.": "!{iid} ist nicht mehr offen.",
+    "!{iid} is open and is used.": "!{iid} ist offen und wird verwendet.",
+    "Also changed by the merge: {names}": "Durch den Merge ebenfalls geändert: {names}",
+    "Approve and open merge request": "Freigeben und Merge Request öffnen",
+    "Blocked by the checks: {reason}": "Durch die Prüfungen blockiert: {reason}",
+    "Branch": "Zweig",
+    "Checking…": "Wird geprüft…",
+    "File": "Datei",
+    "Fixed: {fixed}. Remaining: {remaining}. New: {added}.": (
+        "Behoben: {fixed}. Bleiben: {remaining}. Neu: {added}."
+    ),
+    "GitLab does not say what the token may do.": "GitLab gibt nicht an, was das Token darf.",
+    "GitLab refused it: {reason}": "GitLab hat abgelehnt: {reason}",
+    "Image": "Image",
+    "Image:": "Image:",
+    "In {repo}, branch {branch}: {files}. New branch: {name}": (
+        "In {repo}, Zweig {branch}: {files}. Neuer Zweig: {name}"
+    ),
+    "Make plan": "Plan erstellen",
+    "Merge request": "Merge Request",
+    "Merge request !{iid} is open. Merging it is up to you.": (
+        "Merge Request !{iid} ist offen. Das Zusammenführen liegt bei dir."
+    ),
+    "Merge requests": "Merge Requests",
+    "New tag:": "Neues Tag:",
+    "No change possible: {reason}": "Keine Änderung möglich: {reason}",
+    "No line below {path} sets {image}. Kustomize or Helm values are not changed yet.": (
+        "Keine Zeile unter {path} setzt {image}. Kustomize und Helm-Werte ändert die "
+        "App noch nicht."
+    ),
+    "Only applications that ArgoCD or Flux deploy from Git get a merge request.": (
+        "Einen Merge Request gibt es nur für Anwendungen, die ArgoCD oder Flux aus Git ausrollen."
+    ),
+    "Only the first {count} files below {path} were looked at, without {image}.": (
+        "Nur die ersten {count} Dateien unter {path} wurden angesehen, ohne {image}."
+    ),
+    "Open in the browser": "Im Browser öffnen",
+    "Opening the merge request…": "Merge Request wird geöffnet…",
+    "Planning, the new image is examined…": ("Plan wird erstellt, das neue Image wird untersucht…"),
+    "Production workspace: type its name to approve: {name}": (
+        "Produktiver Arbeitsbereich: zum Freigeben seinen Namen eingeben: {name}"
+    ),
+    "Since": "Seit",
+    "Still present: {names}": "Weiterhin vorhanden: {names}",
+    "The branch {name} exists already.": "Den Zweig {name} gibt es schon.",
+    "The branch {name} is free.": "Der Zweig {name} ist frei.",
+    "The checks are outdated.": "Die Prüfungen sind veraltet.",
+    "The checks found something that was not in the approval: {reason}": (
+        "Die Prüfungen haben etwas gefunden, das nicht in der Freigabe stand: {reason}"
+    ),
+    "The cluster did not answer at the last query.": (
+        "Der Cluster hat bei der letzten Abfrage nicht geantwortet."
+    ),
+    "The cluster {name} was not queried yet.": "Der Cluster {name} wurde noch nicht abgefragt.",
+    "The context leads to another cluster than at the plan.": (
+        "Der Kontext führt zu einem anderen Cluster als beim Plan."
+    ),
+    "The files are as at the plan.": "Die Dateien sind wie beim Plan.",
+    "The image already has this tag.": "Das Image hat dieses Tag schon.",
+    "The image is pinned by its digest. Such a change cannot be planned yet.": (
+        "Das Image ist über seinen Digest festgelegt. So eine Änderung lässt sich noch "
+        "nicht planen."
+    ),
+    "The last answer is {minutes} minutes old.": ("Die letzte Antwort ist {minutes} Minuten alt."),
+    "The merge request changes other files than planned: {names}": (
+        "Der Merge Request ändert andere Dateien als geplant: {names}"
+    ),
+    "The merge request changes other lines than planned in {path}.": (
+        "Der Merge Request ändert in {path} andere Zeilen als geplant."
+    ),
+    "The merge request could not be opened.": "Der Merge Request konnte nicht geöffnet werden.",
+    "The merge request for {app} is not cleared by the checks.": (
+        "Der Merge Request für {app} ist durch die Prüfungen nicht freigegeben."
+    ),
+    "The new image could not be examined: {reason}": (
+        "Das neue Image konnte nicht untersucht werden: {reason}"
+    ),
+    "The open merge request !{iid} does that already and is used: {title}": (
+        "Der offene Merge Request !{iid} macht das schon und wird verwendet: {title}"
+    ),
+    "The open merge request !{iid} is used. Nothing was written.": (
+        "Der offene Merge Request !{iid} wird verwendet. Es wurde nichts geschrieben."
+    ),
+    "The plan does not exist.": "Den Plan gibt es nicht.",
+    "The state in {tool} is unknown.": "Der Zustand in {tool} ist unbekannt.",
+    "The token may only read. A merge request needs the scope api.": (
+        "Das Token darf nur lesen. Ein Merge Request braucht das Recht api."
+    ),
+    "The token may open merge requests.": "Das Token darf Merge Requests öffnen.",
+    "The vulnerabilities of the running image were not checked yet.": (
+        "Die Schwachstellen des laufenden Images wurden noch nicht geprüft."
+    ),
+    "There is no GitLab access for {host}.": "Es gibt keinen GitLab-Zugang für {host}.",
+    "There is no GitLab token for this server.": "Für diesen Server gibt es kein GitLab-Token.",
+    "There is no vulnerability data yet. Please check CVEs first.": (
+        "Es gibt noch keine Schwachstellendaten. Bitte zuerst CVEs prüfen."
+    ),
+    "Update image by merge request": "Image per Merge Request aktualisieren",
+    "Update image by merge request…": "Image per Merge Request aktualisieren…",
+    "approved": "freigegeben",
+    "closed in GitLab": "in GitLab geschlossen",
+    "done, vulnerabilities gone: {count}": "erledigt, Schwachstellen behoben: {count}",
+    "failed: {reason}": "fehlgeschlagen: {reason}",
+    "for example 1.2.3": "zum Beispiel 1.2.3",
+    "merged, waiting for the rollout": "zusammengeführt, wartet auf das Ausrollen",
+    "open, waiting for the merge": "offen, wartet auf den Merge",
+    "rolled out, waiting for the vulnerability check": "ausgerollt, wartet auf die CVE-Prüfung",
+    "{app} comes from another place than at the plan.": (
+        "{app} kommt von einer anderen Stelle als beim Plan."
+    ),
+    "{app} in {cluster} comes from Git. The app opens a merge request and never "
+    "merges it. That stays with you in GitLab. Afterwards the app follows the "
+    "rollout and checks whether the vulnerabilities are gone.": (
+        "{app} in {cluster} kommt aus Git. Die App öffnet einen Merge Request und führt"
+        " ihn nie zusammen. Das bleibt bei dir in GitLab. Danach verfolgt die App das "
+        "Ausrollen und prüft, ob die Schwachstellen weg sind."
+    ),
+    "{app} is managed differently than at the plan.": (
+        "{app} wird anders verwaltet als beim Plan."
+    ),
+    "{image} did not run two hours after the merge.": (
+        "{image} lief zwei Stunden nach dem Merge noch nicht."
+    ),
+    "{image} does not run in {app}.": "{image} läuft nicht in {app}.",
+    "{image} → {target}": "{image} → {target}",
+    "{owner} does not deploy {app} from a Git repository.": (
+        "{owner} rollt {app} nicht aus einem Git-Repository aus."
+    ),
+    "{path} has changed since the plan. Please plan again.": (
+        "{path} wurde seit dem Plan geändert. Bitte neu planen."
+    ),
+    "{tag} is not a valid tag.": "{tag} ist kein gültiges Tag.",
+    "{tool} deploys it from {repo}.": "{tool} rollt es aus {repo} aus.",
+    "{tool} has no problem with {name}.": "{tool} meldet kein Problem mit {name}.",
+    "{tool} shows {name} as {state}. The change may not arrive.": (
+        "{tool} zeigt {name} als {state}. Die Änderung kommt womöglich nicht an."
+    ),
 }
