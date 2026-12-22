@@ -1296,14 +1296,15 @@ GERMAN = {
     "only contains the names of the entries. SSH keys need no entry here. A "
     "registry login is used to examine private images, also those in clusters. "
     "Logins in the cluster itself are never read. A GitLab token is used to read "
-    "open merge requests for applications in clusters. Reading is enough for it "
-    "(read_api).": (
+    "open merge requests for applications in clusters and to open new ones. "
+    "Reading needs the scope read_api, opening merge requests the scope api.": (
         "Passwörter liegen im Schlüsselbund dieses Rechners. Im Ordner des "
         "Arbeitsbereichs stehen nur die Namen der Einträge. SSH-Schlüssel brauchen hier"
         " keinen Eintrag. Mit einer Registry-Anmeldung werden private Images "
         "untersucht, auch die in Clustern. Anmeldedaten im Cluster selbst werden nie "
         "gelesen. Mit einem GitLab-Token liest die App offene Merge Requests zu "
-        "Anwendungen in Clustern. Dafür reicht das Recht zum Lesen (read_api)."
+        "Anwendungen in Clustern und öffnet neue. Zum Lesen reicht der Bereich "
+        "read_api, zum Öffnen von Merge Requests braucht es api."
     ),
     "Server:": "Server:",
     "Token:": "Token:",
@@ -1667,4 +1668,18 @@ GERMAN = {
     "{name} keeps its data on the node and waits until it is back.": (
         "{name} hat seine Daten auf dem Node und wartet, bis er zurück ist."
     ),
+    "Node uncordoned, its pods run again: {time}": (
+        "Node freigegeben, seine Pods laufen wieder: {time}"
+    ),
+    "Node {node} in {cluster} cordoned and drained: {time}": (
+        "Node {node} in {cluster} gesperrt und geräumt: {time}"
+    ),
+    "Only node of {cluster}: there was no drain.": (
+        "Einziger Node von {cluster}: Es gab kein drain."
+    ),
+    "The node is still cordoned.": "Der Node ist noch gesperrt.",
+    "The node was cordoned before and stays so.": (
+        "Der Node war schon vorher gesperrt und bleibt es."
+    ),
+    "{node} in {cluster}": "{node} in {cluster}",
 }

@@ -224,8 +224,8 @@ class CredentialsDialog(_Dialog):
                     "only contains the names of the entries. SSH keys need no entry here. "
                     "A registry login is used to examine private images, also those in clusters. "
                     "Logins in the cluster itself are never read. A GitLab token is used to read "
-                    "open merge requests for applications in clusters. Reading is enough for it "
-                    "(read_api)."
+                    "open merge requests for applications in clusters and to open new ones. "
+                    "Reading needs the scope read_api, opening merge requests the scope api."
                 )
             )
         )

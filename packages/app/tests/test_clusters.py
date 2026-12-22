@@ -156,6 +156,32 @@ def test_nodes_left_cordoned_are_shown(app):
     assert view.cordoned.isHidden()
 
 
+def test_a_vulnerability_in_two_packages_is_named_once(app):
+    from hlidskjalf.merges import plan_text
+    from hlidskjalf_core.cluster.models import Place
+    from hlidskjalf_core.gitops.models import ImagePlan, Vulnerability
+
+    fixed = [Vulnerability(id="CVE-1", package=p) for p in ("a", "b")] + [
+        Vulnerability(id="CVE-2", package="a")
+    ]
+    plan = ImagePlan(
+        id="1",
+        cluster="prod",
+        cluster_id="1",
+        created_at=dt.datetime.now(dt.UTC),
+        app="web/shop",
+        owner=Owner(tool="ArgoCD"),
+        place=Place(kind="git"),
+        image="x:1",
+        target="x:2",
+        repo="git.example.org/group/project",
+        fixed=fixed,
+        compared=True,
+    )
+    lines = plan_text(plan).splitlines()
+    assert "Fixed: 3. Remaining: 0. New: 0." in lines and "CVE-1, CVE-2" in lines
+
+
 def test_names_from_a_cluster_are_not_html(app):
     view = ClusterView()
     view.show_clusters([cluster()], {"prod": silent("timeout", "<b>x</b>")})

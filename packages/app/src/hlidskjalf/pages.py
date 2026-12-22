@@ -13,6 +13,7 @@ from hlidskjalf_core.cve.models import Report
 from hlidskjalf_core.cve.overview import Entry as CveEntry
 from hlidskjalf_core.cve.overview import entries
 from hlidskjalf_core.inventory import Host
+from hlidskjalf_core.nodes import drain
 from hlidskjalf_core.rating.rules import Rating, evaluate
 from hlidskjalf_core.rating.thresholds import Thresholds
 from hlidskjalf_core.registry import Entry
@@ -140,6 +141,7 @@ class WorkspacePage(QWidget):
         super().__init__()
         self.clusters = ClusterView()
         self.clusters.changed.connect(lambda: self._lists_timer.start())
+        self.clusters.changed.connect(self._show_details)
         self.hosts: list[Host] = []
         self.states: dict[str, State] = {}
         self.reports: dict[str, Report] = {}
@@ -384,7 +386,9 @@ class WorkspacePage(QWidget):
     def _show_details(self) -> None:
         name = self.selected()
         host = next((host for host in self.hosts if host.name == name), None)
-        self.details.show_server(host, self.states.get(name), self.ratings.get(name, []))
+        ref = host and drain.match(host.name, host.address, self.clusters.states)
+        node = tr("{node} in {cluster}", node=ref.node, cluster=ref.cluster) if ref else ""
+        self.details.show_server(host, self.states.get(name), self.ratings.get(name, []), node)
 
     def _selection_changed(self) -> None:
         self._show_details()

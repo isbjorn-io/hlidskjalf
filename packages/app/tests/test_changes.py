@@ -545,3 +545,23 @@ def test_a_block_in_words(app):
     details.show_plan(make_plan(action="block", changes=[], modules=[module]))
     assert "takes effect after a reboot" in details.notes.text()
     assert not details.isTabVisible(1)
+
+
+def test_the_log_tells_what_happened_to_the_node(app):
+    from hlidskjalf.changes import _node_notes
+    from hlidskjalf_core.nodes.models import Drained, NodeRef
+
+    ref = NodeRef(cluster="drei", cluster_id="7", node="k1", nodes=3)
+    at = dt.datetime(2026, 3, 1, 9, 30, tzinfo=dt.UTC)
+    server = protocol.ServerRecord("k1", "p", None)
+    assert _node_notes(server) == [], "a server that is no node"
+    server.node, server.drained, server.cordoned_at = ref, Drained(), at
+    first, still = _node_notes(server)
+    assert first.startswith("Node k1 in drei cordoned and drained: ")
+    assert still == "The node is still cordoned."
+    server.uncordoned_at = at
+    assert _node_notes(server)[1].startswith("Node uncordoned, its pods run again: ")
+    server.drained = Drained(was_cordoned=True)
+    assert _node_notes(server)[1] == "The node was cordoned before and stays so."
+    server.drained = Drained(skipped=True)
+    assert _node_notes(server) == ["Only node of drei: there was no drain."]

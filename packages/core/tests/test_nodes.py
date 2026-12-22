@@ -159,6 +159,15 @@ def test_a_server_is_found_by_name_or_address(workspace, database, monkeypatch):
     assert drain.find(workspace, database, "mail") is None
 
 
+def test_the_same_match_without_reading_anything():
+    nodes = [Node(name="n1", addresses=["10.0.0.1"]), Node(name="n2", addresses=["10.0.0.2"])]
+    state = service.State("prod", dt.datetime.now(dt.UTC), ClusterSnapshot(id="7", nodes=nodes))
+    assert drain.match("n1.example.org", "", {"prod": state}).node == "n1"
+    assert drain.match("db", "10.0.0.2", {"prod": state}).node == "n2"
+    assert drain.match("n1", "10.0.0.2", {"prod": state}) is None, "two would fit"
+    assert drain.match("mail", "", {"prod": state}) is None
+
+
 # --- checks -------------------------------------------------------------------------
 
 
@@ -313,8 +322,11 @@ def test_a_node_that_does_not_get_ready_stays_cordoned(kube):
 
 
 def test_one_node_is_not_drained(kube):
-    assert drain.drain(None, REF.model_copy(update={"nodes": 1}), Trust(None)).skipped
-    assert kube.calls == []
+    one = REF.model_copy(update={"nodes": 1})
+    drained = drain.drain(None, one, Trust(None))
+    assert drained.skipped
+    drain.back(None, one, Trust(None), drained)
+    assert kube.calls == [], "neither cordoned nor uncordoned"
 
 
 # --- in the rollout -------------------------------------------------------------------
@@ -454,3 +466,12 @@ def test_what_moves_from_one_node_to_the_next_needs_no_new_approval(
     name = approval.approve(workspace, database, [shown(a, moved), shown(other)]).id
     with pytest.raises(ChangeError, match="needs a new approval"):
         approval.plan_for(workspace, database, name, "b", shown(other, moved))
+
+
+def test_a_single_node_shows_no_drain(workspace, database, servers, nodes, monkeypatch):
+    monkeypatch.setattr(drain, "prepare", lambda *_: Drained(skipped=True))
+    name, progress = approved(workspace, database, node_plan("a")), []
+    assert carry_out(workspace, database, name, progress, trust=Trust(None)).state == "done"
+    phases = {p.phase for p in progress}
+    assert not phases & {"draining", "uncordoning"}
+    assert protocol.cordoned(database) == []

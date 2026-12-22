@@ -110,6 +110,20 @@ def test_without_a_selection_there_is_nothing_to_click(app):
     assert details.terminal.isEnabled() and details.exposed.isChecked()
 
 
+def test_a_server_that_is_a_node_says_so(app):
+    details = ServerDetails()
+    details.show_server(Host("a"), None, [], "k1 in drei")
+    rows = {
+        details.facts.item(r, 0).text(): details.facts.item(r, 1).text()
+        for r in range(details.facts.rowCount())
+    }
+    assert rows["Node"] == "k1 in drei"
+    details.show_server(Host("a"), None, [])
+    assert not any(
+        details.facts.item(r, 0).text() == "Node" for r in range(details.facts.rowCount())
+    )
+
+
 def test_an_open_workspace_shows_all_parts(app, window):
     window.page.table.selectRow(0)
     page = window.page

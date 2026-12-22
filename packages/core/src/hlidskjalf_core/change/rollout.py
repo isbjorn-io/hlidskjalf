@@ -290,9 +290,10 @@ def _drain(context: _Context, approval: str, plan: Plan, fresh: Preflight) -> Dr
         raise ChangeError("{host} is a node, but the cluster cannot be reached.", host=plan.host)
     # The same verification as at the start of the job. The cluster is changed only after it.
     approvals.plan_for(context.workspace, context.database, approval, plan.host, fresh)
-    context.on_progress(Progress(plan.host, "draining"))
     leave = context.control.leave
     drained = drain.prepare(context.workspace, plan.node, context.trust, leave)
+    if not drained.skipped:
+        context.on_progress(Progress(plan.host, "draining"))
     # Written before the cordon: if anything stops after it, the node is known as cordoned.
     payload = {"node": plan.node.model_dump(mode="json"), **drained.model_dump(mode="json")}
     context.database.add_entry(approval, CORDONED, plan.host, _now(), payload)
@@ -303,7 +304,8 @@ def _drain(context: _Context, approval: str, plan: Plan, fresh: Preflight) -> Dr
 def _back(context: _Context, approval: str, plan: Plan, drained: Drained, rebooted: bool) -> None:
     """Uncordon the node and wait for its pods. Until then the next node must not start."""
     assert plan.node is not None and context.trust is not None
-    context.on_progress(Progress(plan.host, "uncordoning"))
+    if not drained.skipped:
+        context.on_progress(Progress(plan.host, "uncordoning"))
     drain.back(
         context.workspace,
         plan.node,

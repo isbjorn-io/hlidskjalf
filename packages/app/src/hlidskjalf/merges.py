@@ -283,10 +283,9 @@ def plan_text(plan: ImagePlan | DirectPlan) -> str:
                 added=len(plan.added),
             )
         )
-        if plan.fixed:
-            lines.append(
-                ", ".join(v.id for v in plan.fixed[:12]) + (" …" if len(plan.fixed) > 12 else "")
-            )
+        # Counted per vulnerability and package. A name is shown once.
+        if names := list(dict.fromkeys(v.id for v in plan.fixed)):
+            lines.append(", ".join(names[:12]) + (" …" if len(names) > 12 else ""))
     for gap in plan.gaps:
         lines.append(say(gap))
     if plan.clusters:

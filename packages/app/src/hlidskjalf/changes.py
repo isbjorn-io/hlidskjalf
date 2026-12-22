@@ -475,13 +475,15 @@ class ProtocolView(QWidget):
     def show_server(self, server: ServerRecord, plan: Plan | None, output: str) -> None:
         if server is not self.server():
             return  # another one was selected in the meantime
-        notes = []
+        node = _node_notes(server)
+        notes = node[:1]
         if server.started_at:
             notes.append(tr("Started: {time}", time=moment(server.started_at)))
         if server.finished_at:
             notes.append(tr("Ended: {time}", time=moment(server.finished_at)))
         if server.reboot_at:
             notes.append(tr("Reboot started: {time}", time=moment(server.reboot_at)))
+        notes += node[1:]
         if server.unblocked:
             notes.append(tr("The block of the kernel module was removed."))
         elif server.unblock_reason:
@@ -489,6 +491,36 @@ class ProtocolView(QWidget):
         checked = server.preflight or server.approved
         rebooted = server.rebooted_at is not None
         self.details.show_plan(plan, checked, server.follow_up, output, notes, reboot=rebooted)
+
+
+def _node_notes(server: ServerRecord) -> list[str]:
+    """What happened to the node that the server is. The first line comes before the update."""
+    node, drained = server.node, server.drained
+    if node is None or drained is None or server.cordoned_at is None:
+        return []
+    if drained.skipped:
+        return [tr("Only node of {cluster}: there was no drain.", cluster=node.cluster)]
+    notes = [
+        tr(
+            "Node {node} in {cluster} cordoned and drained: {time}",
+            node=node.node,
+            cluster=node.cluster,
+            time=moment(server.cordoned_at),
+        )
+    ]
+    if server.uncordoned_at:
+        if drained.was_cordoned:
+            notes.append(tr("The node was cordoned before and stays so."))
+        else:
+            notes.append(
+                tr(
+                    "Node uncordoned, its pods run again: {time}",
+                    time=moment(server.uncordoned_at),
+                )
+            )
+    elif server.left_cordoned:
+        notes.append(tr("The node is still cordoned."))
+    return notes
 
 
 def record_text(record: Record) -> str:

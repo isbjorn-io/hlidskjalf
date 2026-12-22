@@ -208,6 +208,23 @@ Cluster in Übersicht, Details, CVE-Liste, Plänen und Protokoll. Die Oberfläch
 
 Fertig, wenn der kTLS-Fall auf den Nodes eines Clusters und ein Image-Update per Merge Request allein in der Oberfläche durchlaufen, in zwei Arbeitsbereichen, einer davon produktiv.
 
+Umsetzung:
+
+- Serverdetails: Ist ein Server ein Node eines eingetragenen Clusters, steht dort „Node: k1 in drei“. Ein Update dieses Servers räumt den Node vorher.
+- Protokoll: Bei Nodes stehen in den Einzelheiten Sperren und Räumen, Freigabe oder „noch gesperrt“, bei einem einzelnen Node, dass es kein drain gab.
+- Fortschritt: „Node wird geräumt“ und „Node wird freigegeben“ erscheinen nur, wenn das auch geschieht. Ein einzelner Node wird weder gesperrt noch freigegeben.
+- Merge-Plan: Die Zahlen zählen je CVE und Paket wie bisher. In der Liste darunter steht jede CVE nur einmal, auch wenn sie in mehreren Paketen behoben wird.
+- Zugangsdaten: Der Hinweis zum GitLab-Token nennt jetzt beide Rechte. Zum Lesen reicht `read_api`, zum Öffnen von Merge Requests braucht es `api`.
+
+Geprüft am 2026-12-22 nur über die Oberfläche, mit einem Skript, das Knöpfe, Felder und Dialoge der App bedient. Außerhalb der App liefen die Einrichtung der VMs und Cluster, die Arbeitsbereiche mit ihrem Inventar, ein GitLab-Nachbau mit einer ArgoCD-Anwendung und der Merge, den sonst der Nutzer in GitLab macht. Die Nodes liefen unter Debian 13 mit Kernel 6.12.38, weil es für Ubuntu 24.04 weiter keinen Kernel gibt, der CVE-2026-145930 behebt.
+
+- Testumgebung mit dem Cluster „eins“ aus einem Node: Cluster über den Dialog eingetragen, CVE in der Liste gefunden, Modul `tls` gesperrt. Danach ein Update mit Neustart. Die Vorprüfung nannte den Ausfall, drain entfiel. Nach dem Neustart lief 6.12.122, und die App entfernte die Sperre selbst.
+- Produktion mit dem Cluster „drei“ aus drei Nodes: Sperre auf allen drei, dann das Update rollierend mit drain, Neustart und uncordon, ein Node nach dem anderen, zusammen gut acht Minuten. Danach liefen alle drei mit 6.12.122, keiner war gesperrt, die Sperren waren entfernt, und die CVE stand nicht mehr in der Liste. Freigaben gingen nur mit dem Namen des Arbeitsbereichs. Die Leiste für Aufträge zeigte die Ergebnisse beider Arbeitsbereiche nebeneinander.
+- Geplant waren in beiden Arbeitsbereichen die Sicherheitsupdates (69 Pakete, darunter der Kernel), nicht nur das Kernelpaket: Das Skript traf die Auswahl „Nur diese Pakete“ nicht, weil es in die Mitte des Knopfes neben die kurze Beschriftung klickte.
+- Merge Request in der Produktion: GitLab-Token über den Dialog eingetragen, im Cluster die Anwendung gewählt und podinfo 6.7.0 auf 6.17.0 geplant. Der Plan nannte 155 behobene, 10 bleibende und 21 neue Funde. Freigabe nur mit Namen, im Zweig änderte sich genau die Zeile mit dem Image. Nach dem Merge in GitLab und dem Ausrollen durch ArgoCD zeigte der Reiter „Änderungen“ „erledigt, Schwachstellen behoben: 155“. Die App hat nichts zusammengeführt.
+
+Nicht geprüft: ein Merge Request in einem nicht produktiven Arbeitsbereich mit Flux, ein echtes GitLab und eine Oberfläche mit echtem Bildschirm statt der Darstellung ohne Fenster.
+
 ## Reihenfolge
 
 1 bis 4 lesen nur. Danach 5, 6 und 7. Jedes Paket ist für sich nutzbar. Drängen die Nodes, kann 7 direkt nach 2 kommen.

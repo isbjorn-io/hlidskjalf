@@ -148,21 +148,26 @@ class ServerDetails(QWidget):
         layout.addLayout(head)
         layout.addWidget(parts, 1)
 
-    def show_server(self, host: Host | None, state: State | None, ratings: list[Rating]) -> None:
+    def show_server(
+        self, host: Host | None, state: State | None, ratings: list[Rating], node: str = ""
+    ) -> None:
         self.host = host
         for button in (self.exposed, self.terminal):
             button.setEnabled(host is not None)
         self.title.setText(host.name if host else tr("Select a server to see its details."))
         self.exposed.setChecked(bool(host and host.exposed))
         self.ratings.show_ratings(ratings if host else [])
-        fill(self.facts, _facts(host, state) if host else ())
+        fill(self.facts, _facts(host, state, node) if host else ())
 
 
-def _facts(host: Host, state: State | None) -> Iterable[tuple[str, str]]:
+def _facts(host: Host, state: State | None, node: str = "") -> Iterable[tuple[str, str]]:
     yield tr("Address"), host.address
     yield tr("User"), host.user
     yield tr("Port"), str(host.port or "")
     yield tr("Groups"), ", ".join(host.groups)
+    if node:
+        # Updates of the server then drain the node first.
+        yield tr("Node"), node
     if state is None or not state.snapshot.reachable:
         return
     s = state.snapshot

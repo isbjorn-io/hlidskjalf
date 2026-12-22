@@ -14,7 +14,7 @@ import datetime as dt
 import re
 import threading
 import time
-from collections.abc import Iterator
+from collections.abc import Iterator, Mapping
 from typing import Any
 
 from hlidskjalf_core import inventory
@@ -50,9 +50,14 @@ def find(workspace: Workspace, database: Database, host: str) -> NodeRef | None:
         return None
     if not listed or entry is None:
         return None
-    names = {entry.name, entry.name.split(".", 1)[0], entry.address} - {""}
+    return match(entry.name, entry.address, service.states(database, listed))
+
+
+def match(name: str, address: str, states: Mapping[str, service.State]) -> NodeRef | None:
+    """The node with this name or address, by the last look at the clusters. Only if one fits."""
+    names = {name, name.split(".", 1)[0], address} - {""}
     found = []
-    for cluster, state in service.states(database, listed).items():
+    for cluster, state in states.items():
         nodes = state.snapshot.nodes
         for node in nodes:
             if {node.name, node.name.split(".", 1)[0], *node.addresses} & names:
@@ -454,7 +459,7 @@ def back(
         if time.monotonic() > deadline or cancel.is_set():
             raise ChangeError("{node} did not get ready again and stays cordoned.", node=ref.node)
         cancel.wait(POLL)
-    if not drained.was_cordoned:
+    if not drained.was_cordoned and not drained.skipped:
         kubectl.run("uncordon", ref.node)
     while True:
         try:
