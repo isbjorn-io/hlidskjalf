@@ -30,6 +30,10 @@ rules:
   - apiGroups: [source.toolkit.fluxcd.io]
     resources: [gitrepositories, helmrepositories, ocirepositories]
     verbs: [get, list]
+  # Charts that k3s installs itself, such as Traefik.
+  - apiGroups: [helm.cattle.io]
+    resources: [helmcharts]
+    verbs: [get, list]
   - apiGroups: [cert-manager.io]
     resources: [certificates]
     verbs: [get, list]

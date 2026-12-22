@@ -15,6 +15,10 @@ class HlidError(Exception):
         super().__init__(str(Text(template, **params)))
 
 
+class GitLabError(HlidError):
+    """GitLab could not be asked."""
+
+
 class WorkspaceError(HlidError):
     """A workspace folder or one of its files cannot be used."""
 

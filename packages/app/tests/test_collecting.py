@@ -240,6 +240,35 @@ def test_a_registry_login_needs_registry_user_and_password(app):
     dialog.hide()
 
 
+def test_a_gitlab_token_is_named_after_the_server_of_the_repositories(app):
+    import json
+
+    dialog = CredentialsDialog([])
+    dialog.show()
+    saved = []
+    dialog.save_requested.connect(lambda *found: saved.append(found))
+    dialog.kind.setCurrentIndex(dialog.kind.findData("gitlab"))
+    assert dialog.address.isVisible() and not dialog.username.isVisible()
+    assert dialog.form.labelForField(dialog.password).text() == "Token:"
+    dialog.registry.setText("git.example.org")
+    dialog.password.setText("glpat-geheim")
+    dialog.address.setText("git.example.org:8443")
+    assert not dialog.save.isEnabled(), "an address starts with https://"
+    dialog.address.setText("https://api.example.org/gitlab")
+    dialog.save.click()
+    ((name, value),) = saved
+    assert name == "gitlab:git.example.org"
+    assert json.loads(value) == {
+        "token": "glpat-geheim",
+        "address": "https://api.example.org/gitlab",
+    }
+    dialog.show_entries([name], [])
+    assert dialog.list.item(0).text() == "GitLab token: git.example.org"
+    dialog.kind.setCurrentIndex(dialog.kind.findData("registry"))
+    assert dialog.form.labelForField(dialog.password).text() == "Password:"
+    dialog.hide()
+
+
 def test_clusters_are_matched_with_the_logins_of_the_workspace(app, window, servers, monkeypatch):
     from hlidskjalf_core.cluster import clusters
     from hlidskjalf_core.cluster.clusters import Cluster

@@ -11,7 +11,7 @@ from hlidskjalf.window import MainWindow
 from hlidskjalf_core.cluster import clusters, connection, kubeconfig, service
 from hlidskjalf_core.cluster.clusters import Cluster
 from hlidskjalf_core.cluster.kubeconfig import Context
-from hlidskjalf_core.cluster.models import App, Certificate, ClusterSnapshot, Node
+from hlidskjalf_core.cluster.models import App, Certificate, ClusterSnapshot, Node, Owner
 from hlidskjalf_core.cluster.service import State
 from hlidskjalf_core.cve.models import Gap
 from hlidskjalf_core.errors import ClusterError
@@ -33,7 +33,8 @@ def state(name="prod", number="1", minutes=0, **more):
     nodes = [Node(name="n1", ready=True, control_plane=True, version="v1.37.4")]
     found = {"id": number, "version": "v1.37.4", "nodes": nodes, "pods": 3, "workloads": 2}
     ends = at + dt.timedelta(days=99)
-    found |= {"claims": 1, "certificates": [Certificate(name="API", not_after=ends)]} | more
+    found |= {"claims": 1, "certificates": [Certificate(name="API", not_after=ends)]}
+    found |= {"owners": {"a/web": Owner(tool="Helm", name="a/web")}} | more
     return State(name, at, ClusterSnapshot(**found))
 
 
@@ -55,7 +56,7 @@ def reachable(monkeypatch):
     """Clusters that answer without a kubectl."""
     asked = []
 
-    def ask(_workspace, entry, trust, _cancel=None):
+    def ask(_workspace, entry, trust, _cancel=None, _gitlab=None):
         asked.append(entry.name)
         context = Context("ctx", "https://x", ("aws",)) if entry.name == "login" else PLAIN
         if not trust.allows(context):
@@ -89,6 +90,46 @@ def test_list_and_details(app):
     assert ("GitOps", "Different from Git in ArgoCD: 1 (a/shop)") in rows
     facts = " ".join(view.facts.item(row, 1).text() for row in range(view.facts.rowCount()))
     assert "Control plane, v1.37.4" in facts and "2 with 3 pods" in facts
+
+
+def test_applications_show_owner_source_and_merge_requests(app):
+    from hlidskjalf_core.cluster.models import MergeRequest, Place
+
+    root = Owner(tool="ArgoCD", kind="Application", name="argocd/root")
+    git = Place(
+        kind="git", repo="https://git.example.org/team/deploy", path="shop", revision="main"
+    )
+    found = {
+        "shop/web": Owner(
+            tool="ArgoCD", kind="Application", name="argocd/shop", sources=[git], defined_in=root
+        ),
+        "kube-system/traefik": Owner(tool="k3s", kind="HelmChart", name="kube-system/traefik"),
+        "zwei/x": Owner(
+            tool="unclear", doubt=Text("Claimed by several tools: {tools}", tools="ArgoCD, Flux")
+        ),
+        "plain/y": Owner(),
+    }
+    request = MergeRequest(
+        repo="r", iid=3, title="Update web", author="renovate-bot", apps=["shop/web"]
+    )
+    view = ClusterView()
+    view.show_clusters([cluster()], {"prod": state(owners=found, merge_requests=[request])})
+    view.table.selectRow(0)
+    assert view.pages.tabText(1) == "Applications"
+    rows = {
+        view.apps.item(row, 0).text(): [view.apps.item(row, column).text() for column in (1, 2, 3)]
+        for row in range(view.apps.rowCount())
+    }
+    assert rows["shop/web"] == [
+        "ArgoCD Application argocd/shop\ndefined by ArgoCD Application argocd/root",
+        "https://git.example.org/team/deploy shop @ main",
+        "!3 Update web (renovate-bot)",
+    ]
+    assert rows["kube-system/traefik"][0] == "k3s HelmChart kube-system/traefik"
+    assert rows["zwei/x"][0] == "unclear: Claimed by several tools: ArgoCD, Flux"
+    assert rows["plain/y"] == ["nobody", "", ""]
+    ratings = {rating.rule: rating for rating in view.ratings["prod"]}
+    assert ratings["owners"].level is Level.YELLOW
 
 
 def test_older_answers_do_not_replace_newer_ones(app):

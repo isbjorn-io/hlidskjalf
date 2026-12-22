@@ -4,7 +4,9 @@
 A workspace only lists the names of its entries, for example "ssh:all",
 "sudo:group:web" or "sudo:host:web1". The closest match applies: server, then
 group, then all. Logins for registries are named after the registry, as in
-"registry:ghcr.io", and hold user name and password together.
+"registry:ghcr.io", and hold user name and password together. Tokens for GitLab
+are named after the host in the URLs of the repositories, as in
+"gitlab:gitlab.example.com", and hold the address of the API if it differs.
 """
 
 from __future__ import annotations
@@ -16,12 +18,14 @@ from dataclasses import dataclass, field
 from hlidskjalf_core import workspace as workspaces
 from hlidskjalf_core.cve.trivy import Login
 from hlidskjalf_core.files import YamlFile
+from hlidskjalf_core.gitlab import Access, address_of
 from hlidskjalf_core.inventory import Host
 from hlidskjalf_core.secrets import SecretStore
 from hlidskjalf_core.workspace import WORKSPACE_FILE, Workspace
 
 KINDS = ("ssh", "sudo")
 REGISTRY = "registry"
+GITLAB = "gitlab"
 # Where an image without a registry in its name comes from.
 DOCKER_HUB = "docker.io"
 
@@ -90,6 +94,39 @@ def logins(workspace: Workspace, store: SecretStore) -> Callable[[str], Login | 
                 data = json.loads(value) if value else None
                 known[name] = Login(str(data["username"]), str(data["password"])) if data else None
             except (ValueError, KeyError, TypeError):
+                known[name] = None
+        return known[name]
+
+    return find
+
+
+def gitlab_entry(host: str) -> str:
+    return f"{GITLAB}:{host.lower()}"
+
+
+def gitlab_value(token: str, address: str = "") -> str:
+    return json.dumps({"token": token, "address": address})
+
+
+def gitlab_access(workspace: Workspace, store: SecretStore) -> Callable[[str], Access | None]:
+    """The access to the GitLab of a host. The keyring is only opened when there is one."""
+    names = set(workspace.config.secrets)
+    known: dict[str, Access | None] = {}
+
+    def find(host: str) -> Access | None:
+        name = gitlab_entry(host)
+        if name not in names:
+            return None
+        if name not in known:
+            value = store.get(workspace.id, name)
+            try:
+                data = json.loads(value) if value else None
+                known[name] = (
+                    Access(address_of(host, str(data.get("address") or "")), str(data["token"]))
+                    if data
+                    else None
+                )
+            except (ValueError, KeyError, TypeError, AttributeError):
                 known[name] = None
         return known[name]
 

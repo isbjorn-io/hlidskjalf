@@ -1212,16 +1212,6 @@ GERMAN = {
     "All servers and clusters": "Alle Server und Cluster",
     "Cluster {name}": "Cluster {name}",
     "Images": "Images",
-    "Passwords are stored in the keyring of this computer. The workspace folder "
-    "only contains the names of the entries. SSH keys need no entry here. A "
-    "registry login is used to examine private images, also those in clusters. "
-    "Logins in the cluster itself are never read.": (
-        "Passwörter liegen im Schlüsselbund dieses Rechners. Im Ordner des "
-        "Arbeitsbereichs stehen nur die Namen der Einträge. SSH-Schlüssel brauchen hier"
-        " keinen Eintrag. Eine Registry-Anmeldung dient dazu, private Images zu "
-        "untersuchen, auch die in Clustern. Anmeldungen im Cluster selbst liest die App"
-        " nie."
-    ),
     "Registry login": "Registry-Anmeldung",
     "Registry:": "Registry:",
     "Servers and clusters": "Server und Cluster",
@@ -1252,4 +1242,76 @@ GERMAN = {
         "Pakete im Image {image}, die nicht aus seiner Distribution stammen, werden "
         "nicht geprüft: {names}"
     ),
+    "API address:": "API-Adresse:",
+    "Application": "Anwendung",
+    "Claimed by several tools: {tools}": "Von mehreren Werkzeugen beansprucht: {tools}",
+    "Flux names the HelmRelease {name}, which does not exist.": (
+        "Flux nennt das HelmRelease {name}, das es nicht gibt."
+    ),
+    "Flux names the Kustomization {name}, which does not exist.": (
+        "Flux nennt die Kustomization {name}, die es nicht gibt."
+    ),
+    "ArgoCD names the application {name}, which does not exist.": (
+        "ArgoCD nennt die Anwendung {name}, die es nicht gibt."
+    ),
+    "ArgoCD names the application {name}, which exists several times.": (
+        "ArgoCD nennt die Anwendung {name}, die es mehrfach gibt."
+    ),
+    "GitLab is not reachable: {reason}": "GitLab ist nicht erreichbar: {reason}",
+    "GitLab does not accept the token.": "GitLab nimmt das Token nicht an.",
+    "The token has no right to read this project.": ("Das Token darf dieses Projekt nicht lesen."),
+    "GitLab does not know this project, or the token may not see it.": (
+        "GitLab kennt dieses Projekt nicht, oder das Token darf es nicht sehen."
+    ),
+    "GitLab answered with an error: {status}": (
+        "GitLab hat mit einem Fehler geantwortet: {status}"
+    ),
+    "The answer of GitLab is unreadable.": "Die Antwort von GitLab ist nicht lesbar.",
+    "GitLab token": "GitLab-Token",
+    "It is unknown who manages the applications.": (
+        "Es ist nicht bekannt, wer die Anwendungen verwaltet."
+    ),
+    "Made from a Helm chart, but not installed as a release.": (
+        "Aus einem Helm-Chart erzeugt, aber nicht als Release installiert."
+    ),
+    "Managed by": "Verwaltet von",
+    "Managed by: {tools}": "Verwaltet von: {tools}",
+    "More applications whose owner is not kept: {count}": (
+        "Weitere Anwendungen, deren Verwalter nicht gespeichert ist: {count}"
+    ),
+    "More open merge requests that are not listed: {count}": (
+        "Weitere offene Merge Requests, die nicht aufgeführt sind: {count}"
+    ),
+    "Open merge request !{iid}: {title}": "Offener Merge Request !{iid}: {title}",
+    "Open merge requests": "Offene Merge Requests",
+    "Open merge requests in {repo} are not checked: no GitLab access for {host}.": (
+        "Offene Merge Requests in {repo} sind nicht geprüft: kein GitLab-Zugang für {host}."
+    ),
+    "Open merge requests in {repo} are not checked: {reason}": (
+        "Offene Merge Requests in {repo} sind nicht geprüft: {reason}"
+    ),
+    "Origin": "Herkunft",
+    "Owner unclear: {count} ({names})": "Verwalter unklar: {count} ({names})",
+    "Passwords are stored in the keyring of this computer. The workspace folder "
+    "only contains the names of the entries. SSH keys need no entry here. A "
+    "registry login is used to examine private images, also those in clusters. "
+    "Logins in the cluster itself are never read. A GitLab token is used to read "
+    "open merge requests for applications in clusters. Reading is enough for it "
+    "(read_api).": (
+        "Passwörter liegen im Schlüsselbund dieses Rechners. Im Ordner des "
+        "Arbeitsbereichs stehen nur die Namen der Einträge. SSH-Schlüssel brauchen hier"
+        " keinen Eintrag. Mit einer Registry-Anmeldung werden private Images "
+        "untersucht, auch die in Clustern. Anmeldedaten im Cluster selbst werden nie "
+        "gelesen. Mit einem GitLab-Token liest die App offene Merge Requests zu "
+        "Anwendungen in Clustern. Dafür reicht das Recht zum Lesen (read_api)."
+    ),
+    "Server:": "Server:",
+    "Token:": "Token:",
+    "as in the URLs of the repositories": "wie in den URLs der Repositories",
+    "defined by {owner}": "festgelegt durch {owner}",
+    "empty: https:// and the server above": "leer: https:// und der Server oben",
+    "nobody": "niemand",
+    "unclear: {reason}": "unklar: {reason}",
+    "{tool}: {count}": "{tool}: {count}",
+    "{app}: {reason}": "{app}: {reason}",
 }

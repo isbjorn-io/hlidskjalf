@@ -118,6 +118,10 @@ class GitLab:
                 return self._open(body)
             case "GET", ["merge_requests", iid] if 0 < int(iid) <= len(self.merge_requests):
                 return self.merge_requests[int(iid) - 1]
+            case "GET", ["merge_requests", iid, "diffs"] if (
+                0 < int(iid) <= len(self.merge_requests)
+            ):
+                return self._diffs(self.merge_requests[int(iid) - 1])
             case _, ["merge_requests", _, "merge"]:
                 raise Refused(405, "the app must never merge")
         raise Refused(404, "404 Not Found")
@@ -142,7 +146,25 @@ class GitLab:
             files[path] = action["content"]
         return {"id": self.commit(branch, parent, body["commit_message"], files)}
 
-    def _open(self, body: dict) -> dict:
+    def _diffs(self, entry: dict) -> list[dict]:
+        base = self.git("merge-base", self.head(entry["target_branch"]), entry["sha"]).strip()
+        names = self.git("diff", "--name-only", base, entry["sha"]).split()
+        return [
+            {
+                "old_path": name,
+                "new_path": name,
+                "diff": self.git("diff", base, entry["sha"], "--", name),
+            }
+            for name in names
+        ]
+
+    def open_as(self, author: str, branch: str, title: str, files: dict[str, str]) -> dict:
+        """A merge request of somebody else, for example Renovate."""
+        self.commit(branch, self.head("main"), title, files)
+        body = {"source_branch": branch, "target_branch": "main", "title": title}
+        return self._open(body, author)
+
+    def _open(self, body: dict, author: str = "hlidskjalf") -> dict:
         for entry in self.merge_requests:
             if entry["source_branch"] == body["source_branch"] and entry["state"] == "opened":
                 raise Refused(409, "Another open merge request already exists for this branch")
@@ -150,6 +172,7 @@ class GitLab:
         entry = {key: body[key] for key in ("source_branch", "target_branch", "title")}
         entry |= {"description": body.get("description", ""), "iid": iid, "state": "opened"}
         entry |= {"sha": self.head(body["source_branch"]), "merge_commit_sha": None}
+        entry["author"] = {"username": author}
         entry["web_url"] = f"{self.url}/group/project/-/merge_requests/{iid}"
         self.merge_requests.append(entry)
         return entry

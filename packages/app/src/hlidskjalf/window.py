@@ -592,7 +592,8 @@ class MainWindow(QMainWindow):
         cluster = next(entry for entry in clusters.load(current) if entry.name == name)
         with self.registry.database(current) as database:
             trust = self.registry.trust(current)
-            cluster_service.refresh_one(current, database, cluster, trust)
+            gitlab = credentials.gitlab_access(current, self.secrets)
+            cluster_service.refresh_one(current, database, cluster, trust, gitlab=gitlab)
 
     def _ask_allow(self, cluster: Cluster) -> None:
         """The login program of a known cluster is new, or on this computer for the first time."""

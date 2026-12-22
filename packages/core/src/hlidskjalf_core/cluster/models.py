@@ -98,6 +98,53 @@ class Image(_Model):
     problem: str = ""
 
 
+class Place(_Model):
+    """Where an application comes from: a path in a Git repository, or a chart."""
+
+    # "git", "helm" or "oci". Only Git repositories have merge requests.
+    kind: str = ""
+    repo: str = ""
+    path: str = ""
+    # Branch, tag or version, as written in ArgoCD or Flux.
+    revision: str = ""
+    chart: str = ""
+
+
+class Owner(_Model):
+    """Who manages an application."""
+
+    # "ArgoCD", "Flux", "Helm", "k3s", "unclear", or empty for nobody.
+    tool: str = ""
+    # For example "Application" or "HelmRelease".
+    kind: str = ""
+    # Namespace and name of the application of ArgoCD, of the object of Flux or of the release.
+    name: str = ""
+    # For Helm: chart and version, as in "podinfo-6.7.0".
+    chart: str = ""
+    sources: list[Place] = Field(default_factory=list)
+    # Where the object of ArgoCD or Flux is defined itself, for example by an app of apps.
+    defined_in: Owner | None = None
+    # Why it is unclear.
+    doubt: Text | None = None
+
+
+class MergeRequest(_Model):
+    """An open merge request, for example of Renovate, in a repository that an app comes from."""
+
+    repo: str
+    iid: int
+    title: str
+    url: str = ""
+    author: str = ""
+    branch: str = ""
+    # The files it changes.
+    files: list[str] = Field(default_factory=list)
+    # The applications it concerns, by namespace and name.
+    apps: list[str] = Field(default_factory=list)
+    # The changed lines, to find the images it is about. Only the first few kilobytes.
+    changes: str = ""
+
+
 class ClusterSnapshot(_Model):
     # "unreachable" as in the answers of servers, because the database looks at it.
     probe_mode: str = "full"
@@ -129,7 +176,13 @@ class ClusterSnapshot(_Model):
     certificates: list[Certificate] = Field(default_factory=list)
     # None if the pods could not be read.
     images: list[Image] | None = None
+    # Who manages each application, by namespace and name. None if not known.
+    owners: dict[str, Owner] | None = None
+    merge_requests: list[MergeRequest] = Field(default_factory=list)
 
     @property
     def reachable(self) -> bool:
         return self.probe_mode != "unreachable"
+
+
+Owner.model_rebuild()

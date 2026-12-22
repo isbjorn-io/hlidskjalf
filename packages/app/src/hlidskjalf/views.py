@@ -4,9 +4,11 @@
 from __future__ import annotations
 
 import datetime as dt
-from collections.abc import Iterable
+from collections.abc import Callable, Iterable
 from typing import Any
 
+from hlidskjalf_core.cluster.merge_requests import for_image
+from hlidskjalf_core.cluster.models import MergeRequest
 from hlidskjalf_core.collect.service import State
 from hlidskjalf_core.cve.models import SEVERITIES, Finding
 from hlidskjalf_core.cve.overview import Entry
@@ -282,6 +284,8 @@ class CveView(QWidget):
         super().__init__()
         self._plannable = False
         self.all: list[Entry] = []
+        # The open merge requests of a cluster, by its label in the list of places.
+        self.merge_requests: Callable[[str], list[MergeRequest]] = lambda _: []
         self.search = QLineEdit()
         self.search.setPlaceholderText(tr("CVE, package, server or text"))
         self.search.setClearButtonEnabled(True)
@@ -428,10 +432,20 @@ class CveView(QWidget):
         fill(
             self.where,
             (
-                (_place(host, found), _package(found), found.installed, remedy(found))
+                (_place(host, found), _package(found), found.installed, self._remedy(host, found))
                 for host, found in entry.where
             ),
         )
+
+    def _remedy(self, host: str, found: Finding) -> str:
+        """In a cluster also the open merge requests for the applications that use the image."""
+        text = remedy(found)
+        if not found.apps:
+            return text
+        for request in for_image(self.merge_requests(host), found.apps, found.image):
+            line = tr("Open merge request !{iid}: {title}", iid=request.iid, title=request.title)
+            text = f"{text}\n{line}" if text else line
+        return text
 
     def set_plannable(self, on: bool) -> None:
         self._plannable = on

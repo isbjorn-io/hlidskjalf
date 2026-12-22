@@ -88,6 +88,7 @@ class Collector(QObject):
                     self._registry.trust(workspace),
                     lambda state: self._cluster_from_thread.emit(cancel, state),
                     automatic=automatic,
+                    gitlab=credentials.gitlab_access(workspace, self._secrets),
                     cancel=cancel,
                 )
         except Exception as exc:  # handed over to the user interface

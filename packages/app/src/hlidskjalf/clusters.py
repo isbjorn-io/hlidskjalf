@@ -7,9 +7,10 @@ from collections import Counter
 from collections.abc import Iterable
 from pathlib import Path
 
-from hlidskjalf_core.cluster import connection
+from hlidskjalf_core.cluster import connection, owners
 from hlidskjalf_core.cluster.clusters import Cluster
 from hlidskjalf_core.cluster.kubeconfig import Context
+from hlidskjalf_core.cluster.models import ClusterSnapshot, Owner
 from hlidskjalf_core.cluster.service import State
 from hlidskjalf_core.cve.models import Report
 from hlidskjalf_core.rating.clusters import evaluate
@@ -28,6 +29,7 @@ from PySide6.QtWidgets import (
     QPushButton,
     QSplitter,
     QTableWidgetItem,
+    QTabWidget,
     QVBoxLayout,
     QWidget,
 )
@@ -109,6 +111,10 @@ class ClusterView(QWidget):
         self.title.setStyleSheet("font-size: 13pt;")
         self.reasons = RatingTable()
         self.facts = facts_table()
+        self.apps = table(
+            tr("Application"), tr("Managed by"), tr("Source"), tr("Open merge requests")
+        )
+        self.apps.horizontalHeader().setSectionResizeMode(QHeaderView.ResizeMode.Stretch)
 
         tools = QHBoxLayout()
         for button in (self.add, self.remove, self.allow, self.role):
@@ -123,7 +129,10 @@ class ClusterView(QWidget):
         lower = QVBoxLayout(below)
         lower.setContentsMargins(0, 0, 0, 0)
         lower.addWidget(self.title)
-        lower.addWidget(parts, 1)
+        self.pages = QTabWidget()
+        self.pages.addTab(parts, tr("Rating"))
+        self.pages.addTab(self.apps, tr("Applications"))
+        lower.addWidget(self.pages, 1)
         whole = QSplitter(Qt.Orientation.Vertical)
         whole.addWidget(self.table)
         whole.addWidget(below)
@@ -246,6 +255,7 @@ class ClusterView(QWidget):
         self.reasons.show_ratings(self.ratings.get(cluster.name, []) if cluster else [])
         state = self.states.get(cluster.name) if cluster else None
         fill(self.facts, _facts(cluster, state) if cluster else ())
+        fill(self.apps, _apps(state.snapshot) if state else ())
         self._update_buttons()
 
     def _update_buttons(self) -> None:
@@ -256,6 +266,40 @@ class ClusterView(QWidget):
         untrusted = state is not None and state.snapshot.error_kind == "untrusted"
         self.allow.setVisible(untrusted)
         self.allow.setEnabled(not self._busy)
+
+
+def _apps(snapshot: ClusterSnapshot) -> Iterable[tuple[str, str, str, str]]:
+    """Who manages each application, where it comes from, and what is waiting for it."""
+    requests: dict[str, list[str]] = {}
+    for request in snapshot.merge_requests:
+        line = f"!{request.iid} {request.title}"
+        line += f" ({request.author})" if request.author else ""
+        for app in request.apps:
+            requests.setdefault(app, []).append(line)
+    for app, owner in (snapshot.owners or {}).items():
+        yield app, owner_text(owner), _sources(owner), "\n".join(requests.get(app, ()))
+
+
+def owner_text(owner: Owner) -> str:
+    if owner.tool == owners.UNCLEAR:
+        return tr("unclear: {reason}", reason=say(owner.doubt) if owner.doubt else "")
+    if not owner.tool:
+        return tr("nobody")
+    text = " ".join(filter(None, (owner.tool, owner.kind, owner.name)))
+    if owner.chart:
+        text += f" ({owner.chart})"
+    if owner.defined_in:
+        text += "\n" + tr("defined by {owner}", owner=owner_text(owner.defined_in))
+    return text
+
+
+def _sources(owner: Owner) -> str:
+    lines = []
+    for place in owner.sources:
+        where = place.path or place.chart
+        line = f"{place.repo} {where}".strip()
+        lines.append(f"{line} @ {place.revision}" if place.revision else line)
+    return "\n".join(lines)
 
 
 def _facts(cluster: Cluster, state: State | None) -> Iterable[tuple[str, str]]:

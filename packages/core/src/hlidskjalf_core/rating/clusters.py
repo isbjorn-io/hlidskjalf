@@ -9,7 +9,7 @@ from dataclasses import dataclass
 from functools import cache
 from pathlib import Path
 
-from hlidskjalf_core.cluster import health
+from hlidskjalf_core.cluster import health, owners
 from hlidskjalf_core.cluster.models import App, ClusterSnapshot, PodProblem
 from hlidskjalf_core.cluster.service import State
 from hlidskjalf_core.collect import lifecycle
@@ -278,6 +278,38 @@ def _gitops(c: Context) -> Found:
         yield Reason(Level.GREEN, text)
     elif "gitops" not in s.missing:
         yield Reason(Level.NOTHING, Text("Neither ArgoCD nor Flux is installed."))
+
+
+_TOOLS = (owners.ARGO, owners.FLUX, owners.HELM, owners.K3S)
+
+
+@rule("owners")
+def _owners(c: Context) -> Found:
+    """Who manages each application. A wrong guess would later change the wrong place."""
+    found = c.snapshot.owners
+    if found is None:
+        if "owners" not in c.snapshot.missing:
+            yield _unknown(Text("It is unknown who manages the applications."))
+        return
+    if not found:
+        yield Reason(Level.NOTHING, Text("There are no applications."))
+        return
+    unclear = [
+        Text("{app}: {reason}", app=app, reason=owner.doubt or "")
+        for app, owner in found.items()
+        if owner.tool == owners.UNCLEAR
+    ]
+    if unclear:
+        # Each with its reason, so the sentences stay translatable. Five are enough to start with.
+        text = Text("Owner unclear: {count} ({names})", count=len(unclear), names=unclear[:5])
+        yield Reason(Level.YELLOW, text)
+    counts = [
+        Text("{tool}: {count}", tool=tool or Text("nobody"), count=count)
+        for tool in (*_TOOLS, owners.NOBODY)
+        if (count := sum(owner.tool == tool for owner in found.values()))
+    ]
+    if len(unclear) < len(found):
+        yield Reason(Level.GREEN, Text("Managed by: {tools}", tools=counts))
 
 
 def _app_name(app: App) -> str:

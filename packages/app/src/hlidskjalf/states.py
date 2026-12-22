@@ -338,6 +338,7 @@ def area_title(area: str) -> str:
         "containers": tr("Containers"),
         "updates": tr("Updates"),
         "cves": tr("Vulnerabilities"),
+        "owners": tr("Origin"),
         "workarounds": tr("Workarounds"),
         "modules": tr("Kernel modules"),
         "update_automation": tr("Automatic updates"),

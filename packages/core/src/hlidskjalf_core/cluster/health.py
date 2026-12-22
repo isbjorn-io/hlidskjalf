@@ -15,7 +15,7 @@ from urllib.parse import urlsplit
 
 from cryptography import x509
 
-from hlidskjalf_core.cluster import connection
+from hlidskjalf_core.cluster import connection, owners
 from hlidskjalf_core.cluster.connection import Identity
 from hlidskjalf_core.cluster.kubeconfig import Context
 from hlidskjalf_core.cluster.kubectl import Kubectl
@@ -27,6 +27,7 @@ from hlidskjalf_core.cluster.models import (
     ClusterSnapshot,
     Image,
     Node,
+    Owner,
     PodProblem,
     Workload,
 )
@@ -49,6 +50,7 @@ _FLUX = (
 )
 _ARGO = "applications.argoproj.io"
 _CERTIFICATES = "certificates.cert-manager.io"
+_K3S_CHARTS = "helmcharts.helm.cattle.io"
 # What is read, and the rule that needs it. A missing one is only normal if it is optional.
 QUERIES = {
     "nodes": "nodes",
@@ -57,9 +59,17 @@ QUERIES = {
     "statefulsets.apps": "workloads",
     "daemonsets.apps": "workloads",
     "jobs.batch": "pods",
+    "cronjobs.batch": "owners",
     "persistentvolumeclaims": "volumes",
 }
-OPTIONAL = {_ARGO: "gitops", **dict.fromkeys(_FLUX, "gitops"), _CERTIFICATES: "certificates"}
+OPTIONAL = {
+    _ARGO: "gitops",
+    **dict.fromkeys(_FLUX, "gitops"),
+    _CERTIFICATES: "certificates",
+    _K3S_CHARTS: "owners",
+}
+# More applications are counted, not kept with their owner.
+OWNERS_KEPT = 4 * KEPT
 
 Items = list[dict[str, Any]]
 
@@ -136,7 +146,13 @@ def collect(kubectl: Kubectl, found: Identity, entry: Context) -> ClusterSnapsho
         if count:
             missing[rule].append(Text("More problems that are not listed: {count}", count=count))
     if "pods" in answers:
-        snapshot.images = _part(lambda _: images(pods, nodes), {})
+        snapshot.images = _part(lambda _: images(pods, nodes, jobs), {})
+        found = _part(lambda _: _owners(answers), {})
+        if len(found) > OWNERS_KEPT:
+            left = len(found) - OWNERS_KEPT
+            text = Text("More applications whose owner is not kept: {count}", count=left)
+            missing["owners"].append(text)
+        snapshot.owners = dict(sorted(found.items())[:OWNERS_KEPT])
     snapshot.missing = dict(missing)
     return snapshot
 
@@ -404,20 +420,21 @@ APPS_PER_IMAGE = 20
 _RUNTIMES = ("docker-pullable://", "docker://", "containerd://", "cri-o://")
 
 
-def images(pods: Items, nodes: list[Node]) -> list[Image]:
+def images(pods: Items, nodes: list[Node], jobs: Items = ()) -> list[Image]:
     """The images that run, once for each digest and architecture.
 
     Pods that have ended do not count. Without a digest from a registry an image is
     listed with the reason, because it cannot be examined.
     """
     platforms = {node.name: f"{node.os or 'linux'}/{node.architecture}" for node in nodes}
+    cron = _cron_jobs(jobs)
     found: dict[tuple[str, str, str], Image] = {}
     apps: dict[tuple[str, str, str], dict[str, None]] = defaultdict(dict)
     for pod in pods:
         status = pod.get("status") or {}
         if status.get("phase") in ("Succeeded", "Failed"):
             continue
-        app, spec = _app(pod), pod.get("spec") or {}
+        app, spec = _app(pod, cron), pod.get("spec") or {}
         platform = platforms.get(spec.get("nodeName", ""), "")
         # The runtime may name an image by its ID. The pod has the name the user wrote.
         written = {
@@ -458,14 +475,54 @@ def _digest(text: str) -> tuple[str, str]:
     return text, ""
 
 
-def _app(pod: dict) -> str:
+def _app(pod: dict, cron: dict[str, str] | None = None) -> str:
     """The application a pod belongs to, as a user knows it."""
     meta = pod["metadata"]
     owner = next(iter(meta.get("ownerReferences") or ()), None)
-    name = meta["name"]
+    name, namespace = meta["name"], meta.get("namespace", "")
     if owner:
         name = owner["name"]
         suffix = "-" + ((meta.get("labels") or {}).get("pod-template-hash") or "")
         if owner["kind"] == "ReplicaSet" and suffix != "-" and name.endswith(suffix):
             name = name.removesuffix(suffix)
-    return f"{meta.get('namespace', '')}/{name}"
+        elif owner["kind"] == "Job":
+            name = (cron or {}).get(f"{namespace}/{name}", name)
+    return f"{namespace}/{name}"
+
+
+def _cron_jobs(jobs: Items) -> dict[str, str]:
+    """The CronJob of each job that one has started."""
+    found = {}
+    for job in jobs:
+        meta = job["metadata"]
+        owner = next(iter(meta.get("ownerReferences") or ()), {})
+        if owner.get("kind") == "CronJob":
+            found[f"{meta.get('namespace', '')}/{meta['name']}"] = owner["name"]
+    return found
+
+
+def _owners(answers: dict[str, Items]) -> dict[str, Owner]:
+    """Who manages each application: workloads, CronJobs, jobs and pods of their own."""
+    jobs, cron = answers.get("jobs.batch", []), _cron_jobs(answers.get("jobs.batch", []))
+    tops: dict[str, dict] = {}
+    for resource in ("deployments.apps", "statefulsets.apps", "daemonsets.apps", "cronjobs.batch"):
+        for item in answers.get(resource, []):
+            tops[_name(item)] = item
+    for job in jobs:
+        if _name(job) not in cron:
+            tops.setdefault(_name(job), job)
+    for pod in answers.get("pods", []):
+        # For example the pods of a ReplicaSet without Deployment, or of a static pod.
+        tops.setdefault(_app(pod, cron), pod)
+    found = owners.Inventory(
+        argo=answers.get(_ARGO),
+        kustomizations=answers.get(_FLUX[0]),
+        helm_releases=answers.get(_FLUX[1]),
+        sources={
+            "GitRepository": answers.get(_FLUX[2], []),
+            "HelmRepository": answers.get(_FLUX[3], []),
+            "OCIRepository": answers.get(_FLUX[4], []),
+        },
+        k3s_charts=answers.get(_K3S_CHARTS, []),
+    )
+    return {name: owners.owner(item, found) for name, item in tops.items()}

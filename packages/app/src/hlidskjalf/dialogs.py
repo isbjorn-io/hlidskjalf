@@ -8,9 +8,12 @@ from typing import Any
 
 from hlidskjalf_core.change.models import Plan, Preflight
 from hlidskjalf_core.credentials import (
+    GITLAB,
     KINDS,
     REGISTRY,
     entry_name,
+    gitlab_entry,
+    gitlab_value,
     login_value,
     registry_entry,
 )
@@ -194,7 +197,7 @@ class CredentialsDialog(_Dialog):
             )
         )
         self.kind = QComboBox()
-        for kind in (*KINDS, REGISTRY):
+        for kind in (*KINDS, REGISTRY, GITLAB):
             self.kind.addItem(_kind_text(kind), kind)
         self.scope = QComboBox()
         self.scope.addItem(tr("All servers"), {})
@@ -206,6 +209,9 @@ class CredentialsDialog(_Dialog):
         self.registry = QLineEdit()
         self.registry.setPlaceholderText(tr("for example ghcr.io or registry.example.com:5000"))
         self.username = QLineEdit()
+        # Only for GitLab, if the API is not at the host of the repository URLs.
+        self.address = QLineEdit()
+        self.address.setPlaceholderText(tr("empty: https:// and the server above"))
         self.password = QLineEdit()
         self.password.setEchoMode(QLineEdit.EchoMode.Password)
         self.save = QPushButton(tr("Save"))
@@ -217,7 +223,9 @@ class CredentialsDialog(_Dialog):
                     "Passwords are stored in the keyring of this computer. The workspace folder "
                     "only contains the names of the entries. SSH keys need no entry here. "
                     "A registry login is used to examine private images, also those in clusters. "
-                    "Logins in the cluster itself are never read."
+                    "Logins in the cluster itself are never read. A GitLab token is used to read "
+                    "open merge requests for applications in clusters. Reading is enough for it "
+                    "(read_api)."
                 )
             )
         )
@@ -228,6 +236,7 @@ class CredentialsDialog(_Dialog):
         form.addRow(tr("Applies to:"), self.scope)
         form.addRow(tr("Registry:"), self.registry)
         form.addRow(tr("User name:"), self.username)
+        form.addRow(tr("API address:"), self.address)
         form.addRow(tr("Password:"), self.password)
         self.body.addLayout(form)
         self.body.addWidget(self.save)
@@ -235,7 +244,7 @@ class CredentialsDialog(_Dialog):
         self.body.addWidget(self.buttons)
         for button in (self.remove, self.save):
             button.setAutoDefault(False)
-        for field in (self.password, self.registry, self.username):
+        for field in (self.password, self.registry, self.username, self.address):
             field.textChanged.connect(self._update_buttons)
         self.password.returnPressed.connect(self._save)
         self.kind.currentIndexChanged.connect(self._kind_changed)
@@ -255,17 +264,31 @@ class CredentialsDialog(_Dialog):
     def _registry_chosen(self) -> bool:
         return self.kind.currentData() == REGISTRY
 
+    def _gitlab_chosen(self) -> bool:
+        return self.kind.currentData() == GITLAB
+
     def _kind_changed(self) -> None:
-        registry = self._registry_chosen()
-        self.form.setRowVisible(self.scope, not registry)
-        self.form.setRowVisible(self.registry, registry)
+        registry, gitlab = self._registry_chosen(), self._gitlab_chosen()
+        self.form.setRowVisible(self.scope, not (registry or gitlab))
+        self.form.setRowVisible(self.registry, registry or gitlab)
         self.form.setRowVisible(self.username, registry)
+        self.form.setRowVisible(self.address, gitlab)
+        self.form.labelForField(self.registry).setText(tr("Server:") if gitlab else tr("Registry:"))
+        self.form.labelForField(self.password).setText(tr("Token:") if gitlab else tr("Password:"))
+        if gitlab:
+            self.registry.setPlaceholderText(tr("as in the URLs of the repositories"))
+        else:
+            self.registry.setPlaceholderText(tr("for example ghcr.io or registry.example.com:5000"))
         self._update_buttons()
 
     def _ready(self) -> bool:
-        if self._registry_chosen():
-            registry = self.registry.text().strip()
-            usable = bool(registry) and "/" not in registry and " " not in registry
+        if self._registry_chosen() or self._gitlab_chosen():
+            server = self.registry.text().strip()
+            usable = bool(server) and "/" not in server and " " not in server
+            if self._gitlab_chosen():
+                address = self.address.text().strip()
+                fits = not address or address.startswith(("https://", "http://"))
+                return usable and fits and bool(self.password.text())
             return usable and bool(self.username.text().strip() and self.password.text())
         return bool(self.password.text())
 
@@ -275,6 +298,9 @@ class CredentialsDialog(_Dialog):
         if self._registry_chosen():
             name = registry_entry(self.registry.text().strip())
             value = login_value(self.username.text().strip(), self.password.text())
+        elif self._gitlab_chosen():
+            name = gitlab_entry(self.registry.text().strip())
+            value = gitlab_value(self.password.text(), self.address.text().strip())
         else:
             name = entry_name(self.kind.currentData(), **self.scope.currentData())
             value = self.password.text()
@@ -287,13 +313,18 @@ class CredentialsDialog(_Dialog):
 
 
 def _kind_text(kind: str) -> str:
-    texts = {"ssh": tr("SSH password"), "sudo": tr("sudo password"), REGISTRY: tr("Registry login")}
+    texts = {
+        "ssh": tr("SSH password"),
+        "sudo": tr("sudo password"),
+        REGISTRY: tr("Registry login"),
+        GITLAB: tr("GitLab token"),
+    }
     return texts.get(kind, kind)
 
 
 def _entry_text(name: str) -> str:
     kind, _, scope = name.partition(":")
-    if kind == REGISTRY and scope:
+    if kind in (REGISTRY, GITLAB) and scope:
         return f"{_kind_text(kind)}: {scope}"
     what, _, target = scope.partition(":")
     if kind not in KINDS:

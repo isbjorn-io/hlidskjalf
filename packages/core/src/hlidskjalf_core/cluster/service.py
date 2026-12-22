@@ -9,9 +9,10 @@ from collections.abc import Callable, Iterable
 from concurrent.futures import ThreadPoolExecutor, as_completed
 from dataclasses import dataclass
 
-from hlidskjalf_core.cluster import clusters, connection, health
+from hlidskjalf_core.cluster import clusters, connection, health, merge_requests
 from hlidskjalf_core.cluster.clusters import Cluster, Trust
 from hlidskjalf_core.cluster.command import Cancelled
+from hlidskjalf_core.cluster.merge_requests import AccessFor
 from hlidskjalf_core.cluster.models import ClusterSnapshot
 from hlidskjalf_core.errors import ClusterError
 from hlidskjalf_core.storage import Database
@@ -42,8 +43,12 @@ def refresh(
     *,
     automatic: bool = False,
     cancel: threading.Event | None = None,
+    gitlab: AccessFor | None = None,
 ) -> None:
-    """Ask all clusters. Each answer is saved before it is passed on."""
+    """Ask all clusters. Each answer is saved before it is passed on.
+
+    With access to GitLab, the open merge requests for the applications are read too.
+    """
     cancel = cancel or threading.Event()
     listed = clusters.load(workspace)
     if automatic:
@@ -56,7 +61,7 @@ def refresh(
     if not listed:
         return
     with ThreadPoolExecutor(PARALLEL) as pool:
-        jobs = {pool.submit(ask, workspace, each, trust, cancel): each for each in listed}
+        jobs = {pool.submit(ask, workspace, each, trust, cancel, gitlab): each for each in listed}
         for job in as_completed(jobs):
             try:
                 snapshot = job.result()
@@ -71,8 +76,9 @@ def refresh_one(
     cluster: Cluster,
     trust: Trust,
     cancel: threading.Event | None = None,
+    gitlab: AccessFor | None = None,
 ) -> State:
-    return _save(database, cluster, ask(workspace, cluster, trust, cancel))
+    return _save(database, cluster, ask(workspace, cluster, trust, cancel, gitlab))
 
 
 def _save(database: Database, cluster: Cluster, snapshot: ClusterSnapshot) -> State:
@@ -82,11 +88,17 @@ def _save(database: Database, cluster: Cluster, snapshot: ClusterSnapshot) -> St
 
 
 def ask(
-    workspace: Workspace, cluster: Cluster, trust: Trust, cancel: threading.Event | None = None
+    workspace: Workspace,
+    cluster: Cluster,
+    trust: Trust,
+    cancel: threading.Event | None = None,
+    gitlab: AccessFor | None = None,
 ) -> ClusterSnapshot:
     try:
         kubectl, found = connection.open_cluster(workspace, cluster, trust, cancel)
-        return health.collect(kubectl, found, clusters.context_of(workspace, cluster))
+        snapshot = health.collect(kubectl, found, clusters.context_of(workspace, cluster))
+        merge_requests.attach(snapshot, gitlab or (lambda _: None))
+        return snapshot
     except ClusterError as exc:
         return ClusterSnapshot(
             probe_mode="unreachable",

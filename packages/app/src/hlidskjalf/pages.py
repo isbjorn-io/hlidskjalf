@@ -6,6 +6,7 @@ from __future__ import annotations
 from pathlib import Path
 
 from hlidskjalf_core.cluster.clusters import Cluster
+from hlidskjalf_core.cluster.models import MergeRequest
 from hlidskjalf_core.cluster.service import State as ClusterState
 from hlidskjalf_core.collect.service import State
 from hlidskjalf_core.cve.models import Report
@@ -204,6 +205,7 @@ class WorkspacePage(QWidget):
         self.details.terminal_requested.connect(self.terminal_requested)
         self.details.exposed_changed.connect(self.exposed_changed)
         self.cves = CveView()
+        self.cves.merge_requests = self._merge_requests
         self.cves.hints_changed.connect(lambda _: self._collect_cves())
         self.cves.plan_requested.connect(self.plan_requested)
         self.unchecked = UncheckedView()
@@ -413,6 +415,12 @@ class WorkspacePage(QWidget):
 
     def _set_title(self, view: QWidget, title: str) -> None:
         self.tabs.setTabText(self.tabs.indexOf(view), title)
+
+    def _merge_requests(self, place: str) -> list[MergeRequest]:
+        for name, state in self.clusters.states.items():
+            if cluster_label(name) == place:
+                return state.snapshot.merge_requests
+        return []
 
     def _collect_cves(self) -> None:
         """Merging tens of thousands of findings takes too long for the interface thread."""

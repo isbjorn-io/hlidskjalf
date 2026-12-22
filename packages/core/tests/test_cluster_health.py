@@ -53,13 +53,14 @@ def node(name="n1", ready="True", cordoned=False, labels=None, **pressure):
     return {"metadata": {"name": name, "labels": labels or {}}, "spec": spec, "status": status}
 
 
-def workload(kind="Deployment", wanted=2, available=2, name="web"):
+def workload(kind="Deployment", wanted=2, available=2, name="web", **more):
     if kind == "DaemonSet":
         status = {"desiredNumberScheduled": wanted, "numberAvailable": available}
-        return {"kind": kind, "metadata": meta(name), "spec": {}, "status": status}
+        return {"kind": kind, "metadata": meta(name, **more), "spec": {}, "status": status}
     # Kubernetes leaves the field out if it is 0.
     status = {"availableReplicas": available} if available else {}
-    return {"kind": kind, "metadata": meta(name), "spec": {"replicas": wanted}, "status": status}
+    spec = {"replicas": wanted}
+    return {"kind": kind, "metadata": meta(name, **more), "spec": spec, "status": status}
 
 
 def container(state=None, restarts=0, crashed=None):
@@ -85,11 +86,11 @@ def pod(*containers, phase="Running", ready="True", init=(), claim=None, status=
 
 
 def of_job(name="j"):
-    return {"ownerReferences": [{"kind": "Job", "uid": name}]}
+    return {"ownerReferences": [{"kind": "Job", "name": name, "uid": name}]}
 
 
 def job(result, name="j", cron=None, **created):
-    owner = {"ownerReferences": [{"kind": "CronJob", "uid": cron}]} if cron else {}
+    owner = {"ownerReferences": [{"kind": "CronJob", "name": "c", "uid": cron}]} if cron else {}
     if created:
         owner["creationTimestamp"] = ago(**created)
     status = {"conditions": conditions(**{result: True})} if result else {}
@@ -147,6 +148,7 @@ def snapshot(**answers):
     names = {"claims": "persistentvolumeclaims", "deployments": "deployments.apps"}
     names |= {"jobs": "jobs.batch", "daemonsets": "daemonsets.apps", "argo": ARGO}
     names |= {"flux": KUSTOMIZE, "tls": TLS, "sources": health._FLUX[2]}
+    names |= {"charts": health._K3S_CHARTS, "cron": "cronjobs.batch"}
     kubectl = Kubectl(**{names.get(key, key): value for key, value in answers.items()})
     return health.collect(kubectl, FOUND, ENTRY)
 
@@ -183,6 +185,14 @@ CASES = {
         (RED, {"daemonsets": [workload("DaemonSet", 3, 0)]}),
         (UNKNOWN, {"deployments": "forbidden", "daemonsets": [workload("DaemonSet")]}),
         (RED, {"deployments": "forbidden", "daemonsets": [workload("DaemonSet", 3, 0)]}),
+    ],
+    "owners": [
+        (NOTHING, {}),
+        (GREEN, {"deployments": [workload()]}),
+        (GREEN, {"deployments": [workload(labels={"objectset.rio.cattle.io/hash": "1"})]}),
+        (YELLOW, {"deployments": [workload(labels={"app.kubernetes.io/managed-by": "Helm"})]}),
+        (UNKNOWN, {"pods": "forbidden"}),
+        (UNKNOWN, {"deployments": [workload()], "charts": "forbidden"}),
     ],
     "pods": [
         (NOTHING, {}),

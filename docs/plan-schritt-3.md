@@ -118,6 +118,18 @@ Zu jeder Anwendung ermitteln, wer sie verwaltet: ArgoCD, Flux, Helm oder niemand
 
 Fertig, wenn die Zuordnung in allen Testfällen stimmt und zweideutige Fälle als unklar gemeldet werden.
 
+Umsetzung:
+
+- Eine Anwendung ist ein Deployment, StatefulSet, DaemonSet oder CronJob, dazu Jobs und Pods ohne solchen Besitzer. Pods eines CronJobs zählen zum CronJob. Die Zuordnung braucht keine weitere Abfrage im Cluster außer den HelmCharts von k3s. Das Recht dafür steht in der ClusterRole zum Kopieren.
+- ArgoCD erkennt die App an `argocd.argoproj.io/tracking-id`, ältere Installationen am Label `app.kubernetes.io/instance`, wenn es eine Application dieses Namens gibt. Flux erkennt sie an den Labels von Kustomization und HelmRelease. Helm erkennt sie an den Annotationen des Release. k3s erkennt sie an den Markierungen seines eigenen Deployers, Traefik und andere Charts von k3s an dessen HelmCharts.
+- Zu jeder Application, Kustomization und jedem HelmRelease steht die Quelle mit Repository, Pfad oder Chart und Zweig, Tag oder Version. Ist das Objekt selbst aus Git verwaltet (App of Apps), steht auch das dabei, bis zu drei Ebenen tief.
+- Unklar ist eine Anwendung, wenn mehrere Werkzeuge sie beanspruchen, wenn das genannte Objekt von ArgoCD oder Flux fehlt oder mehrfach vorkommt, oder wenn sie aus einem Helm-Chart stammt, aber kein Release ist. Unklare Anwendungen machen den neuen Punkt „Herkunft“ gelb.
+- Offene Merge Requests liest die App aus GitLab, mit einem Token aus dem Schlüsselbund je Server (`gitlab:git.example.org`). Das Recht `read_api` reicht. Liegt die API woanders als die Repositories, steht ihre Adresse mit im Eintrag.
+- Ein Merge Request gehört zu einer Anwendung, wenn er auf den ausgerollten Zweig zielt und eine Datei unter ihrem Pfad ändert. Bei Anwendungen aus einem Chart sucht die App in dem Repository, das sie festlegt, und verlangt zusätzlich den Namen des Charts im Diff. Ein Merge Request für einen anderen Zweig zählt nicht.
+- Merge Requests stehen im neuen Reiter „Anwendungen“ des Clusters und in der CVE-Liste bei der Abhilfe, wenn die Anwendung das betroffene Image verwendet. Repositories, die die App nicht fragen konnte, stehen unter „Herkunft“ als nicht geprüft, auch solche auf GitHub.
+
+Geprüft auf beiden Test-Clustern mit einem GitLab-Nachbau, aus dem ArgoCD und Flux ihre Anwendungen holen. Richtig erkannt: App of Apps mit Pfad in Git, App of Apps mit Chart, Application direkt im Cluster, Kustomization, HelmRelease, Helm-Release, Traefik und die übrigen Teile von k3s, CronJob, Pod ohne Besitzer, ArgoCD und Flux selbst als von niemandem verwaltet. Als unklar gemeldet: eine Anwendung, die ArgoCD und Flux beanspruchen, eine mit verschwundener Application und eine aus `helm template`. Von drei Merge Requests im Stil von Renovate landete jeder bei seiner Anwendung, einer für einen anderen Zweig bei keiner. An GitLab gingen nur lesende Anfragen. Nicht geprüft: ein echtes GitLab, Merge Requests mit mehr als 100 geänderten Dateien und Flux-Quellen aus OCI.
+
 ### 5. Merge Requests
 
 Plan für eine neue Image- oder Chart-Version: Änderung in der Datei als Diff, behobene CVEs, betroffene Cluster. Gibt es schon einen passenden Merge Request, wird er verwendet. Nach der Freigabe legt die App Zweig und Merge Request an, verfolgt danach Zusammenführung und Sync und prüft nach.

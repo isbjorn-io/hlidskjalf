@@ -82,6 +82,26 @@ def test_details_show_all_servers_and_keep_the_selection(app):
     assert view.link.isHidden(), "only web addresses are opened"
 
 
+def test_open_merge_requests_stand_next_to_the_fix(app):
+    from hlidskjalf_core.cluster.models import MergeRequest
+
+    view = CveView()
+    requests = [
+        MergeRequest(repo="r", iid=7, title="Update shop to v2", apps=["a/shop"], changes="shop:2"),
+        MergeRequest(repo="r", iid=8, title="Docs", apps=["b/other"]),
+    ]
+    view.merge_requests = lambda place: requests if place == "Cluster prod" else []
+    entry = Entry(finding("CVE-2"))
+    found = finding("CVE-2", fixed="2", image="ghcr.io/team/shop:1", apps=["a/shop"])
+    entry.where = [("Cluster prod", found), ("Cluster test", found)]
+    view.show_entries([entry])
+    view.table.selectRow(0)
+    assert [view.where.item(row, 3).text() for row in range(2)] == [
+        "update to 2\nOpen merge request !7: Update shop to v2",
+        "update to 2",
+    ]
+
+
 def test_without_a_selection_there_is_nothing_to_click(app):
     details = ServerDetails()
     details.show_server(None, None, [])
