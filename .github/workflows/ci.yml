@@ -1,0 +1,75 @@
+# SPDX-License-Identifier: GPL-3.0-only
+# Lint and tests on every push and pull request. Each job runs in a plain Debian-based Python
+# container, like the systems the app is meant for, not in the prepared image of the runner.
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  lint:
+    runs-on: ubuntu-24.04
+    container: python:3.12-slim
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - run: pip install --quiet "$(grep '^ruff==' requirements-dev.txt)"
+      - run: ruff check .
+      - run: ruff format --check .
+
+  # The core has to work on its own, without Qt being installed at all.
+  test-core:
+    runs-on: ubuntu-24.04
+    container: python:3.12-slim
+    steps:
+      - run: apt-get update -qq && apt-get install -y -qq --no-install-recommends git
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - run: pip install --quiet $(grep -E '^(pytest|ansible-core)==' requirements-dev.txt) ./packages/core
+      - run: pytest -q packages/core/tests
+
+  # Against a real GNOME Keyring in a private session.
+  test-keyring:
+    runs-on: ubuntu-24.04
+    container: python:3.12-slim
+    steps:
+      - run: apt-get update -qq && apt-get install -y -qq --no-install-recommends dbus dbus-daemon gnome-keyring
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - run: pip install --quiet "$(grep '^pytest==' requirements-dev.txt)" ./packages/core
+      - run: packages/core/tests/with-keyring.sh pytest -q packages/core/tests/test_keyring.py
+
+  test:
+    runs-on: ubuntu-24.04
+    strategy:
+      fail-fast: false
+      matrix:
+        # 3.12 is the floor (Ubuntu 24.04), 3.14 is what current Fedora ships.
+        python: ["3.12", "3.14"]
+    container: python:${{ matrix.python }}-slim
+    env:
+      # Containers run as root, where the web engine refuses to start with its sandbox.
+      QTWEBENGINE_DISABLE_SANDBOX: "1"
+    steps:
+      # Libraries Qt links against even with the offscreen platform, and those of its web engine.
+      - run: |
+          apt-get update -qq
+          apt-get install -y -qq --no-install-recommends libegl1 libgl1 libglib2.0-0 libfontconfig1 libdbus-1-3 libxkbcommon0 \
+            libnss3 libasound2t64 libxfixes3 libxcomposite1 libxdamage1 libxrandr2 libxtst6 libxkbfile1 libxi6 openssh-client git
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - run: pip install --quiet -r requirements-dev.txt
+      - run: pytest -q

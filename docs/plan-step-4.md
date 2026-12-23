@@ -123,7 +123,7 @@ Implementation:
 - The environment names the interpreter of its exact version, `/usr/bin/python3.12` and so on. On Debian and Ubuntu `/usr/bin/python3` comes from another package than the one the DEB depends on.
 - The DEB depends on `python3.X`, `openssh-client`, `hicolor-icon-theme` and the package of each system library, looked up with `dpkg -S` on the build system. The libraries to install there are in `deb/libraries.txt`. The version carries the system, as in `0.1.0-1~debian13`. Licences are in `/usr/share/doc/hlidskjalf` with a `copyright` file, as Debian expects.
 - `packaging/check-installed.sh` checks an installed package: version, all modules including the web engine, the app still running after 15 seconds, the bundled Trivy and Ansible and the system ssh found the way the app looks for them, and an Ansible ping to localhost. The RPM job uses it as well.
-- `.gitlab-ci.yml` builds and installs both DEBs like the RPM. Signing is described in `packaging/README.md`: Debian and Ubuntu check the signed `Release` file of an APT repository, not single DEB files.
+- The CI builds and installs both DEBs like the RPM (since package 6 in `.github/workflows/packages.yml`). Signing is described in `packaging/README.md`: Debian and Ubuntu check the signed `Release` file of an APT repository, not single DEB files.
 
 Checked:
 
@@ -136,6 +136,14 @@ Checked:
 Search for private data over the whole Git history, licence headers and `THIRD-PARTY.txt`, documentation in English (README, concept, plans, `packaging/README.md`), `SECURITY.md`, notes for contributors without a contributor agreement, CI as GitHub Actions after the pattern of the current CI. The repository `isbjorn-io/hlidskjalf` is public, step 3 is there. It is pushed after each package.
 
 Done when the CI on GitHub is green and the search finds nothing private.
+
+Implementation:
+
+- The search ran over all 32 commits: author and committer addresses, commit messages and every file of every commit, for names of customers and hosts, private addresses, paths of the home directory, private keys and tokens of OpenAI, GitLab, GitHub and AWS. It found the private keys in tests, which are placeholders, IP addresses from private and documentation ranges in made-up probe results under `example.internal`, and the name of the author in the commits, both `pyproject.toml` and the changelog of the RPM.
+- Licence headers: every source file names its licence with `SPDX-License-Identifier`, now also the shell scripts, `role.yaml`, the spec, the desktop file and the icon. The files of xterm.js keep their own licence, which is in `xterm/LICENSE`.
+- The concept and the plans of steps 1 to 3 are translated to English as `docs/concept.md` and `docs/plan-step-1.md` to `-3.md`; the German files are gone. Words quoted from the interface use the English texts of the app. The README is English as well.
+- `SECURITY.md` asks for private reports through GitHub and lists the promises a report can be about. `CONTRIBUTING.md` says that a contribution is licensed like the part it changes, with no contributor agreement, and names the rules of the code.
+- `.github/workflows/ci.yml` runs lint, the core alone, the keyring test and all tests under Python 3.12 and 3.14, each in a plain Python container as before. `.github/workflows/packages.yml` builds the RPM and both DEBs and installs each on a fresh system with `check-installed.sh`, for tags, by hand, and when something that goes into the packages changes on `main`. Actions are pinned to commits. `.gitlab-ci.yml` is removed, because the repository lives on GitHub.
 
 ### 7. Acceptance
 

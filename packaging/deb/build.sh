@@ -1,4 +1,5 @@
 #!/bin/bash
+# SPDX-License-Identifier: GPL-3.0-only
 # Builds the DEB into dist/. Needs Debian or Ubuntu with the Python version the package is
 # meant for, and the libraries in libraries.txt, so that their packages can be named:
 #   apt-get install python3-venv binutils curl git $(cat packaging/deb/libraries.txt)

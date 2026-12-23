@@ -1,4 +1,5 @@
 #!/bin/bash
+# SPDX-License-Identifier: GPL-3.0-only
 # Builds the RPM into dist/. Needs Fedora with the Python version the package is meant for:
 #   dnf install python3-pip rpm-build binutils
 set -euo pipefail

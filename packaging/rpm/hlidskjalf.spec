@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: GPL-3.0-only
 # Packs the folder that build.sh has prepared. Not meant to be built on its own.
 %global debug_package %{nil}
 %global _build_id_links none

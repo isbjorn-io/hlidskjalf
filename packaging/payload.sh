@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: GPL-3.0-only
 # Shared by rpm/build.sh and deb/build.sh, which source it from the top of the repository.
 # Prepares everything that goes below / in "$work/root" and writes the system libraries it
 # needs, one name per line, to "$work/libraries". Needs python3 with venv, binutils and curl.

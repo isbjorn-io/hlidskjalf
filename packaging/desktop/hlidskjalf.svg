@@ -1,4 +1,5 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="128" height="128" viewBox="0 0 128 128">
+  <!-- SPDX-License-Identifier: GPL-3.0-only -->
   <!-- The high seat with a view of everything: a chair and an eye. -->
   <rect x="4" y="4" width="120" height="120" rx="26" fill="#1f3a4d"/>
   <path d="M22 46Q64 8 106 46Q64 84 22 46Z" fill="#f2f5f7"/>

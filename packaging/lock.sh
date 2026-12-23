@@ -1,4 +1,5 @@
 #!/bin/bash
+# SPDX-License-Identifier: GPL-3.0-only
 # Renews the pinned versions with checksums, for every Python version a package is built for:
 # 3.12 (Ubuntu 24.04), 3.13 (Debian 13) and 3.14 (Fedora 43 and 44). Any Python 3.11 or later
 # can run it. Test the packages again afterwards.

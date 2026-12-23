@@ -1,4 +1,5 @@
 #!/bin/sh
+# SPDX-License-Identifier: Apache-2.0
 # Runs a command in a private D-Bus session with its own, empty GNOME Keyring.
 # Needs dbus-run-session and gnome-keyring-daemon.
 set -eu

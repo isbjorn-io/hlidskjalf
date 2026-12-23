@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: Apache-2.0
 # Everything that Hlidskjalf reads in a cluster. Secrets are left out on purpose,
 # because even listing them returns their contents.
 apiVersion: rbac.authorization.k8s.io/v1

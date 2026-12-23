@@ -1,4 +1,5 @@
 #!/bin/sh
+# SPDX-License-Identifier: GPL-3.0-only
 # Checks an installed package on a fresh system: the app starts, and it finds its own Ansible
 # and Trivy and the ssh of the system. Run as any user; containers are fine.
 set -eu
