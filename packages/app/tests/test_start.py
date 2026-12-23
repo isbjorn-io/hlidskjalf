@@ -44,3 +44,14 @@ def test_version_does_not_load_qt():
     done = subprocess.run([sys.executable, "-c", code], capture_output=True, text=True, timeout=30)
     assert done.returncode == 0, done.stderr
     assert done.stdout.strip() == f"Hlidskjalf {__version__}"
+
+
+def test_web_engine_without_graphics_card_unless_chosen():
+    from hlidskjalf.main import web_engine_flags
+
+    environ = {}
+    web_engine_flags(environ)
+    assert environ == {"QTWEBENGINE_CHROMIUM_FLAGS": "--disable-gpu"}
+    own = {"QTWEBENGINE_CHROMIUM_FLAGS": "--enable-gpu-rasterization"}
+    web_engine_flags(own)
+    assert own == {"QTWEBENGINE_CHROMIUM_FLAGS": "--enable-gpu-rasterization"}

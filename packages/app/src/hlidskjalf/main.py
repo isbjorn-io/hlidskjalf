@@ -4,10 +4,20 @@
 from __future__ import annotations
 
 import argparse
+import os
 import signal
-from collections.abc import Sequence
+from collections.abc import MutableMapping, Sequence
 
 from hlidskjalf import __version__
+
+# Terminal and report preview need no graphics card. With one, Chromium can hand its pictures
+# over late, for example with NVIDIA on Wayland: then every key appears half a second later.
+WEB_ENGINE_FLAGS = "--disable-gpu"
+
+
+def web_engine_flags(environ: MutableMapping[str, str]) -> None:
+    """Without the graphics card, unless the user chose own flags for Chromium."""
+    environ.setdefault("QTWEBENGINE_CHROMIUM_FLAGS", WEB_ENGINE_FLAGS)
 
 
 def main(argv: Sequence[str] | None = None) -> int:
@@ -23,6 +33,7 @@ def main(argv: Sequence[str] | None = None) -> int:
     from hlidskjalf import i18n
     from hlidskjalf.window import MainWindow
 
+    web_engine_flags(os.environ)
     # The terminal loads the web engine later, which is only possible with this set now.
     QApplication.setAttribute(Qt.ApplicationAttribute.AA_ShareOpenGLContexts)
     app = QApplication.instance() or QApplication(["hlid"])
