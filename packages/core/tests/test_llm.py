@@ -346,6 +346,11 @@ def test_a_report_summary_is_drafted_from_numbers_only():
     assert "CVE-2026-2" not in text and "disk_percent" in text
     for name in ("Kunde", "web1", "db1"):
         assert name not in text
+    assert "nothing was monitored" not in text, "a small model applied it to one server"
+    empty = report.model_copy(
+        update={"summary": summary.model_copy(update={"servers": 0, "clusters": 0})}
+    )
+    assert "nothing was monitored" in tasks.draft_summary(empty, "en")[1]["content"]
 
 
 def test_qwen3_is_told_not_to_think(setup, fake, database):
@@ -355,4 +360,5 @@ def test_qwen3_is_told_not_to_think(setup, fake, database):
     system = fake.requests[-1][2]["messages"][0]["content"]
     assert system.endswith(" /no_think") and "Use only the facts" in system
     assert ask.quick("llama3.2:1b", messages) == messages
+    assert ask.quick("qwen3:4b-instruct", messages) == messages
     assert ask.quick("qwen3:4b", messages[1:])[0] == {"role": "system", "content": "/no_think"}

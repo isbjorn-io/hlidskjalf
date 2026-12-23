@@ -31,6 +31,7 @@ CATEGORIES = {
     "repository": Text("Package source not reachable or broken"),
     "dependency": Text("Package conflict or missing dependency"),
     "lock": Text("Package manager busy or locked"),
+    "script": Text("A script of the package manager failed"),
     "space": Text("Not enough disk space"),
     "connection": Text("Connection to the server lost"),
     "permission": Text("Missing permission"),
@@ -164,7 +165,9 @@ def draft_summary(report: Report, language: str) -> list[dict[str, str]]:
     ask = (
         "Write the summary for the start of this maintenance report: one paragraph of at "
         "most six sentences for a manager. Say what was done, what is open and what is most "
-        "urgent. Use the numbers as given. If there are no servers and no clusters, say "
-        "that nothing was monitored."
+        "urgent. Use the numbers as given."
     )
+    if not summary.servers and not summary.clusters:
+        # Only then: small models apply such a sentence also where it does not fit.
+        ask += " Say that nothing was monitored."
     return [_system(language), {"role": "user", "content": "\n".join([*facts, "", ask])}]

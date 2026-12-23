@@ -1866,4 +1866,5 @@ GERMAN = {
     "Summary for the report": "Zusammenfassung für den Bericht",
     "Take over": "Übernehmen",
     "Unclear": "Unklar",
+    "A script of the package manager failed": "Ein Skript der Paketverwaltung ist gescheitert",
 }

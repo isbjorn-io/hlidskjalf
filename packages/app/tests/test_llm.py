@@ -216,6 +216,9 @@ def test_a_summary_for_the_report_is_only_used_when_taken_over(app, switched_on,
     report = switched_on.ask_report()
     until(app, lambda: report.draft.isEnabled(), seconds=60)
     assert report.draft.isVisible()
+    report.make.click()
+    assert not report.draft.isEnabled(), "not while another period is worked out"
+    until(app, lambda: report.draft.isEnabled(), seconds=60)
     report.notes.setPlainText("Eigene Notiz.")
     report.draft.click()
     (dialog,) = [w for w in app.topLevelWidgets() if isinstance(w, DraftDialog) and w.isVisible()]

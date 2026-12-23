@@ -151,6 +151,7 @@ class ReportDialog(QDialog):
 
         self.make.setEnabled(False)
         self.save.setEnabled(False)
+        self.draft.setEnabled(False)  # a draft must be about the period that is shown
         self.problem.setText(tr("The report is being worked out…"))
         self.background.run(work, self._made, self._error)
 

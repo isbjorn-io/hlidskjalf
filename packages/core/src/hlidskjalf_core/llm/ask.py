@@ -57,8 +57,9 @@ def clean(text: str, secrets: Iterable[str]) -> str:
 
 def quick(model: str, messages: list[dict[str, str]]) -> list[dict[str, str]]:
     """Qwen3 thinks before it answers unless told not to: minutes on a processor, and the
-    facts it needs are in the request anyway."""
-    if not model.lower().startswith("qwen3") or not messages:
+    facts it needs are in the request anyway. Its instruct models do not think at all."""
+    name = model.lower()
+    if not name.startswith("qwen3") or "instruct" in name or not messages:
         return messages
     first, *rest = messages
     if first["role"] != "system":

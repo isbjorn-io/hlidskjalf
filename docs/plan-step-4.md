@@ -20,7 +20,7 @@ One maintenance report per workspace and period as HTML, PDF and JSON. An LLM of
 - Report design in `workspace.yaml`: company name, logo file, one accent colour. Language German or English per report.
 - The LLM is switched on per workspace and off by default: an OpenAI-compatible address and a model in `workspace.yaml`, a token in the keyring. Any such service can be used, local, self-hosted or in the cloud, on the responsibility of whoever sets up the workspace. Requests go to that address only and never contain credentials. Values that look like secrets are filtered out before.
 - Without an LLM everything stays usable. If it does not answer or answers too late, the app says so, and the report is made anyway.
-- For tests and acceptance the LLM is Ollama with `qwen3:4b`, started as a separate `ollama serve` on a free port with its models under `~/.cache/hlidskjalf-dev`.
+- For tests and acceptance the LLM is Ollama, started as a separate `ollama serve` on a free port with its models under `~/.cache/hlidskjalf-dev`: `qwen3:4b` during development, `qwen3:4b-instruct` for the acceptance, see package 7.
 - Documentation is English. The user interface stays German and English.
 
 ## Work packages
@@ -148,6 +148,25 @@ Implementation:
 ### 7. Acceptance
 
 The kTLS case through to the report in two workspaces, one of them production, with a report text from the local model. Packages installed and started on Fedora, Ubuntu and Debian.
+
+Changes found by the acceptance:
+
+- While a report for another period was worked out, the button for a summary stayed enabled and would have drafted for the period shown before. It is now disabled until the new report is there.
+- The request for a summary told the model to say that nothing was monitored if there were no servers and no clusters. A small model applied that also to one server. The sentence is now only sent when it applies.
+- A failed update can end in a script of the package manager, a hook or a maintainer script. There was no category for that, and the model chose "missing permission". The category "A script of the package manager failed" is new.
+- `qwen3:4b` thinks before it answers, also with `/no_think`, and on the processor that varied between under one and over five minutes for the same request. The instruct model of the same size does not think. Models whose name contains "instruct" no longer get `/no_think`.
+
+Checked on 2026-12-23 through the user interface only, with a script that operates the buttons, fields and dialogs of the app as in step 3. Outside the app ran the VMs, the workspaces with their inventory, and a failing hook of apt for one update. Both servers were VMs with Debian 13 and kernel 6.12.38. The LLM was `qwen3:4b-instruct` in Ollama on this computer, on the processor, switched on in the settings of each workspace.
+
+- Test environment: connection test in 0.3 seconds. The explanation of CVE-2026-145930 came after 17 seconds and kept to the facts except that it called the EPSS value of 0.6% a high probability. Module `tls` blocked. Then the update of the kernel with a hook of apt that fails: the change ended as failed with exit code 100, and the follow-up named the kernel packages as not updated. The classification came after 13 seconds: "A script of the package manager failed", with a fitting explanation. Hook removed, update with restart: 6.12.122 running, block removed by the app, the CVE no longer in the list.
+- An earlier attempt held the lock of dpkg during the update. The check right before the update found it, and the app left the server untouched ("not cleared by the checks"). Without the output of a failed update the app offers no classification, which is right.
+- Production: the same without the failure, every approval only with the name of the workspace.
+- Reports for the day, made in the report dialog: test environment with three changes (block, failed update, update with restart) and production with two. 9647 fixed vulnerabilities in each, all confirmed by the follow-up, CVE-2026-145930 among them and no longer open. 1837 open, two of them exploited, three things not checked. Saved as PDF (9 pages), HTML and JSON.
+- The summaries of `qwen3:4b-instruct` came after about 20 seconds and changed nothing until taken over. Both had mistakes: in the test environment "2 changes, 2 done and 1 failed", in production the 9647 fixed vulnerabilities as "potentially exploitable". The same request to `gpt-6.2-sol` gave a correct summary in 4 seconds. A model of 4B parameters is enough to explain and classify, a summary of numbers needs checking or a larger model.
+- The requests were recorded in each workspace with task, model, duration and outcome, without texts.
+- Packages: the RPM on Fedora 44 and the DEBs on Ubuntu 24.04 and Debian 13, each installed on a fresh system by the CI on GitHub and checked with `check-installed.sh`: the app starts and finds its Trivy and Ansible.
+
+Not checked: the packages on a real desktop instead of a container, the drafts in English, and an LLM on a graphics card.
 
 ## Order
 
