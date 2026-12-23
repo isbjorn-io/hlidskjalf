@@ -10,6 +10,7 @@ from hlidskjalf_core.change.models import Plan, Preflight
 from hlidskjalf_core.credentials import (
     GITLAB,
     KINDS,
+    LLM,
     REGISTRY,
     entry_name,
     gitlab_entry,
@@ -19,7 +20,7 @@ from hlidskjalf_core.credentials import (
 )
 from hlidskjalf_core.inventory import Host, ImportResult
 from hlidskjalf_core.rating.thresholds import Limit, Thresholds
-from hlidskjalf_core.workspace import Workspace
+from hlidskjalf_core.workspace import LlmSettings, Workspace
 from pydantic import ValidationError
 from PySide6.QtCore import QLocale, Qt, Signal
 from PySide6.QtGui import QShowEvent
@@ -197,7 +198,7 @@ class CredentialsDialog(_Dialog):
             )
         )
         self.kind = QComboBox()
-        for kind in (*KINDS, REGISTRY, GITLAB):
+        for kind in (*KINDS, REGISTRY, GITLAB, LLM):
             self.kind.addItem(_kind_text(kind), kind)
         self.scope = QComboBox()
         self.scope.addItem(tr("All servers"), {})
@@ -225,7 +226,8 @@ class CredentialsDialog(_Dialog):
                     "A registry login is used to examine private images, also those in clusters. "
                     "Logins in the cluster itself are never read. A GitLab token is used to read "
                     "open merge requests for applications in clusters and to open new ones. "
-                    "Reading needs the scope read_api, opening merge requests the scope api."
+                    "Reading needs the scope read_api, opening merge requests the scope api. "
+                    "An LLM token is only needed if the LLM asks for one."
                 )
             )
         )
@@ -267,14 +269,18 @@ class CredentialsDialog(_Dialog):
     def _gitlab_chosen(self) -> bool:
         return self.kind.currentData() == GITLAB
 
+    def _llm_chosen(self) -> bool:
+        return self.kind.currentData() == LLM
+
     def _kind_changed(self) -> None:
-        registry, gitlab = self._registry_chosen(), self._gitlab_chosen()
-        self.form.setRowVisible(self.scope, not (registry or gitlab))
+        registry, gitlab, llm = self._registry_chosen(), self._gitlab_chosen(), self._llm_chosen()
+        self.form.setRowVisible(self.scope, not (registry or gitlab or llm))
         self.form.setRowVisible(self.registry, registry or gitlab)
         self.form.setRowVisible(self.username, registry)
         self.form.setRowVisible(self.address, gitlab)
         self.form.labelForField(self.registry).setText(tr("Server:") if gitlab else tr("Registry:"))
-        self.form.labelForField(self.password).setText(tr("Token:") if gitlab else tr("Password:"))
+        token = gitlab or llm
+        self.form.labelForField(self.password).setText(tr("Token:") if token else tr("Password:"))
         if gitlab:
             self.registry.setPlaceholderText(tr("as in the URLs of the repositories"))
         else:
@@ -301,6 +307,8 @@ class CredentialsDialog(_Dialog):
         elif self._gitlab_chosen():
             name = gitlab_entry(self.registry.text().strip())
             value = gitlab_value(self.password.text(), self.address.text().strip())
+        elif self._llm_chosen():
+            name, value = LLM, self.password.text()
         else:
             name = entry_name(self.kind.currentData(), **self.scope.currentData())
             value = self.password.text()
@@ -318,11 +326,14 @@ def _kind_text(kind: str) -> str:
         "sudo": tr("sudo password"),
         REGISTRY: tr("Registry login"),
         GITLAB: tr("GitLab token"),
+        LLM: tr("LLM token"),
     }
     return texts.get(kind, kind)
 
 
 def _entry_text(name: str) -> str:
+    if name == LLM:
+        return _kind_text(LLM)
     kind, _, scope = name.partition(":")
     if kind in (REGISTRY, GITLAB) and scope:
         return f"{_kind_text(kind)}: {scope}"
@@ -338,6 +349,8 @@ def _entry_text(name: str) -> str:
 
 class SettingsDialog(_Dialog):
     """Everything in workspace.yaml that is meant to be changed by hand."""
+
+    test_requested = Signal(object)
 
     def __init__(self, workspace: Workspace, parent: QWidget | None = None) -> None:
         super().__init__(tr("Settings"), parent)
@@ -358,6 +371,48 @@ class SettingsDialog(_Dialog):
         form.addRow(tr("Query every:"), self.interval)
         form.addRow(tr("Keep measurements for:"), self.retention)
         self.body.addLayout(form)
+
+        llm = config.llm
+        self.llm_enabled = QCheckBox(tr("Use an LLM"))
+        self.llm_enabled.setChecked(llm.enabled)
+        self.llm_url, self.llm_model = QLineEdit(llm.url), QLineEdit(llm.model)
+        self.llm_url.setPlaceholderText("http://localhost:11434/v1")
+        self.llm_model.setPlaceholderText("qwen3:4b")
+        self.llm_timeout = QSpinBox()
+        self.llm_timeout.setRange(5, 600)
+        self.llm_timeout.setValue(llm.timeout_seconds)
+        self.llm_timeout.setSuffix(" " + tr("seconds"))
+        self.llm_test = QPushButton(tr("Test connection"))
+        self.llm_test.setAutoDefault(False)
+        self.llm_test.clicked.connect(lambda: self.test_requested.emit(self.llm_settings()))
+        self.llm_result = plain_label("")
+        about = plain_label(
+            tr(
+                "The LLM explains vulnerabilities, classifies failed updates and drafts report "
+                "texts. It decides nothing and changes nothing. Any service with an "
+                "OpenAI-compatible API can be used, local, self-hosted or in the cloud. With a "
+                "cloud service the requests leave your network, with names and versions of "
+                "your servers. Passwords and tokens are taken out of every request. Plain http "
+                "only goes to this computer or a private network. A token, if needed, is "
+                "entered under Credentials."
+            )
+        )
+        llm_form = QFormLayout()
+        llm_form.addRow("", self.llm_enabled)
+        llm_form.addRow(tr("Address:"), self.llm_url)
+        llm_form.addRow(tr("Model:"), self.llm_model)
+        llm_form.addRow(tr("Wait at most:"), self.llm_timeout)
+        test_row = QHBoxLayout()
+        test_row.addWidget(self.llm_test)
+        test_row.addWidget(self.llm_result, 1)
+        llm_form.addRow("", test_row)
+        title = plain_label(tr("LLM"))
+        font = title.font()
+        font.setBold(True)
+        title.setFont(font)
+        self.body.addWidget(title)
+        self.body.addWidget(about)
+        self.body.addLayout(llm_form)
 
         self.limits: dict[str, tuple[QLineEdit, QLineEdit]] = {}
         self.ages: dict[str, QLineEdit] = {}
@@ -392,6 +447,7 @@ class SettingsDialog(_Dialog):
         self.body.addWidget(self.buttons)
         for field in self.findChildren(QLineEdit):
             field.textChanged.connect(self._validate)
+        self.llm_enabled.toggled.connect(self._validate)
         self._validate()
 
     def _restore(self) -> None:
@@ -419,7 +475,21 @@ class SettingsDialog(_Dialog):
             "interval_minutes": self.interval.value(),
             "retention_days": self.retention.value(),
             "thresholds": self.thresholds(),
+            "llm": self.llm_settings(),
         }
+
+    def llm_settings(self) -> LlmSettings:
+        return LlmSettings(
+            enabled=self.llm_enabled.isChecked(),
+            url=self.llm_url.text().strip(),
+            model=self.llm_model.text().strip(),
+            timeout_seconds=self.llm_timeout.value(),
+        )
+
+    def show_test(self, text: str, ok: bool) -> None:
+        self.llm_result.setText(text)
+        self.llm_result.setStyleSheet("" if ok else "color: #a40000;")
+        self.llm_test.setEnabled(True)
 
     def _validate(self) -> None:
         problem = ""
@@ -431,6 +501,11 @@ class SettingsDialog(_Dialog):
             problem = tr("Please check: {names}", names=", ".join(dict.fromkeys(wrong)))
         except ValueError:
             problem = tr("Please enter numbers only.")
+        url = self.llm_url.text().strip()
+        if url and not url.startswith(("http://", "https://")):
+            problem = tr("The address of the LLM must start with http:// or https://.")
+        elif self.llm_enabled.isChecked() and not (url and self.llm_model.text().strip()):
+            problem = tr("The LLM needs an address and a model.")
         self.problem.setText(problem)
         self.ok.setEnabled(not problem and bool(self.name.text().strip()))
 

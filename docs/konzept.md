@@ -98,7 +98,7 @@ Workarounds haben einen eigenen Zustand: „abgemildert, wartet auf Fix“. Ist 
 
 ### LLM
 
-Nur lokal oder selbst gehostet über eine OpenAI-kompatible Schnittstelle, pro Arbeitsbereich einzuschalten. Aufgaben: CVE erklären, fehlgeschlagene Updates einordnen, Berichtstexte entwerfen. Ohne LLM bleibt die App voll nutzbar.
+Jedes LLM mit OpenAI-kompatibler Schnittstelle, lokal, selbst gehostet oder als Cloud-Dienst, nach Wahl und auf Verantwortung dessen, der den Arbeitsbereich einrichtet. Pro Arbeitsbereich einzuschalten, voreingestellt aus. Passwörter und Tokens werden vor jeder Anfrage entfernt, unverschlüsseltes HTTP geht nur an den eigenen Rechner oder ins private Netz. Aufgaben: CVE erklären, fehlgeschlagene Updates einordnen, Berichtstexte entwerfen. Ohne LLM bleibt die App voll nutzbar.
 
 ### Bericht
 
@@ -127,7 +127,7 @@ Der Fall CVE-2026-145930 (kTLS) läuft über zwei Arbeitsbereiche vollständig d
 
 ## Nicht enthalten
 
-Teamserver, Weboberfläche, Cloud-LLMs, freier LLM-Chat, Änderungen ohne Freigabe, Mailversand von Berichten, Verwaltung von Active Directory, Exchange, SQL Server und Hyper-V.
+Teamserver, Weboberfläche, freier LLM-Chat, Änderungen ohne Freigabe, Mailversand von Berichten, Verwaltung von Active Directory, Exchange, SQL Server und Hyper-V.
 
 Später möglich: Audit-Nachweis, externe Passwortspeicher, RKE2, Flatpak.
 

@@ -26,6 +26,8 @@ from hlidskjalf_core.workspace import WORKSPACE_FILE, Workspace
 KINDS = ("ssh", "sudo")
 REGISTRY = "registry"
 GITLAB = "gitlab"
+# The token of the LLM, if it needs one. One per workspace.
+LLM = "llm"
 # Where an image without a registry in its name comes from.
 DOCKER_HUB = "docker.io"
 

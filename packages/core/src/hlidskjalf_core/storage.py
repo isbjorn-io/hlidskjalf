@@ -84,6 +84,23 @@ MIGRATIONS = (
     CREATE TRIGGER merge_plans_are_final BEFORE UPDATE ON merge_plans
     BEGIN SELECT RAISE(ABORT, 'a plan cannot be changed'); END;
     """,
+    # Every request to an LLM: what for, where to and how it went. Never the texts.
+    """
+    CREATE TABLE llm_requests (
+        id INTEGER PRIMARY KEY,
+        at TEXT NOT NULL,
+        task TEXT NOT NULL,
+        address TEXT NOT NULL,
+        model TEXT NOT NULL,
+        sent INTEGER NOT NULL,
+        received INTEGER NOT NULL,
+        seconds REAL NOT NULL,
+        outcome TEXT NOT NULL,
+        problem TEXT NOT NULL
+    );
+    CREATE TRIGGER llm_requests_are_final BEFORE UPDATE ON llm_requests
+    BEGIN SELECT RAISE(ABORT, 'the protocol cannot be changed'); END;
+    """,
 )
 # Entries of the protocol that are written together with the job.
 START, RESULT = "start", "result"
@@ -338,6 +355,30 @@ class Database:
         )
         return [row[0] for row in rows]
 
+    # --- requests to an LLM ---------------------------------------------------------------
+
+    def add_llm_request(self, moment: dt.datetime, **entry: Any) -> None:
+        """task, address, model, sent and received (characters), seconds, outcome, problem."""
+        self._connection.execute(
+            "INSERT INTO llm_requests (at, task, address, model, sent, received, seconds, "
+            "outcome, problem) VALUES (:at, :task, :address, :model, :sent, :received, "
+            ":seconds, :outcome, :problem)",
+            {"at": _stamp(moment), **entry},
+        )
+
+    def llm_requests(self, limit: int = 100) -> list[dict[str, Any]]:
+        """Newest first."""
+        cursor = self._connection.execute(
+            "SELECT at, task, address, model, sent, received, seconds, outcome, problem "
+            "FROM llm_requests ORDER BY id DESC LIMIT ?",
+            (limit,),
+        )
+        names = [column[0] for column in cursor.description]
+        found = [dict(zip(names, row, strict=True)) for row in cursor]
+        for entry in found:
+            entry["at"] = dt.datetime.fromisoformat(entry["at"])
+        return found
+
     @contextlib.contextmanager
     def _transaction(self) -> Iterator[None]:
         self._connection.execute("BEGIN IMMEDIATE")
@@ -384,6 +425,7 @@ class Database:
                 "WHERE kind IN ('merge_approval', 'direct_approval'))",
                 (limit,),
             )
+            self._connection.execute("DELETE FROM llm_requests WHERE at < ?", (limit,))
         return self._connection.execute(
             "DELETE FROM snapshots WHERE collected_at < ? OR (collected_at < ? AND EXISTS ("
             "SELECT 1 FROM snapshots AS later WHERE later.host = snapshots.host "

@@ -1292,20 +1292,6 @@ GERMAN = {
     ),
     "Origin": "Herkunft",
     "Owner unclear: {count} ({names})": "Verwalter unklar: {count} ({names})",
-    "Passwords are stored in the keyring of this computer. The workspace folder "
-    "only contains the names of the entries. SSH keys need no entry here. A "
-    "registry login is used to examine private images, also those in clusters. "
-    "Logins in the cluster itself are never read. A GitLab token is used to read "
-    "open merge requests for applications in clusters and to open new ones. "
-    "Reading needs the scope read_api, opening merge requests the scope api.": (
-        "Passwörter liegen im Schlüsselbund dieses Rechners. Im Ordner des "
-        "Arbeitsbereichs stehen nur die Namen der Einträge. SSH-Schlüssel brauchen hier"
-        " keinen Eintrag. Mit einer Registry-Anmeldung werden private Images "
-        "untersucht, auch die in Clustern. Anmeldedaten im Cluster selbst werden nie "
-        "gelesen. Mit einem GitLab-Token liest die App offene Merge Requests zu "
-        "Anwendungen in Clustern und öffnet neue. Zum Lesen reicht der Bereich "
-        "read_api, zum Öffnen von Merge Requests braucht es api."
-    ),
     "Server:": "Server:",
     "Token:": "Token:",
     "as in the URLs of the repositories": "wie in den URLs der Repositories",
@@ -1782,4 +1768,81 @@ GERMAN = {
     "planned, not confirmed": "geplant, nicht bestätigt",
     "reachable from the internet": "aus dem Internet erreichbar",
     "restarted": "neu gestartet",
+    "Asking the LLM…": "Das LLM wird gefragt…",
+    "LLM": "LLM",
+    "LLM token": "LLM-Token",
+    "Model:": "Modell:",
+    "No LLM is switched on for this workspace.": (
+        "Für diesen Arbeitsbereich ist kein LLM eingeschaltet."
+    ),
+    "Passwords are stored in the keyring of this computer. The workspace folder "
+    "only contains the names of the entries. SSH keys need no entry here. A "
+    "registry login is used to examine private images, also those in clusters. "
+    "Logins in the cluster itself are never read. A GitLab token is used to read "
+    "open merge requests for applications in clusters and to open new ones. Reading"
+    " needs the scope read_api, opening merge requests the scope api. An LLM token "
+    "is only needed if the LLM asks for one.": (
+        "Passwörter liegen im Schlüsselbund dieses Rechners. Im Ordner des "
+        "Arbeitsbereichs stehen nur die Namen der Einträge. SSH-Schlüssel brauchen hier"
+        " keinen Eintrag. Mit einer Registry-Anmeldung werden private Images "
+        "untersucht, auch die in Clustern. Anmeldedaten im Cluster selbst werden nie "
+        "gelesen. Mit einem GitLab-Token liest die App offene Merge Requests zu "
+        "Anwendungen in Clustern und öffnet neue. Zum Lesen reicht der Bereich "
+        "read_api, zum Öffnen von Merge Requests braucht es api. Ein LLM-Token ist nur "
+        "nötig, wenn das LLM eines verlangt."
+    ),
+    "Test connection": "Verbindung testen",
+    "The LLM answered in {seconds} seconds with {model}.": (
+        "Das LLM hat in {seconds} Sekunden mit {model} geantwortet."
+    ),
+    "The LLM answered with an error: {status}": (
+        "Das LLM hat mit einem Fehler geantwortet: {status}"
+    ),
+    "The LLM did not answer within {seconds} seconds.": (
+        "Das LLM hat nicht innerhalb von {seconds} Sekunden geantwortet."
+    ),
+    "The LLM does not know this address or model (404). The address usually ends with /v1.": (
+        "Das LLM kennt diese Adresse oder dieses Modell nicht (404). Die Adresse endet "
+        "meist auf /v1."
+    ),
+    "The LLM does not offer the model {model}. It offers: {models}": (
+        "Das LLM bietet das Modell {model} nicht an. Es bietet: {models}"
+    ),
+    "The LLM gave an empty answer.": "Das LLM hat leer geantwortet.",
+    "The LLM is not reachable: {reason}": "Das LLM ist nicht erreichbar: {reason}",
+    "The LLM needs an address and a model.": "Das LLM braucht eine Adresse und ein Modell.",
+    "The LLM refused the token ({status}).": "Das LLM hat den Token abgelehnt ({status}).",
+    "The address of the LLM must not contain a login, query or fragment.": (
+        "Die Adresse des LLM darf keine Anmeldung, Abfrage oder Sprungmarke enthalten."
+    ),
+    "The address of the LLM must start with http:// or https://.": (
+        "Die Adresse des LLM muss mit http:// oder https:// beginnen."
+    ),
+    "The answer of the LLM is unreadable.": "Die Antwort des LLM ist nicht lesbar.",
+    "Wait at most:": "Höchstens warten:",
+    "seconds": "Sekunden",
+    "{host} is not on this computer or in a private network. Use https:// for it.": (
+        "{host} liegt weder auf diesem Rechner noch im privaten Netz. Nutze dafür https://."
+    ),
+    "The LLM answered in {seconds} seconds with {model}. Requests leave this "
+    "computer and the private network for {host}.": (
+        "Das LLM hat in {seconds} Sekunden mit {model} geantwortet. Die Anfragen "
+        "verlassen diesen Rechner und das private Netz in Richtung {host}."
+    ),
+    "The LLM explains vulnerabilities, classifies failed updates and drafts report "
+    "texts. It decides nothing and changes nothing. Any service with an OpenAI-"
+    "compatible API can be used, local, self-hosted or in the cloud. With a cloud "
+    "service the requests leave your network, with names and versions of your "
+    "servers. Passwords and tokens are taken out of every request. Plain http only "
+    "goes to this computer or a private network. A token, if needed, is entered "
+    "under Credentials.": (
+        "Das LLM erklärt Schwachstellen, ordnet fehlgeschlagene Updates ein und "
+        "entwirft Berichtstexte. Es entscheidet nichts und ändert nichts. Nutzbar ist "
+        "jeder Dienst mit OpenAI-kompatibler Schnittstelle, lokal, selbst gehostet oder"
+        " in der Cloud. Bei einem Cloud-Dienst verlassen die Anfragen dein Netz, mit "
+        "Namen und Versionen deiner Server. Passwörter und Tokens werden vor jeder "
+        "Anfrage entfernt. Unverschlüsseltes http geht nur an diesen Rechner oder ins "
+        "private Netz. Ein Token, falls nötig, wird unter Zugangsdaten eingetragen."
+    ),
+    "Use an LLM": "LLM nutzen",
 }

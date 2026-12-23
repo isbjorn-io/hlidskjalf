@@ -31,6 +31,18 @@ class ReportDesign(BaseModel):
     color: Annotated[str, StringConstraints(pattern=r"^#[0-9a-fA-F]{6}$")] = "#1f4e79"
 
 
+class LlmSettings(BaseModel):
+    """A local or self-hosted LLM with an OpenAI-compatible API. A token is in the keyring."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    enabled: StrictBool = False
+    # Including the version, as in http://localhost:11434/v1
+    url: Annotated[str, StringConstraints(strip_whitespace=True, max_length=500)] = ""
+    model: Annotated[str, StringConstraints(strip_whitespace=True, max_length=200)] = ""
+    timeout_seconds: int = Field(default=120, ge=5, le=600)
+
+
 class WorkspaceConfig(BaseModel):
     """Contents of workspace.yaml.
 
@@ -50,6 +62,7 @@ class WorkspaceConfig(BaseModel):
     # Names of keyring entries this workspace expects. Never the values.
     secrets: list[Name] = Field(default_factory=list)
     report: ReportDesign = Field(default_factory=ReportDesign)
+    llm: LlmSettings = Field(default_factory=LlmSettings)
 
 
 @dataclass(frozen=True)
@@ -104,7 +117,15 @@ def save_settings(workspace: Workspace, **settings: Any) -> Workspace:
     file = YamlFile(workspace.root / WORKSPACE_FILE)
     thresholds: Thresholds | None = settings.pop("thresholds", None)
     for key, value in settings.items():
-        if getattr(workspace.config, key) != value:
+        if isinstance(value, BaseModel):
+            # Only what differs from the default, so that the file stays short.
+            if getattr(workspace.config, key) != value:
+                written = value.model_dump(exclude_defaults=True)
+                if written:
+                    file.data[key] = written
+                else:
+                    file.data.pop(key, None)
+        elif getattr(workspace.config, key) != value:
             file.data[key] = value
     if thresholds is not None:
         written = file.data.get("thresholds") or {}

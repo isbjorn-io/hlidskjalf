@@ -4,7 +4,7 @@ Status: 2026-12-23
 
 ## Result
 
-One maintenance report per workspace and period as HTML, PDF and JSON. A local or self-hosted LLM helps with texts. DEB packages for Ubuntu 24.04 and Debian 13. A repository that is public. There are no new interventions in servers or clusters.
+One maintenance report per workspace and period as HTML, PDF and JSON. An LLM of the user's choice helps with texts. DEB packages for Ubuntu 24.04 and Debian 13. A repository that is public. There are no new interventions in servers or clusters.
 
 ## Existing parts
 
@@ -18,7 +18,7 @@ One maintenance report per workspace and period as HTML, PDF and JSON. A local o
 - Every number and every rating in the report is worked out by code. The LLM only drafts texts, marked as drafts, and the user takes them over or changes them.
 - PDF through QtWebEngine (`printToPdf`). No further program.
 - Report design in `workspace.yaml`: company name, logo file, one accent colour. Language German or English per report.
-- The LLM is switched on per workspace and off by default: an OpenAI-compatible address and a model in `workspace.yaml`, a token in the keyring. Requests go to that address only and never contain credentials. Values that look like secrets are filtered out before.
+- The LLM is switched on per workspace and off by default: an OpenAI-compatible address and a model in `workspace.yaml`, a token in the keyring. Any such service can be used, local, self-hosted or in the cloud, on the responsibility of whoever sets up the workspace. Requests go to that address only and never contain credentials. Values that look like secrets are filtered out before.
 - Without an LLM everything stays usable. If it does not answer or answers too late, the app says so, and the report is made anyway.
 - For tests and acceptance the LLM is Ollama with `qwen3:4b`, started as a separate `ollama serve` on a free port with its models under `~/.cache/hlidskjalf-dev`.
 - Documentation is English. The user interface stays German and English.
@@ -73,6 +73,19 @@ Checked:
 Settings, connection test, time limit, filter for secrets, a protocol entry for every request without the content of the answer. Tested against a fake server and with Ollama and `qwen3:4b`.
 
 Done when a request that cannot be answered leaves the app fully usable and no request contains a password.
+
+Implementation:
+
+- `workspace.yaml` takes the LLM under `llm`: `enabled`, `url` (with the version, as in `http://localhost:11434/v1`), `model` and `timeout_seconds` (5 to 600, 120 by default). Only values that differ from the default are written. A token, if the LLM wants one, is the keyring entry `llm`, entered under Credentials.
+- Addresses: `http` or `https` without login, query or fragment. Plain HTTP only to this computer or a private network, so a request with names of servers never crosses the internet unencrypted. Cloud services such as OpenAI, Anthropic, Mistral or Google can be used through their OpenAI-compatible endpoints. The connection test says when requests leave this computer and the private network. A proxy from the environment is not used.
+- `llm/client.py` speaks the OpenAI chat API without further libraries: list the models, ask with a time limit. It sets no temperature, because some services refuse every value but their default. Text that a model writes between `<think>` tags is dropped.
+- `llm/ask.py` takes every password and token of the workspace out of each message, also those inside registry and GitLab logins, and then applies the patterns that already clean the output of servers. Every request goes into the new table `llm_requests`: time, task, address, model, characters sent and received, duration, outcome and the reason of a failure. Never the texts. The table expires with the retention period.
+- The settings have a section for the LLM with a connection test. The test runs in its own background queue: it lists the models, checks that the chosen one is there, and asks for one word. A service that lists no models is only asked. The test saves nothing.
+
+Checked:
+
+- Tests against a fake OpenAI server: allowed and refused addresses, a service without a list of models, the note on requests that leave the network, the token as bearer, model missing, no password, registry login, token or private key in the request, the protocol without texts, a failed request recorded, nothing sent while switched off, a slow and an absent LLM, a proxy in the environment ignored.
+- Against Ollama 0.12 with `qwen3:4b` on this computer, which runs on the processor only: the connection test took about 9 seconds, a short question about 55 to 85 seconds. Asked about CVE-2026-145930 without further facts, the model claimed the CVE does not exist and took TLS for thread-local storage. The tasks in package 4 therefore give the model the facts from the app and ask it to stay within them.
 
 ### 4. LLM tasks
 

@@ -29,10 +29,11 @@ from hlidskjalf_core.direct import run as direct_run
 from hlidskjalf_core.errors import HlidError
 from hlidskjalf_core.gitops import plan as merge_plans
 from hlidskjalf_core.gitops import run as merge_run
+from hlidskjalf_core.llm import ask as llm_ask
 from hlidskjalf_core.nodes import left
 from hlidskjalf_core.registry import Registry
 from hlidskjalf_core.secrets import SecretServiceStore, SecretStore, missing
-from hlidskjalf_core.workspace import Workspace
+from hlidskjalf_core.workspace import LlmSettings, Workspace
 from PySide6.QtCore import QFile, QFileSystemWatcher, Qt, QTimer
 from PySide6.QtGui import QCloseEvent
 from PySide6.QtWidgets import (
@@ -84,6 +85,7 @@ class MainWindow(QMainWindow):
         # Changes in clusters wait for the rollout, for minutes. Nothing else waits for them.
         self._direct = Background(self)
         self._direct_cancel = threading.Event()
+        self._llm = Background(self)
         self.collector = Collector(self.registry, self.secrets, self)
         self.changer = Changer(self.registry, self.secrets, self)
         self._minutes_left = 0
@@ -438,8 +440,24 @@ class MainWindow(QMainWindow):
 
     def _ask_settings(self) -> None:
         dialog = SettingsDialog(self.workspace, self)
+        dialog.test_requested.connect(lambda settings: self.test_llm(dialog, settings))
         if dialog.exec():
             self.save_settings(dialog.settings())
+
+    def test_llm(self, dialog: SettingsDialog, settings: LlmSettings) -> None:
+        """Runs beside everything else: an LLM may take its time."""
+        current, store = self.workspace, self.secrets
+        dialog.llm_test.setEnabled(False)
+        dialog.llm_result.setText(tr("Asking the LLM…"))
+
+        def alive() -> bool:
+            return shiboken6.isValid(dialog)
+
+        self._llm.run(
+            lambda: llm_ask.test(settings, llm_ask.token(current, store)),
+            lambda text: alive() and dialog.show_test(say(text), True),
+            lambda error: alive() and dialog.show_test(explain(error), False),
+        )
 
     def save_settings(self, settings: dict[str, Any]) -> None:
         current = self.workspace

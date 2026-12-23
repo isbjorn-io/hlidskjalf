@@ -53,3 +53,7 @@ class ClusterError(HlidError):
     def __init__(self, template: str, *, kind: str = "", **params: object) -> None:
         super().__init__(template, **params)
         self.kind = kind
+
+
+class LlmError(HlidError):
+    """The LLM cannot be asked, or did not answer."""
