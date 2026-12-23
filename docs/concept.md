@@ -64,6 +64,8 @@ When an inventory is imported, the app leaves out values that look like credenti
 ## Credentials
 
 - SSH runs through the system's OpenSSH with `~/.ssh/config`, agent, jump hosts and hardware keys. The app does not store private keys.
+- When a server is added, the place of its private key can be given. It goes into the inventory as `ansible_ssh_private_key_file`, below the home folder as `~/…`. The app checks that the file exists, is not the public key and is readable only by its owner, but it never reads the key.
+- The nodes of a cluster can be added as servers, with one user, port and key for all of them, to update their packages and kernel by SSH. The internal address of each node is suggested. Nodes that already are servers, matched by name or address, and nodes that are not Linux are not offered.
 - kubeconfigs are remembered as path and context, not copied.
 - Passwords and tokens are kept in the desktop keyring (Secret Service).
 - Access is encapsulated so that external stores can be added later.

@@ -216,6 +216,19 @@ def _node(item: dict) -> Node:
                 if entry.get("address")
             }
         ),
+        internal=_address(item, "InternalIP"),
+        external=_address(item, "ExternalIP"),
+    )
+
+
+def _address(item: dict, kind: str) -> str:
+    return next(
+        (
+            str(entry["address"])
+            for entry in item["status"].get("addresses") or ()
+            if entry.get("type") == kind and entry.get("address")
+        ),
+        "",
     )
 
 

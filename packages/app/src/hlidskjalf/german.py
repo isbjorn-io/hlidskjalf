@@ -1867,4 +1867,37 @@ GERMAN = {
     "Take over": "Übernehmen",
     "Unclear": "Unklar",
     "A script of the package manager failed": "Ein Skript der Paketverwaltung ist gescheitert",
+    "Add nodes as servers…": "Nodes als Server hinzufügen…",
+    "Add nodes of {cluster} as servers": "Nodes von {cluster} als Server hinzufügen",
+    "Choose private SSH key": "Privaten SSH-Schlüssel wählen",
+    "Not a Linux node ({os}).": "Kein Linux-Node ({os}).",
+    "Note": "Hinweis",
+    "Others can read the key {path}, so SSH does not use it. chmod 600 with the "
+    "path of the key restricts it to its owner.": (
+        "Andere können den Schlüssel {path} lesen, deshalb verwendet SSH ihn nicht. "
+        "chmod 600 mit dem Pfad des Schlüssels beschränkt ihn auf seinen Besitzer."
+    ),
+    "SSH key:": "SSH-Schlüssel:",
+    "The name cannot be used as the name of a server.": (
+        "Der Name taugt nicht als Name eines Servers."
+    ),
+    "The same user, port and key apply to every node chosen. Fields left empty are "
+    "taken from the SSH configuration. The cluster itself is not changed.": (
+        "Benutzer, Port und Schlüssel gelten für alle gewählten Nodes. Leere Felder "
+        "kommen aus der SSH-Konfiguration. Am Cluster selbst ändert sich nichts."
+    ),
+    "Then their packages and kernel can be updated by SSH, one node after another.": (
+        "Dann lassen sich ihre Pakete und ihr Kernel per SSH aktualisieren, ein Node "
+        "nach dem anderen."
+    ),
+    "There is no key at {path}.": "Unter {path} liegt kein Schlüssel.",
+    "already the server {name}": "schon der Server {name}",
+    "control plane": "Control Plane",
+    "from the SSH configuration or the agent": "aus der SSH-Konfiguration oder dem Agent",
+    "{path} is a public key. The private key has the same name without .pub.": (
+        "{path} ist ein öffentlicher Schlüssel. Der private hat denselben Namen ohne .pub."
+    ),
+    "“{value}” is not a valid path for a key.": (
+        "„{value}“ ist kein gültiger Pfad für einen Schlüssel."
+    ),
 }

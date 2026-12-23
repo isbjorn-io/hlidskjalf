@@ -50,7 +50,12 @@ from PySide6.QtWidgets import (
 from hlidskjalf.background import Background
 from hlidskjalf.changer import Board, Changer, Request, Run, blocked
 from hlidskjalf.changes import RunBar, run_title
-from hlidskjalf.clusters import AddClusterDialog, AllowDialog, default_kubeconfig
+from hlidskjalf.clusters import (
+    AddClusterDialog,
+    AllowDialog,
+    NodeServersDialog,
+    default_kubeconfig,
+)
 from hlidskjalf.collector import Collector
 from hlidskjalf.dialogs import (
     AddHostDialog,
@@ -116,6 +121,7 @@ class MainWindow(QMainWindow):
         clusters.allow_requested.connect(self._ask_allow)
         clusters.merge_requested.connect(self.ask_merge)
         clusters.helm_requested.connect(self.allow_helm)
+        clusters.nodes_requested.connect(self._ask_nodes)
         self.collector.merges_changed.connect(self._refresh_merges)
         self._merge_dialog: MergeDialog | None = None
         self.collector.cluster_arrived.connect(clusters.show_state)
@@ -1033,6 +1039,18 @@ class MainWindow(QMainWindow):
     def remove_host(self, name: str) -> None:
         current = self.workspace
         self._run(lambda: inventory.remove_host(current, name), lambda _: self._refresh_hosts())
+
+    def add_hosts(self, hosts: list[inventory.Host]) -> None:
+        current = self.workspace
+        self._run(lambda: inventory.add_hosts(current, hosts), self._imported)
+
+    def _ask_nodes(self, name: str) -> None:
+        state = self.page.clusters.states.get(name)
+        if not state or not state.snapshot.nodes:
+            return
+        dialog = NodeServersDialog(name, state.snapshot.nodes, self.page.hosts, self)
+        if dialog.exec():
+            self.add_hosts(dialog.hosts())
 
     def import_ssh(self, aliases: list[str]) -> None:
         current = self.workspace

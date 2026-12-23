@@ -584,3 +584,16 @@ def test_many_applications_of_one_image_are_counted():
     pods = [running(f"p{n:02}", containerStatuses=[web]) for n in range(25)]
     (image,) = health.images(pods, [Node(name="n1", architecture="amd64")])
     assert len(image.apps) == health.APPS_PER_IMAGE and image.more == 5
+
+
+def test_node_addresses_by_kind():
+    item = node()
+    item["status"]["addresses"] = [
+        {"type": "Hostname", "address": "n1"},
+        {"type": "ExternalIP", "address": "203.0.113.5"},
+        {"type": "InternalIP", "address": "10.0.0.5"},
+        {"type": "InternalIP", "address": "fd00::5"},
+    ]
+    found = health._node(item)
+    assert (found.internal, found.external) == ("10.0.0.5", "203.0.113.5")
+    assert found.addresses == ["10.0.0.5", "203.0.113.5", "fd00::5", "n1"]

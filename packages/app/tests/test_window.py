@@ -2,6 +2,7 @@
 """The window with the real core and the real ansible-inventory, only the keyring is replaced."""
 
 import time
+from pathlib import Path
 
 import pytest
 from helpers import until
@@ -170,6 +171,16 @@ def test_add_dialog(app):
     dialog.groups.setText("web, prod")
     assert dialog.ok.isEnabled()
     assert dialog.host() == Host("web1", groups=("web", "prod"))
+    dialog.key.set_path(Path.home() / ".ssh" / "id_web")
+    assert dialog.host().key == "~/.ssh/id_web"
+    dialog.key.set_path(Path("/srv/keys/web"))
+    assert dialog.host().key == "/srv/keys/web"
+
+
+def test_a_wrong_key_is_named_and_nothing_added(app, opened, tmp_path):
+    opened.add_host(Host("web1", key=str(tmp_path / "missing")))
+    until(app, lambda: opened.messages)
+    assert "no key" in opened.messages[0][0] and names(opened) == []
 
 
 def test_ssh_dialog_only_offers_new_servers(app):

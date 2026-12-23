@@ -4,22 +4,25 @@
 from __future__ import annotations
 
 import datetime as dt
+import re
 from collections import Counter
 from collections.abc import Iterable
 from pathlib import Path
 
-from hlidskjalf_core.cluster import connection, owners
+from hlidskjalf_core.cluster import connection, owners, servers
 from hlidskjalf_core.cluster.clusters import Cluster
 from hlidskjalf_core.cluster.kubeconfig import Context
-from hlidskjalf_core.cluster.models import ClusterSnapshot, Owner
+from hlidskjalf_core.cluster.models import ClusterSnapshot, Node, Owner
 from hlidskjalf_core.cluster.service import State
 from hlidskjalf_core.cve.models import Report
+from hlidskjalf_core.inventory import Host
 from hlidskjalf_core.rating.clusters import evaluate
 from hlidskjalf_core.rating.rules import Rating, overall
 from hlidskjalf_core.rating.thresholds import ORDER, Level, Thresholds
 from PySide6.QtCore import Qt, Signal
 from PySide6.QtGui import QGuiApplication
 from PySide6.QtWidgets import (
+    QAbstractItemView,
     QCheckBox,
     QComboBox,
     QFileDialog,
@@ -28,6 +31,7 @@ from PySide6.QtWidgets import (
     QHeaderView,
     QLineEdit,
     QPushButton,
+    QSpinBox,
     QSplitter,
     QTableWidgetItem,
     QTabWidget,
@@ -35,7 +39,7 @@ from PySide6.QtWidgets import (
     QWidget,
 )
 
-from hlidskjalf.dialogs import _Dialog, plain_label
+from hlidskjalf.dialogs import KeyField, _Dialog, plain_label
 from hlidskjalf.i18n import explain, say, tr
 from hlidskjalf.states import describe_rating, level_word, moment
 from hlidskjalf.views import RatingTable, facts_table, fill, light, now, table
@@ -73,6 +77,8 @@ class ClusterView(QWidget):
     helm_requested = Signal(str, bool)
     # Cluster and application whose image is to be updated by merge request.
     merge_requested = Signal(str, str)
+    # Name of a cluster whose nodes are to become servers.
+    nodes_requested = Signal(str)
     changed = Signal()
 
     def __init__(self) -> None:
@@ -114,6 +120,11 @@ class ClusterView(QWidget):
             )
         )
         self.role.clicked.connect(lambda: QGuiApplication.clipboard().setText(connection.role()))
+        self.nodes = QPushButton(tr("Add nodes as servers…"))
+        self.nodes.setToolTip(
+            tr("Then their packages and kernel can be updated by SSH, one node after another.")
+        )
+        self.nodes.clicked.connect(lambda: self.nodes_requested.emit(self.selected()))
         self.table = table(
             tr("Cluster"),
             tr("Rating"),
@@ -144,7 +155,7 @@ class ClusterView(QWidget):
         self.merge_records: list[tuple[str, tuple[str, ...]]] = []
 
         tools = QHBoxLayout()
-        for button in (self.add, self.remove, self.allow, self.helm, self.role):
+        for button in (self.add, self.remove, self.nodes, self.allow, self.helm, self.role):
             tools.addWidget(button)
         tools.addStretch()
         parts = QSplitter()
@@ -340,6 +351,7 @@ class ClusterView(QWidget):
         self.update.setEnabled(bool(owner) and not self._busy)
         self.helm.setEnabled(not self._busy and cluster is not None)
         self.helm.setChecked(bool(cluster and cluster.helm))
+        self.nodes.setEnabled(not self._busy and bool(state and state.snapshot.nodes))
 
 
 def _apps(snapshot: ClusterSnapshot) -> Iterable[tuple[str, str, str, str]]:
@@ -404,6 +416,98 @@ def _facts(cluster: Cluster, state: State | None) -> Iterable[tuple[str, str]]:
             tr("Node {name}", name=node.name),
             f"{role}, {node.version}, {node.architecture}\n{node.system}, {node.kernel}",
         )
+
+
+class NodeServersDialog(_Dialog):
+    """Which nodes of a cluster become servers, and how SSH reaches them."""
+
+    def __init__(
+        self, cluster: str, nodes: list[Node], hosts: list[Host], parent: QWidget | None = None
+    ) -> None:
+        super().__init__(tr("Add nodes of {cluster} as servers", cluster=cluster), parent)
+        self.setMinimumWidth(640)
+        self.nodes = sorted(nodes, key=lambda node: node.name)
+        self.table = table(tr("Node"), tr("Address"), tr("Note"))
+        self.table.horizontalHeader().setSectionResizeMode(QHeaderView.ResizeMode.Stretch)
+        self.table.setSelectionMode(QAbstractItemView.SelectionMode.NoSelection)
+        self.table.setRowCount(len(self.nodes))
+        self.addresses: list[QComboBox] = []
+        for row, node in enumerate(self.nodes):
+            item = QTableWidgetItem(node.name)
+            known, obstacle = servers.server_of(node, hosts), servers.obstacle(node)
+            if known or obstacle:
+                item.setFlags(Qt.ItemFlag.NoItemFlags)
+                item.setCheckState(Qt.CheckState.Checked if known else Qt.CheckState.Unchecked)
+            else:
+                item.setFlags(Qt.ItemFlag.ItemIsEnabled | Qt.ItemFlag.ItemIsUserCheckable)
+                item.setCheckState(Qt.CheckState.Checked)
+            self.table.setItem(row, 0, item)
+            choice = QComboBox()
+            choice.setEditable(True)
+            first = servers.address(node)
+            choice.addItems([first, *(a for a in node.addresses if a != first)] if first else [])
+            choice.setEnabled(not (known or obstacle))
+            self.addresses.append(choice)
+            self.table.setCellWidget(row, 1, choice)
+            note = (
+                tr("already the server {name}", name=known)
+                if known
+                else say(obstacle)
+                if obstacle
+                else tr("control plane")
+                if node.control_plane
+                else ""
+            )
+            self.table.setItem(row, 2, QTableWidgetItem(note))
+        self.user, self.groups = QLineEdit(), QLineEdit(servers.group(cluster))
+        self.groups.setPlaceholderText(tr("separated by commas"))
+        self.port = QSpinBox()
+        self.port.setRange(0, 65535)
+        self.port.setSpecialValueText(tr("Default"))
+        self.key = KeyField()
+        form = QFormLayout()
+        form.addRow(tr("User:"), self.user)
+        form.addRow(tr("Port:"), self.port)
+        form.addRow(tr("SSH key:"), self.key)
+        form.addRow(tr("Groups:"), self.groups)
+        self.body.addWidget(self.table, 1)
+        self.body.addLayout(form)
+        self.body.addWidget(
+            plain_label(
+                tr(
+                    "The same user, port and key apply to every node chosen. Fields left empty "
+                    "are taken from the SSH configuration. The cluster itself is not changed."
+                )
+            )
+        )
+        self.body.addWidget(self.buttons)
+        self.table.itemChanged.connect(lambda _: self._validate())
+        self._validate()
+
+    def _chosen(self) -> list[int]:
+        return [
+            row
+            for row in range(self.table.rowCount())
+            if self.table.item(row, 0).flags() & Qt.ItemFlag.ItemIsEnabled
+            and self.table.item(row, 0).checkState() == Qt.CheckState.Checked
+        ]
+
+    def _validate(self) -> None:
+        self.ok.setEnabled(bool(self._chosen()))
+
+    def hosts(self) -> list[Host]:
+        groups = tuple(g for g in re.split(r"[,\s]+", self.groups.text()) if g)
+        return [
+            Host(
+                name=self.nodes[row].name,
+                address=self.addresses[row].currentText().strip(),
+                user=self.user.text().strip(),
+                port=self.port.value() or None,
+                groups=groups,
+                key=self.key.text(),
+            )
+            for row in self._chosen()
+        ]
 
 
 class AddClusterDialog(_Dialog):

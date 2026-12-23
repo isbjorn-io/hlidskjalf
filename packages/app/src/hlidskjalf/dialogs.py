@@ -118,6 +118,39 @@ class NewWorkspaceDialog(_Dialog):
         return Path(self.folder.text().strip()).expanduser()
 
 
+class KeyField(QWidget):
+    """Where the private key for SSH lies. Only the place is kept, never the key."""
+
+    def __init__(self) -> None:
+        super().__init__()
+        self.path = QLineEdit()
+        self.path.setPlaceholderText(tr("from the SSH configuration or the agent"))
+        self.choose = QPushButton(tr("Choose…"))
+        self.choose.clicked.connect(self._choose)
+        row = QHBoxLayout(self)
+        row.setContentsMargins(0, 0, 0, 0)
+        row.addWidget(self.path, 1)
+        row.addWidget(self.choose)
+
+    def _choose(self) -> None:
+        start = Path.home() / ".ssh"
+        found, _ = QFileDialog.getOpenFileName(
+            self, tr("Choose private SSH key"), str(start if start.is_dir() else Path.home())
+        )
+        if found:
+            self.set_path(Path(found))
+
+    def set_path(self, path: Path) -> None:
+        """Below the home folder as ~/…, so the inventory also fits other users."""
+        try:
+            self.path.setText(f"~/{path.relative_to(Path.home()).as_posix()}")
+        except ValueError:
+            self.path.setText(str(path))
+
+    def text(self) -> str:
+        return self.path.text().strip()
+
+
 class AddHostDialog(_Dialog):
     def __init__(self, parent: QWidget | None = None) -> None:
         super().__init__(tr("Add server"), parent)
@@ -131,6 +164,8 @@ class AddHostDialog(_Dialog):
         form.addRow(tr("Address:"), self.address)
         form.addRow(tr("User:"), self.user)
         form.addRow(tr("Port:"), self.port)
+        self.key = KeyField()
+        form.addRow(tr("SSH key:"), self.key)
         form.addRow(tr("Groups:"), self.groups)
         self.body.addLayout(form)
         self.body.addWidget(
@@ -147,6 +182,7 @@ class AddHostDialog(_Dialog):
             user=self.user.text().strip(),
             port=self.port.value() or None,
             groups=tuple(g for g in re.split(r"[,\s]+", self.groups.text()) if g),
+            key=self.key.text(),
         )
 
 

@@ -39,6 +39,8 @@ class Host:
     port: int | None = None
     groups: tuple[str, ...] = ()
     exposed: bool = False
+    # Where the private key for SSH lies, as written in the inventory. Never the key itself.
+    key: str = ""
 
 
 @dataclass
@@ -68,6 +70,11 @@ def read_hosts(workspace: Workspace) -> list[Host]:
             port=_port(hostvars.get(name, {}).get("ansible_port")),
             groups=tuple(sorted(group for group, hosts in members.items() if name in hosts)),
             exposed=hostvars.get(name, {}).get(EXPOSED) is True,
+            key=str(
+                hostvars.get(name, {}).get("ansible_ssh_private_key_file")
+                or hostvars.get(name, {}).get("ansible_private_key_file")
+                or ""
+            ),
         )
         for name in sorted(names)
     ]
@@ -166,19 +173,61 @@ def _port(value: Any) -> int | None:
 
 
 def add_host(workspace: Workspace, host: Host) -> None:
-    _check(host)
     if host.name in {known.name for known in read_hosts(workspace)}:
         raise InventoryError("{host} already exists in this workspace.", host=host.name)
-    variables: dict[str, Any] = {}
-    if host.address:
-        variables["ansible_host"] = host.address
-    if host.user:
-        variables["ansible_user"] = host.user
-    if host.port is not None:
-        variables["ansible_port"] = host.port
+    add_hosts(workspace, [host])
+
+
+def add_hosts(workspace: Workspace, hosts: Iterable[Host]) -> ImportResult:
+    """Add several servers at once. Those already present stay as they are."""
+    hosts = list(hosts)
+    for host in hosts:
+        _check(host)
+        if host.key:
+            check_key(workspace, host.key)
+    present = {known.name for known in read_hosts(workspace)}
     file = _open_hosts_file(workspace)
-    _put(file, host.name, variables, host.groups)
-    file.save()
+    result = ImportResult()
+    for host in hosts:
+        if host.name in present:
+            result.already_present.append(host.name)
+            continue
+        variables: dict[str, Any] = {}
+        if host.address:
+            variables["ansible_host"] = host.address
+        if host.user:
+            variables["ansible_user"] = host.user
+        if host.port is not None:
+            variables["ansible_port"] = host.port
+        if host.key:
+            variables["ansible_ssh_private_key_file"] = host.key
+        _put(file, host.name, variables, host.groups)
+        present.add(host.name)
+        result.added.append(host.name)
+    if result.added:
+        file.save()
+    return result
+
+
+def check_key(workspace: Workspace, key: str) -> None:
+    """Whether SSH can use the key at this place. The key itself is not read."""
+    if key.startswith("-") or "\n" in key or "{{" in key:
+        raise InventoryError("“{value}” is not a valid path for a key.", value=key)
+    if key.endswith(".pub"):
+        raise InventoryError(
+            "{path} is a public key. The private key has the same name without .pub.", path=key
+        )
+    path = Path(key).expanduser()
+    if not path.is_absolute():
+        path = workspace.root / path  # Ansible runs in the workspace folder
+    if not path.is_file():
+        raise InventoryError("There is no key at {path}.", path=key)
+    if path.stat().st_mode & 0o077:
+        raise InventoryError(
+            "Others can read the key {path}, so SSH does not use it. "
+            "chmod 600 with the path of the key restricts it to its owner.",
+            path=key,
+        )
 
 
 def remove_host(workspace: Workspace, name: str) -> None:

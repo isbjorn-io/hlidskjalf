@@ -244,3 +244,48 @@ def test_exposed_servers(workspace):
     assert not inventory.read_hosts(workspace)[1].exposed
     with pytest.raises(InventoryError, match="hlid_exposed"):
         inventory.set_exposed(workspace, "c", True)
+
+
+def test_key_is_written_as_a_path_and_checked(workspace, tmp_path):
+    key = tmp_path / "id_node"
+    key.write_text("not read")
+    key.chmod(0o600)
+    inventory.add_host(workspace, Host("web1", key=str(key)))
+    assert ansible_view(workspace)["_meta"]["hostvars"]["web1"] == {
+        "ansible_ssh_private_key_file": str(key)
+    }
+    assert inventory.read_hosts(workspace)[0].key == str(key)
+    assert inventory.ssh_command(workspace, "web1")[-4:] == ["-i", str(key), "--", "web1"]
+
+    key.chmod(0o644)
+    for path, reason in (
+        (str(key), "Others can read"),
+        (str(tmp_path / "missing"), "no key"),
+        (f"{key}.pub", "public key"),
+        ("-oProxyCommand=x", "not a valid path"),
+    ):
+        with pytest.raises(InventoryError, match=reason):
+            inventory.add_host(workspace, Host("web2", key=path))
+    assert [host.name for host in inventory.read_hosts(workspace)] == ["web1"]
+
+
+def test_relative_key_belongs_to_the_workspace(workspace):
+    (workspace.root / "keys").mkdir()
+    (workspace.root / "keys" / "node").write_text("x")
+    (workspace.root / "keys" / "node").chmod(0o600)
+    inventory.add_host(workspace, Host("web1", key="keys/node"))
+
+
+def test_several_hosts_at_once(workspace):
+    inventory.add_host(workspace, Host("n1"))
+    result = inventory.add_hosts(
+        workspace, [Host("n1", address="10.0.0.1"), Host("n2", address="10.0.0.2", groups=("k8s",))]
+    )
+    assert (result.added, result.already_present) == (["n2"], ["n1"])
+    assert inventory.read_hosts(workspace) == [
+        Host("n1"),
+        Host("n2", address="10.0.0.2", groups=("k8s",)),
+    ]
+    with pytest.raises(InventoryError, match="valid group"):
+        inventory.add_hosts(workspace, [Host("n3"), Host("n4", groups=("all",))])
+    assert len(inventory.read_hosts(workspace)) == 2, "nothing written if one is wrong"

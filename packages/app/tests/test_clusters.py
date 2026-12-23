@@ -519,3 +519,57 @@ def test_a_plain_workload_is_updated_directly_and_a_broken_image_stops(app, wind
     assert view.merges.item(0, 2).text() == "kubectl"
     assert view.merges.item(0, 3).text().startswith("failed: shop-b: ImagePullBackOff")
     dialog.close()
+
+
+# --- nodes as servers -----------------------------------------------------------
+
+
+def test_nodes_become_servers(app, tmp_path):
+    from hlidskjalf.clusters import NodeServersDialog
+    from hlidskjalf_core.inventory import Host
+
+    key = tmp_path / "id_node"
+    nodes = [
+        Node(name="cp1", control_plane=True, internal="10.0.0.1", addresses=["10.0.0.1", "cp1"]),
+        Node(name="w1", internal="10.0.0.2", external="203.0.113.2", addresses=["10.0.0.2", "w1"]),
+        Node(name="w2", internal="10.0.0.3", addresses=["10.0.0.3"]),
+        Node(name="win1", os="windows", internal="10.0.0.4"),
+    ]
+    dialog = NodeServersDialog("prod-eu", nodes, [Host("old", address="10.0.0.3")])
+    notes = [dialog.table.item(row, 2).text() for row in range(4)]
+    assert notes == ["control plane", "", "already the server old", "Not a Linux node (windows)."]
+    assert dialog.addresses[1].currentText() == "10.0.0.2"
+    dialog.addresses[1].setCurrentText("203.0.113.2")
+    dialog.user.setText("ops")
+    dialog.key.path.setText(str(key))
+    assert dialog.groups.text() == "prod_eu"
+    assert dialog.hosts() == [
+        Host("cp1", "10.0.0.1", "ops", groups=("prod_eu",), key=str(key)),
+        Host("w1", "203.0.113.2", "ops", groups=("prod_eu",), key=str(key)),
+    ]
+    for row in (0, 1):
+        dialog.table.item(row, 0).setCheckState(views.Qt.CheckState.Unchecked)
+    assert not dialog.ok.isEnabled()
+
+
+def test_button_only_with_nodes(app):
+    view = ClusterView()
+    view.show_clusters([cluster(), cluster("leer", "2")], {"prod": state()})
+    view.table.selectRow(0)
+    assert view.nodes.isEnabled()
+    asked = []
+    view.nodes_requested.connect(asked.append)
+    view.nodes.click()
+    assert asked == ["prod"]
+    view.table.selectRow(1)
+    assert not view.nodes.isEnabled()
+
+
+def test_window_adds_the_nodes(app, window, monkeypatch):
+    from hlidskjalf.clusters import NodeServersDialog
+
+    window.page.clusters.show_clusters([cluster()], {"prod": state()})
+    monkeypatch.setattr(NodeServersDialog, "exec", lambda self: True)
+    window._ask_nodes("prod")
+    until(app, lambda: [host.name for host in window.page.hosts] == ["n1"])
+    assert window.page.hosts[0].groups == ("prod",)

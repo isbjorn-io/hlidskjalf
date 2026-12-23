@@ -33,6 +33,9 @@ class Node(_Model):
     os: str = ""
     # Addresses and host name as the node reports them, to find it in the inventory.
     addresses: list[str] = Field(default_factory=list)
+    # The first address of each kind, to reach the node by SSH.
+    internal: str = ""
+    external: str = ""
 
 
 class Workload(_Model):
