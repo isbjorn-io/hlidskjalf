@@ -4,9 +4,11 @@
 from __future__ import annotations
 
 from collections.abc import Iterable
+from typing import get_args
 
 from hlidskjalf_core.change.models import Check, FollowUp, Plan, Preflight
 from hlidskjalf_core.change.protocol import Record, ServerRecord
+from hlidskjalf_core.change.rollout import Phase
 from hlidskjalf_core.rating.thresholds import Level
 from PySide6.QtCore import Qt, Signal
 from PySide6.QtGui import QBrush, QColor, QFontDatabase
@@ -15,6 +17,7 @@ from PySide6.QtWidgets import (
     QHBoxLayout,
     QHeaderView,
     QPlainTextEdit,
+    QProgressBar,
     QPushButton,
     QSplitter,
     QTableWidget,
@@ -200,6 +203,7 @@ class PlansView(QWidget):
         self.table.itemSelectionChanged.connect(self._plan_selected)
         self.note = plain_label("")
         self.details = PlanDetails()
+        self.monitor = RunMonitor()
 
         self.plan = QPushButton(tr("Plan change…"))
         self.plan.clicked.connect(self.plan_requested)
@@ -224,6 +228,7 @@ class PlansView(QWidget):
         upper = QWidget()
         inner = QVBoxLayout(upper)
         inner.setContentsMargins(0, 0, 0, 0)
+        inner.addWidget(self.monitor)
         inner.addWidget(self.running, 1)
         inner.addLayout(tools)
         inner.addWidget(self.note)
@@ -258,6 +263,7 @@ class PlansView(QWidget):
         self._update_buttons()
 
     def _show_running(self, run: Run | None) -> None:
+        self.monitor.show_run(run)
         self.running.setVisible(run is not None)
         fill(self.running, (_running_row(run, host) for host in run.hosts) if run else ())
 
@@ -370,6 +376,81 @@ class PlansView(QWidget):
                 "The next one only begins if the one before is fine afterwards."
             )
         self.note.setText(note)
+
+
+class RunMonitor(QWidget):
+    """How far a change has got, and what the servers print meanwhile."""
+
+    def __init__(self) -> None:
+        super().__init__()
+        self.bar = QProgressBar()
+        self.bar.setRange(0, 1000)
+        self.step = plain_label("")
+        self.log = QPlainTextEdit()
+        self.log.setReadOnly(True)
+        self.log.setLineWrapMode(QPlainTextEdit.LineWrapMode.NoWrap)
+        self.log.setFont(QFontDatabase.systemFont(QFontDatabase.SystemFont.FixedFont))
+        lines = self.log.fontMetrics().lineSpacing()
+        self.log.setFixedHeight(lines * 10 + 12)
+        layout = QVBoxLayout(self)
+        layout.setContentsMargins(0, 0, 0, 0)
+        layout.addWidget(self.step)
+        layout.addWidget(self.bar)
+        layout.addWidget(self.log)
+        self.hide()
+
+    def show_run(self, run: Run | None) -> None:
+        self.setVisible(run is not None and not run.resumed)
+        if run is None or run.resumed:
+            return
+        self.bar.setValue(round(run_fraction(run) * 1000))
+        self.bar.setFormat(f"{round(run_fraction(run) * 100)} %")
+        self.step.setText(run_text(run))
+        text = run_log(run)
+        if text == self.log.toPlainText():
+            return
+        scroll = self.log.verticalScrollBar()
+        # Whoever scrolled up to read is not pulled down again.
+        following = scroll.value() >= scroll.maximum() - 2
+        kept = scroll.value()
+        self.log.setPlainText(text)
+        scroll.setValue(scroll.maximum() if following else kept)
+
+
+# The steps of one server in the order they come. Not every change has all of them.
+_PHASES: tuple[str, ...] = get_args(Phase)
+# Enough to see what happens. The whole output is in the log of the change afterwards.
+LOG_TAIL = 200_000
+
+
+def run_fraction(run: Run) -> float:
+    """How far the servers of a change have got, from 0 to 1."""
+    if not run.hosts:
+        return 1.0 if run.finished else 0.0
+    done = 0.0
+    for host in run.hosts:
+        news = run.progress.get(host)
+        if news is None:
+            continue
+        if host != run.current or (run.finished and run.end and run.end.state == "done"):
+            done += 1
+        else:
+            done += (_PHASES.index(news.phase) + 1) / (len(_PHASES) + 1)
+    return min(done / len(run.hosts), 1.0)
+
+
+def run_log(run: Run) -> str:
+    """The steps with their time, and after the change step what the package manager printed."""
+    lines, shown = [], set()
+    for at, host, phase in run.steps:
+        lines.append(f"{at.astimezone():%H:%M:%S}  {host}: {phase_word(phase)}")
+        if phase == "updating" and host not in shown:
+            shown.add(host)
+            output = run.outputs.get(host, "").rstrip().splitlines()
+            lines += [f"    {line}" for line in output] or [f"    {tr('(no output yet)')}"]
+    if run.finished and run.ended_at:
+        lines.append(f"{run.ended_at.astimezone():%H:%M:%S}  {run_text(run)}")
+    return "\n".join(lines)[-LOG_TAIL:]
 
 
 def _selected(widget: QTableWidget) -> str:
@@ -608,6 +689,9 @@ class _RunRow(QFrame):
         self.run: Run | None = None
         self.setObjectName("bar")
         self.text = plain_label("")
+        self.bar = QProgressBar()
+        self.bar.setRange(0, 1000)
+        self.bar.setFixedWidth(160)
         self.open = QPushButton(tr("Show"))
         self.open.clicked.connect(lambda: bar.open_requested.emit(self.run))
         self.stop = QPushButton(tr("Stop"))
@@ -619,6 +703,7 @@ class _RunRow(QFrame):
         layout = QHBoxLayout(self)
         layout.setContentsMargins(10, 4, 10, 4)
         layout.addWidget(self.text, 1)
+        layout.addWidget(self.bar)
         for button in (self.open, self.stop, self.look, self.dismiss):
             layout.addWidget(button)
 
@@ -626,6 +711,9 @@ class _RunRow(QFrame):
         self.run = run
         stopping = run.control.stop.is_set()
         self.text.setText(f"{run_title(run)}: {run_text(run)}")
+        self.bar.setVisible(not run.finished and not run.resumed)
+        self.bar.setValue(round(run_fraction(run) * 1000))
+        self.bar.setFormat(f"{round(run_fraction(run) * 100)} %")
         self.stop.setVisible(not run.finished)
         self.stop.setEnabled(not stopping)
         self.stop.setToolTip(

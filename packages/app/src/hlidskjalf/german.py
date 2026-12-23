@@ -1900,4 +1900,5 @@ GERMAN = {
     "“{value}” is not a valid path for a key.": (
         "„{value}“ ist kein gültiger Pfad für einen Schlüssel."
     ),
+    "(no output yet)": "(noch keine Ausgabe)",
 }

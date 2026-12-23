@@ -467,6 +467,8 @@ class WorkspacePage(QWidget):
     # --- terminals ----------------------------------------------------------
 
     def add_terminal(self, name: str, view: QWidget) -> None:
+        # Like a terminal window: exit or logout closes it. After an error it stays open.
+        view.session.logged_out.connect(lambda: QTimer.singleShot(0, lambda: self._gone(view)))
         index = self.tabs.addTab(view, name)
         self.tabs.setTabToolTip(index, tr("Terminal on {host}", host=name))
         self.tabs.setCurrentIndex(index)
@@ -482,6 +484,10 @@ class WorkspacePage(QWidget):
     def _terminals(self) -> list[QWidget]:
         widgets = (self.tabs.widget(index) for index in range(self.tabs.count()))
         return [widget for widget in widgets if hasattr(widget, "session")]
+
+    def _gone(self, view: QWidget) -> None:
+        if self.tabs.indexOf(view) >= 0:
+            self._close_terminal(view)
 
     def _close_terminal(self, view: QWidget) -> None:
         self.tabs.removeTab(self.tabs.indexOf(view))

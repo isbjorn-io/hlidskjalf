@@ -9,7 +9,7 @@ import pytest
 from helpers import Store, idle, until
 from hlidskjalf import window as windows
 from hlidskjalf.changer import Request
-from hlidskjalf.changes import PlanDetails, _running_row, run_text
+from hlidskjalf.changes import PlanDetails, _running_row, run_fraction, run_log, run_text
 from hlidskjalf.dialogs import ApprovalDialog, PlanDialog
 from hlidskjalf.window import MainWindow
 from hlidskjalf_core.change import approval, jobs, preflight, protocol, rollout
@@ -19,6 +19,7 @@ from hlidskjalf_core.change.models import (
     Change,
     Check,
     Cve,
+    End,
     FollowUp,
     ModuleBlock,
     Plan,
@@ -387,6 +388,15 @@ def test_a_change_through_two_workspaces(app, window, servers, monkeypatch, tmp_
     first = board(window).run.hosts[0]
     view.running.selectRow(0)
     assert view.details.output.toPlainText() == "Setting up openssl\n"
+    monitor, steps = view.monitor, view.monitor.log.toPlainText().splitlines()
+    assert not monitor.isHidden() and 0 < monitor.bar.value() < 1000
+    assert [line[10:] for line in steps[:3]] == [
+        f"{first}: checking",
+        f"{first}: checked",
+        f"{first}: being changed",
+    ]
+    assert steps[3:] == ["    Setting up openssl"]
+    assert window.runs.rows[window.workspace.id].bar.value() == monitor.bar.value()
 
     test_run = board(window).run
     window._leave()
@@ -408,6 +418,10 @@ def test_a_change_through_two_workspaces(app, window, servers, monkeypatch, tmp_
     until(app, lambda: test_run.finished and settled(window))
     assert sorted(servers.changed) == ["web1", "web2", "web3"]
     assert "All servers are finished" in window.runs.rows[window.workspace.id].text.text()
+    monitor = window.page.plans.monitor
+    until(app, lambda: monitor.bar.value() == 1000)
+    assert "All servers are finished" in monitor.log.toPlainText().splitlines()[-1]
+    assert window.runs.rows[window.workspace.id].bar.isHidden()
     log = window.page.protocol
     until(app, lambda: log.table.rowCount() == 1 and not window._reading.busy)
     assert column(log.table, 2) == ["web3"] and column(log.servers, 1) == ["carried out"]
@@ -565,3 +579,33 @@ def test_the_log_tells_what_happened_to_the_node(app):
     assert _node_notes(server)[1] == "The node was cordoned before and stays so."
     server.drained = Drained(skipped=True)
     assert _node_notes(server) == ["Only node of drei: there was no drain."]
+
+
+def test_progress_and_log_of_a_run(app, tmp_path):
+    from hlidskjalf.changer import Run
+    from hlidskjalf_core.registry import Registry as Reg
+
+    workspace = Reg(tmp_path / "d").create(tmp_path / "ws", "Test", production=False)
+    run = Run(workspace, ["a", "b"])
+    assert run_fraction(run) == 0
+    at = dt.datetime(2026, 12, 23, 11, 0, tzinfo=dt.UTC)
+    run.current = "a"
+    run.progress["a"] = rollout.Progress("a", "updating")
+    run.steps = [(at, "a", "checking"), (at, "a", "updating")]
+    halfway = run_fraction(run)
+    assert 0 < halfway < 0.5
+    assert run_log(run).splitlines()[-1] == "    (no output yet)"
+    run.outputs["a"] = "line 1\nline 2\n"
+    run.steps.append((at, "a", "rebooting"))
+    run.progress["a"] = rollout.Progress("a", "rebooting")
+    assert run_fraction(run) > halfway
+    assert run_log(run).splitlines()[2:] == [
+        "    line 1",
+        "    line 2",
+        f"{at.astimezone():%H:%M:%S}  a: restarting",
+    ]
+    run.current = "b"
+    run.progress["b"] = rollout.Progress("b", "checking")
+    assert 0.5 < run_fraction(run) < 1
+    run.finished, run.end = True, End(state="done")
+    assert run_fraction(run) == 1

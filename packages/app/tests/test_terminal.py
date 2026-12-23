@@ -49,6 +49,35 @@ def test_the_program_gets_a_real_terminal(app, start, tmp_path):
     assert session.running, "Enter connects again"
 
 
+def test_exit_without_error_logs_out(app, start):
+    session = start("sh", "-c", "echo bye; exit 0")
+    ended = []
+    session.logged_out.connect(lambda: ended.append(True))
+    until(app, lambda: ended)
+    assert b"bye" in session.seen and b"connection is closed" not in session.seen
+
+
+def test_logout_closes_the_tab(app, tmp_path):
+    from hlidskjalf.pages import WorkspacePage
+    from hlidskjalf.terminal import TerminalView
+
+    page = WorkspacePage()
+    before = page.tabs.count()
+    view = TerminalView(["sh", "-c", "sleep 1; exit 0"], tmp_path)
+    page.add_terminal("web1", view)
+    assert page.tabs.count() == before + 1
+    until(app, lambda: page.tabs.count() == before, seconds=30)
+    failed = TerminalView(["sh", "-c", "sleep 1; exit 255"], tmp_path)
+    states = []
+    failed.session.running_changed.connect(states.append)
+    page.add_terminal("web2", failed)
+    until(app, lambda: states == [True, False], seconds=30)
+    for _ in range(20):
+        app.processEvents()
+    assert page.tabs.indexOf(failed) >= 0, "the error stays readable"
+    page.close_terminals()
+
+
 def test_much_output_waits_until_it_is_drawn(app, start, monkeypatch):
     monkeypatch.setattr(sessions, "UNDRAWN", 200_000)
     code = "import sys; sys.stdout.write('x' * 2_000_000 + 'END')"

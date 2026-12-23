@@ -56,11 +56,14 @@ class Run:
     # The latest news of each server, and what its package manager printed.
     progress: dict[str, rollout.Progress] = field(default_factory=dict)
     outputs: dict[str, str] = field(default_factory=dict)
+    # Every step of every server with the time it began, for the log of the run.
+    steps: list[tuple[dt.datetime, str, str]] = field(default_factory=list)
     plans: dict[str, Plan] = field(default_factory=dict)
     # What was approved, and what was found right before the change.
     preflights: dict[str, Preflight] = field(default_factory=dict)
     current: str = ""
     finished: bool = False
+    ended_at: dt.datetime | None = None
     end: End | None = None
     problem: Exception | None = None
     # Whether it is still unknown how something ended. Only with `resumed`.
@@ -406,6 +409,7 @@ class Changer(QObject):
 
         def ended(end: End | None = None, problem: Exception | None = None) -> None:
             run.finished, run.end, run.problem = True, end, problem
+            run.ended_at = dt.datetime.now(dt.UTC)
             self.load(run.workspace)
             self.changed.emit(run.workspace.id)
             self.finished.emit(run)
@@ -417,6 +421,9 @@ class Changer(QObject):
         if news.host not in run.hosts:
             run.hosts.append(news.host)
         run.current = news.host
+        before = run.progress.get(news.host)
+        if before is None or before.phase != news.phase:
+            run.steps.append((dt.datetime.now(dt.UTC), news.host, news.phase))
         run.progress[news.host] = news
         if news.preflight:
             run.preflights[news.host] = news.preflight

@@ -31,6 +31,8 @@ class Session(QObject):
     pasted = Signal(str)
     copy_wanted = Signal()
     running_changed = Signal(bool)
+    # The program ended by itself without an error, as after exit or logout.
+    logged_out = Signal()
 
     def __init__(self, command: list[str], folder: Path, parent: QObject | None = None) -> None:
         super().__init__(parent)
@@ -179,14 +181,17 @@ class Session(QObject):
         while self._read():
             if self._undrawn >= UNDRAWN:
                 return  # goes on after the page has drawn it
-        self._close()
+        if self._close() == 0:
+            self.logged_out.emit()
+            return
         self._print(tr("The connection is closed. Enter connects again."))
 
     def _print(self, text: str) -> None:
         data = f"\r\n\x1b[7m {text} \x1b[0m\r\n".encode()
         self.output.emit(base64.b64encode(data).decode("ascii"))
 
-    def _close(self) -> None:
+    def _close(self) -> int | None:
+        """End the terminal. The exit code of the program, if it ended by itself."""
         self._watch.stop()
         for notifier in (self._reader, self._writer):
             notifier.setEnabled(False)
@@ -197,3 +202,4 @@ class Session(QObject):
         with contextlib.suppress(subprocess.TimeoutExpired):
             process.wait(timeout=1)
         self.running_changed.emit(False)
+        return process.returncode
