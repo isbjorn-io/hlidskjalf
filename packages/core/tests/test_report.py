@@ -7,6 +7,7 @@ import zoneinfo
 
 import pytest
 from hlidskjalf_core import storage
+from hlidskjalf_core import workspace as workspaces
 from hlidskjalf_core.change.models import (
     FOLLOW_UPS,
     Approval,
@@ -23,6 +24,7 @@ from hlidskjalf_core.cluster.models import Owner, Place
 from hlidskjalf_core.cve.models import Finding
 from hlidskjalf_core.cve.models import Report as CveReport
 from hlidskjalf_core.cve.service import CLUSTER_CVES, CVES
+from hlidskjalf_core.errors import WorkspaceError
 from hlidskjalf_core.gitops import run as gitops
 from hlidskjalf_core.gitops.models import (
     FollowUp as MergeFollowUp,
@@ -37,7 +39,7 @@ from hlidskjalf_core.gitops.models import (
 )
 from hlidskjalf_core.inventory import Host
 from hlidskjalf_core.nodes.models import Drained, NodeRef
-from hlidskjalf_core.report import build
+from hlidskjalf_core.report import build, design
 from hlidskjalf_core.report.models import SCHEMA, Report
 from hlidskjalf_core.text import Text
 from test_change import cleared, database, make_plan
@@ -193,7 +195,7 @@ def test_servers_after_a_stop_are_named_with_the_reason(workspace, database):
     report = make(workspace, database)
     untouched = [c for c in report.done if c.approval == "s2" and c.place == "b"]
     assert [(c.state, str(c.reason)) for c in untouched] == [
-        ("untouched", "Not started: the change had stopped before this server.")
+        ("untouched", "The change had stopped before this server.")
     ]
 
 
@@ -229,6 +231,7 @@ def test_what_was_not_checked_is_named_once_per_place(workspace, filled):
     assert report.summary.levels == {"unknown": 4}
     assert {server.name: server.matched_at for server in report.servers}["c"] is None
     assert report.servers[0].address == "10.0.0.1"
+    assert [server.exposed for server in report.servers] == [False, True, False]
 
 
 def test_raw_data_has_a_schema_and_no_output_of_jobs(workspace, filled, tmp_path):
@@ -289,3 +292,28 @@ def test_what_needs_attention_besides_vulnerabilities(workspace, database, docum
     assert not any(entry.area == "cves" for entry in report.attention)
     server = report.servers[0]
     assert server.reachable and server.system and server.kernel
+
+
+def test_the_design_comes_from_the_workspace_file(workspace):
+    assert design.logo(workspace) == ""
+    path = workspace.root / "workspace.yaml"
+    text = path.read_text()
+    path.write_text(text + "report:\n  color: red\n")
+    with pytest.raises(WorkspaceError, match="report.color"):
+        workspaces.load(workspace.root)
+    (workspace.root / "logo.svg").write_text("<svg xmlns='http://www.w3.org/2000/svg'/>")
+    path.write_text(text + "report:\n  company: ACME\n  logo: logo.svg\n  color: '#112233'\n")
+    loaded = workspaces.load(workspace.root)
+    assert loaded.config.report.company == "ACME"
+    assert design.logo(loaded).startswith("data:image/svg+xml;base64,")
+    for name, problem in (
+        ("logo.gif", "must be a PNG"),
+        ("../x.png", "must be inside"),
+        ("missing.png", "cannot be read"),
+        ("big.png", "larger than 1 MB"),
+    ):
+        (workspace.root / "logo.gif").write_bytes(b"GIF")
+        (workspace.root / "big.png").write_bytes(b"0" * (design.LARGEST + 1))
+        path.write_text(text + f"report:\n  logo: {name}\n")
+        with pytest.raises(WorkspaceError, match=problem):
+            design.logo(workspaces.load(workspace.root))

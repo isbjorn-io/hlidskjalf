@@ -21,6 +21,16 @@ HOSTS_FILE = "hosts.yaml"
 Name = Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=100)]
 
 
+class ReportDesign(BaseModel):
+    """How the maintenance report looks. The logo is a file in the workspace folder."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    company: Annotated[str, StringConstraints(strip_whitespace=True, max_length=200)] = ""
+    logo: str = ""
+    color: Annotated[str, StringConstraints(pattern=r"^#[0-9a-fA-F]{6}$")] = "#1f4e79"
+
+
 class WorkspaceConfig(BaseModel):
     """Contents of workspace.yaml.
 
@@ -39,6 +49,7 @@ class WorkspaceConfig(BaseModel):
     thresholds: Thresholds = Field(default_factory=Thresholds)
     # Names of keyring entries this workspace expects. Never the values.
     secrets: list[Name] = Field(default_factory=list)
+    report: ReportDesign = Field(default_factory=ReportDesign)
 
 
 @dataclass(frozen=True)

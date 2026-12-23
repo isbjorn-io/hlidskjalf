@@ -98,6 +98,8 @@ class Unchecked(BaseModel):
 class Server(BaseModel):
     name: str
     address: str = ""
+    # Reachable from the internet, as marked in the inventory.
+    exposed: bool = False
     system: str = ""
     kernel: str = ""
     level: Level

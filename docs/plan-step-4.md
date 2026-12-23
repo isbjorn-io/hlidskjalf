@@ -54,6 +54,20 @@ Template with the design from `workspace.yaml`, preview in the app, saving as HT
 
 Done when the same report is readable as PDF in German and English and contains no credentials.
 
+Implementation:
+
+- `workspace.yaml` takes the design under `report`: `company`, `logo` (a PNG, JPEG or SVG file inside the workspace folder, at most 1 MB) and `color` as `#rrggbb`. The logo is embedded into the page.
+- The button "Report…" opens a dialog with period (the previous month by default), language and a field for notes, which appear in the summary. The report is worked out in the background and shown as a preview.
+- The page is one self-contained HTML file: no scripts, nothing it loads, a content security policy that allows only inline styles and embedded images. Everything that comes from servers, files or the user is escaped. The preview runs in its own web profile without JavaScript and keeps nothing on disk.
+- Sections: summary as tiles with the numbers from package 1, done, open vulnerabilities, needs attention, not checked, technical appendix. The open list shows the 100 most urgent and says how many there are. All of them are in the JSON file.
+- The language of the report is chosen in the dialog, independent of the language of the app. Dates have four-digit years.
+- Saving asks for the PDF and writes the HTML and the raw data next to it under the same name. The PDF is printed from the page by QtWebEngine on A4.
+
+Checked:
+
+- Tests for escaping, both languages, design and notes, the cut list, an empty report, a logo outside the workspace, a wrong period, and saving all three files. A password in the keyring and in the output of a job appears in none of them.
+- Reports from copies of two databases from the acceptance of step 2 in both languages as PDF: three and ten pages, checked by eye.
+
 ### 3. LLM connection
 
 Settings, connection test, time limit, filter for secrets, a protocol entry for every request without the content of the answer. Tested against a fake server and with Ollama and `qwen3:4b`.

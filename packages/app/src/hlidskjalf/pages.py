@@ -132,6 +132,7 @@ class WorkspacePage(QWidget):
     check_requested = Signal()
     credentials_requested = Signal()
     settings_requested = Signal()
+    report_requested = Signal()
     terminal_requested = Signal(str)
     exposed_changed = Signal(str, bool)
     # Without a vulnerability it is about the selected server.
@@ -188,6 +189,8 @@ class WorkspacePage(QWidget):
         self.credentials.clicked.connect(self.credentials_requested)
         self.settings = QPushButton(tr("Settings…"))
         self.settings.clicked.connect(self.settings_requested)
+        self.report = QPushButton(tr("Report…"))
+        self.report.clicked.connect(self.report_requested)
         self.delete = QPushButton(tr("Delete workspace…"))
         self.delete.clicked.connect(self.delete_requested)
 
@@ -233,6 +236,7 @@ class WorkspacePage(QWidget):
             self.check,
             self.cancel,
             self.plan,
+            self.report,
             self.add,
             self.imports,
             self.remove,

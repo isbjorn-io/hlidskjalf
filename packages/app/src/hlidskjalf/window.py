@@ -36,6 +36,7 @@ from hlidskjalf_core.workspace import Workspace
 from PySide6.QtCore import QFile, QFileSystemWatcher, Qt, QTimer
 from PySide6.QtGui import QCloseEvent
 from PySide6.QtWidgets import (
+    QDialog,
     QFileDialog,
     QMainWindow,
     QMessageBox,
@@ -124,6 +125,7 @@ class MainWindow(QMainWindow):
         self.collector.check_failed.connect(self._check_failed)
         self.page.check_requested.connect(self.check)
         self.page.settings_requested.connect(self._ask_settings)
+        self.page.report_requested.connect(self.ask_report)
         self.page.terminal_requested.connect(self.open_terminal)
         self.page.exposed_changed.connect(self.set_exposed)
         self.page.plan_requested.connect(self._ask_plan)
@@ -423,6 +425,16 @@ class MainWindow(QMainWindow):
             lambda _: self._refresh_hosts(),
             failed,
         )
+
+    def ask_report(self) -> QDialog:
+        # Loads the web engine, which not everybody needs.
+        from hlidskjalf.reports import ReportDialog
+
+        dialog = ReportDialog(self.registry, self.workspace, self)
+        dialog.setAttribute(Qt.WidgetAttribute.WA_DeleteOnClose)
+        dialog.open()
+        dialog.make_report()
+        return dialog
 
     def _ask_settings(self) -> None:
         dialog = SettingsDialog(self.workspace, self)

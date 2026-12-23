@@ -3,6 +3,9 @@
 
 from __future__ import annotations
 
+import contextlib
+from collections.abc import Iterator
+
 from hlidskjalf_core.errors import HlidError
 from hlidskjalf_core.text import Text, sentences
 from PySide6.QtCore import QCoreApplication, QLibraryInfo, QLocale, QTranslator
@@ -33,6 +36,22 @@ def explain(error: BaseException) -> str:
     if isinstance(error, HlidError):
         return say(Text(error.template, **error.params))
     return f"{type(error).__name__}: {error}"
+
+
+@contextlib.contextmanager
+def language(code: str) -> Iterator[None]:
+    """Texts in another language than the app, for example for a report. Not thread-safe."""
+    global _catalog
+    before = _catalog
+    _catalog = GERMAN if code == "de" else {}
+    try:
+        yield
+    finally:
+        _catalog = before
+
+
+def current_language() -> str:
+    return "de" if _catalog is GERMAN else "en"
 
 
 def install(app: QCoreApplication, locale: QLocale | None = None) -> None:

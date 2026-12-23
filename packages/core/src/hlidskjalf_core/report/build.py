@@ -49,21 +49,27 @@ from hlidskjalf_core.workspace import Workspace
 # Shown in the list of things that need attention. Vulnerabilities have their own list.
 _ATTENTION = (Level.RED, Level.YELLOW)
 _GONE = Text("The plan is no longer stored.")
-_NOT_STARTED = Text("Not started: the change had stopped before this server.")
+_NOT_STARTED = Text("The change had stopped before this server.")
 
 
-def previous_month(today: dt.date, zone: dt.tzinfo) -> Period:
-    """The whole calendar month before `today`, in the given time zone."""
+def previous_month(today: dt.date, zone: dt.tzinfo | None = None) -> Period:
+    """The whole calendar month before `today`. Without a zone in local time."""
     first = today.replace(day=1)
     start = (first - dt.timedelta(days=1)).replace(day=1)
     return days(start, first - dt.timedelta(days=1), zone)
 
 
-def days(first: dt.date, last: dt.date, zone: dt.tzinfo) -> Period:
-    """From the start of the first day to the end of the last one."""
-    start = dt.datetime.combine(first, dt.time(), zone)
-    end = dt.datetime.combine(last + dt.timedelta(days=1), dt.time(), zone)
-    return Period(start=start, end=end)
+def days(first: dt.date, last: dt.date, zone: dt.tzinfo | None = None) -> Period:
+    """From the start of the first day to the end of the last one.
+
+    Without a zone in local time, with summer time as it applies on each of the two days.
+    """
+
+    def midnight(day: dt.date) -> dt.datetime:
+        naive = dt.datetime.combine(day, dt.time())
+        return naive.replace(tzinfo=zone) if zone else naive.astimezone()
+
+    return Period(start=midnight(first), end=midnight(last + dt.timedelta(days=1)))
 
 
 def build(
@@ -350,6 +356,7 @@ def _server(
     facts = Server(
         name=host.name,
         address=host.address,
+        exposed=host.exposed,
         level=rules.overall(ratings),
         matched_at=matched[0] if matched else None,
     )

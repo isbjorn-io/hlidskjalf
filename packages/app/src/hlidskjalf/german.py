@@ -1695,7 +1695,91 @@ GERMAN = {
     ),
     "{app}: image {image} to {target} with {way}": ("{app}: Image {image} auf {target} mit {way}"),
     "{reason}": "{reason}",
-    "Not started: the change had stopped before this server.": (
-        "Nicht begonnen: Die Änderung hatte vor diesem Server angehalten."
+    "The change had stopped before this server.": (
+        "Die Änderung hatte vor diesem Server angehalten."
     ),
+    "Approvals in the protocol": "Freigaben im Protokoll",
+    "Approved by": "Freigegeben von",
+    "As at the time the report was made. Vulnerability data from {moment}.": (
+        "Stand beim Erstellen des Berichts. Schwachstellendaten vom {moment}."
+    ),
+    "Block": "Sperre",
+    "Created: {moment}": "Erstellt: {moment}",
+    "Done": "Erledigt",
+    "Everything was checked.": "Alles wurde geprüft.",
+    "Finding": "Befund",
+    "Fixed": "Behoben",
+    "From:": "Von:",
+    "In the cluster": "Im Cluster",
+    "Language:": "Sprache:",
+    "Last CVE check": "Letzter CVE-Abgleich",
+    "Last query": "Letzte Abfrage",
+    "Made by Hlidskjalf from its protocol and latest results. Raw data schema {version}.": (
+        "Erstellt von Hlidskjalf aus Protokoll und letzten Ergebnissen. Schema der "
+        "Rohdaten: {version}."
+    ),
+    "Maintenance report": "Wartungsbericht",
+    "Needs attention": "Handlungsbedarf",
+    "No changes in this period.": "Keine Änderungen in diesem Zeitraum.",
+    "Node {node} in {cluster}": "Node {node} in {cluster}",
+    "None known.": "Keine bekannt.",
+    "Notes": "Anmerkungen",
+    "Notes for the reader, shown in the summary (optional)": (
+        "Anmerkungen für die Leser, erscheinen in der Zusammenfassung (optional)"
+    ),
+    "Nothing apart from the vulnerabilities.": "Nichts außer den Schwachstellen.",
+    "Open and exploited": "Offen und ausgenutzt",
+    "Open vulnerabilities": "Offene Schwachstellen",
+    "PDF (*.pdf)": "PDF (*.pdf)",
+    "Period: {start} to {end}": "Zeitraum: {start} bis {end}",
+    "Report…": "Bericht…",
+    "Save report": "Bericht speichern",
+    "Saved: {names}": "Gespeichert: {names}",
+    "Save…": "Speichern…",
+    "Summary": "Zusammenfassung",
+    "System": "System",
+    "Technical appendix": "Technischer Anhang",
+    "The PDF could not be written to {path}.": (
+        "Das PDF konnte nicht nach {path} geschrieben werden."
+    ),
+    "The PDF is being written…": "Das PDF wird geschrieben…",
+    "The end of the period is before its start.": (
+        "Das Ende des Zeitraums liegt vor seinem Beginn."
+    ),
+    "The logo {path} cannot be read: {reason}": "Das Logo {path} ist nicht lesbar: {reason}",
+    "The logo {path} is larger than 1 MB.": "Das Logo {path} ist größer als 1 MB.",
+    "The logo {path} must be a PNG, JPEG or SVG file.": (
+        "Das Logo {path} muss eine PNG-, JPEG- oder SVG-Datei sein."
+    ),
+    "The logo {path} must be inside the workspace folder.": (
+        "Das Logo {path} muss im Ordner des Arbeitsbereichs liegen."
+    ),
+    "The preview could not be shown.": "Die Vorschau konnte nicht angezeigt werden.",
+    "The report could not be saved: {reason}": (
+        "Der Bericht konnte nicht gespeichert werden: {reason}"
+    ),
+    "The report is being worked out…": "Der Bericht wird erstellt…",
+    "The {shown} most urgent of {count}. All of them are in the raw data (JSON).": (
+        "Die {shown} dringendsten von {count}. Alle stehen in den Rohdaten (JSON)."
+    ),
+    "To:": "Bis:",
+    "Unblock": "Sperre aufheben",
+    "Update": "Update",
+    "Vulnerabilities fixed": "Behobene Schwachstellen",
+    "Vulnerabilities open": "Offene Schwachstellen",
+    "Vulnerability": "Schwachstelle",
+    "What": "Was",
+    "What could not be checked is as important as what was found.": (
+        "Was nicht geprüft werden konnte, zählt so viel wie die Funde."
+    ),
+    "When": "Wann",
+    "Where": "Wo",
+    "cancelled": "abgebrochen",
+    "confirmed by a later check: {count}": "durch spätere Prüfung bestätigt: {count}",
+    "exploited": "ausgenutzt",
+    "mitigated by a workaround": "durch einen Workaround entschärft",
+    "no fix yet": "noch keine Korrektur",
+    "planned, not confirmed": "geplant, nicht bestätigt",
+    "reachable from the internet": "aus dem Internet erreichbar",
+    "restarted": "neu gestartet",
 }

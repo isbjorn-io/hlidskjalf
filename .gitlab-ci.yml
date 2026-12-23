@@ -103,6 +103,6 @@ rpm-install:
     - rpm -V hlidskjalf
     - hlid --version
     # Loads everything, including the web engine, and fails if a library is missing.
-    - QT_QPA_PLATFORM=offscreen /usr/lib/hlidskjalf/bin/python3 -I -c "import hlidskjalf.window, hlidskjalf.terminal"
+    - QT_QPA_PLATFORM=offscreen /usr/lib/hlidskjalf/bin/python3 -I -c "import hlidskjalf.window, hlidskjalf.terminal, hlidskjalf.reports"
     - /usr/lib/hlidskjalf/bin/trivy --version
     - /usr/lib/hlidskjalf/bin/ansible-inventory --version
