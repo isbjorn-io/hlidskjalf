@@ -1682,4 +1682,20 @@ GERMAN = {
         "Der Node war schon vorher gesperrt und bleibt es."
     ),
     "{node} in {cluster}": "{node} in {cluster}",
+    "Blocks of kernel modules removed: {names}": ("Sperren von Kernelmodulen aufgehoben: {names}"),
+    "Kernel modules blocked: {names}": "Kernelmodule gesperrt: {names}",
+    "Merge request for {app}: {image} to {target}": (
+        "Merge Request für {app}: {image} auf {target}"
+    ),
+    "Node {node} is still cordoned since {since}.": "Node {node} ist seit {since} noch gesperrt.",
+    "Packages updated: {count}": "Pakete aktualisiert: {count}",
+    "The plan is no longer stored.": "Der Plan ist nicht mehr gespeichert.",
+    "{app}: chart {chart} {version} to {target} with {way}": (
+        "{app}: Chart {chart} {version} auf {target} mit {way}"
+    ),
+    "{app}: image {image} to {target} with {way}": ("{app}: Image {image} auf {target} mit {way}"),
+    "{reason}": "{reason}",
+    "Not started: the change had stopped before this server.": (
+        "Nicht begonnen: Die Änderung hatte vor diesem Server angehalten."
+    ),
 }

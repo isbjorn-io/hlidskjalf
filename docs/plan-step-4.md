@@ -1,0 +1,98 @@
+# Implementation plan, step 4: report, LLM, DEB, publishing
+
+Status: 2026-12-23
+
+## Result
+
+One maintenance report per workspace and period as HTML, PDF and JSON. A local or self-hosted LLM helps with texts. DEB packages for Ubuntu 24.04 and Debian 13. A repository that is public. There are no new interventions in servers or clusters.
+
+## Existing parts
+
+- The protocol of every approval in the database of the workspace: updates, blocks of kernel modules, merge requests and direct changes in clusters, with preflight, result, restart, follow-up and drained nodes.
+- The latest vulnerability report of every server and cluster, and the list of what could not be checked, as shown in the app.
+- The RPM in `packaging/rpm`, which brings Python, Qt, Ansible and Trivy along.
+- QtWebEngine, which is already part of the package and can print PDF.
+
+## Decisions
+
+- Every number and every rating in the report is worked out by code. The LLM only drafts texts, marked as drafts, and the user takes them over or changes them.
+- PDF through QtWebEngine (`printToPdf`). No further program.
+- Report design in `workspace.yaml`: company name, logo file, one accent colour. Language German or English per report.
+- The LLM is switched on per workspace and off by default: an OpenAI-compatible address and a model in `workspace.yaml`, a token in the keyring. Requests go to that address only and never contain credentials. Values that look like secrets are filtered out before.
+- Without an LLM everything stays usable. If it does not answer or answers too late, the app says so, and the report is made anyway.
+- For tests and acceptance the LLM is Ollama with `qwen3:4b`, started as a separate `ollama serve` on a free port with its models under `~/.cache/hlidskjalf-dev`.
+- Documentation is English. The user interface stays German and English.
+
+## Work packages
+
+### 1. Report data
+
+Choose a period, and work out from it a summary, what was done (servers, nodes, merge requests, direct changes), what is open, what was not checked, and a technical appendix. Raw data as JSON with a schema version.
+
+Done when the numbers for a test period match the protocol and the vulnerability list.
+
+Implementation:
+
+- `report/models.py` holds the report as it is saved. `schema_version` starts at 1 and only goes up when a field changes its meaning or goes away.
+- `report/build.py` works it out from the database. A change belongs to the period when it was approved in it. The period runs from the start of the first day to the start of the day after the last one, in a given time zone. `previous_month` gives the calendar month before a day.
+- Done: one entry per server or application under an approval, with who approved it and when, start, end, state, reason, restart and node. Servers that were not reached because the change stopped before carry that as their reason.
+- Fixed vulnerabilities: for an update those of the plan, after a restart including those that need it. They count as confirmed when the follow-up found them gone. For a merge request those that the follow-up found gone. For a direct change those of the plan, not confirmed. In the summary each vulnerability counts once, however often it was fixed.
+- Open: the latest vulnerability reports of all servers and clusters, one entry per vulnerability with all its packages and places, the most urgent first. Hints from another distribution are left out, as in the list of the app. The open list is as at the time the report is made, because older results are not kept.
+- Needs attention: everything red or yellow in the ratings of servers and clusters apart from vulnerabilities, and nodes that this app left cordoned.
+- Not checked: the same list as in the app, each reason once per place.
+- Appendix: per server address, system, kernel, rating, time of the last query and of the last vulnerability check. Per cluster version, number of nodes and the same times. The age of the vulnerability data.
+- The JSON file is readable by its owner only. The output of jobs stays with the job and is not part of the report.
+
+Checked:
+
+- Tests with a protocol written as the rollout writes it: updates done, failed and before the period, a merge request, a block, a drained node left cordoned, and servers after a stop.
+- Copies of seven databases from the acceptance runs of steps 2 and 3, compared with plain SQL over the same data: results per server, open vulnerabilities by severity and fixed vulnerabilities all matched. Among them a kernel update over nodes with 10064 fixed vulnerabilities, a failed update that stopped the rest, and an app closed during an update.
+
+### 2. HTML and PDF
+
+Template with the design from `workspace.yaml`, preview in the app, saving as HTML, PDF and JSON.
+
+Done when the same report is readable as PDF in German and English and contains no credentials.
+
+### 3. LLM connection
+
+Settings, connection test, time limit, filter for secrets, a protocol entry for every request without the content of the answer. Tested against a fake server and with Ollama and `qwen3:4b`.
+
+Done when a request that cannot be answered leaves the app fully usable and no request contains a password.
+
+### 4. LLM tasks
+
+Explain a CVE (vulnerability list), classify a failed update (protocol), draft report texts (report).
+
+Done when a draft changes nothing before the user takes it over, and a request provably contains no password.
+
+### 5. DEB packages
+
+One build each for Ubuntu 24.04 (Python 3.12) and Debian 13 (Python 3.13) after the pattern of the RPM. Installation and start checked in containers. Signing described as for the RPM.
+
+Done when both packages install, start and find Ansible and Trivy on a fresh system.
+
+### 6. Preparing the publication
+
+Search for private data over the whole Git history, licence headers and `THIRD-PARTY.txt`, documentation in English (README, concept, plans, `packaging/README.md`), `SECURITY.md`, notes for contributors without a contributor agreement, CI as GitHub Actions after the pattern of the current CI. The repository `isbjorn-io/hlidskjalf` is public, step 3 is there. It is pushed after each package.
+
+Done when the CI on GitHub is green and the search finds nothing private.
+
+### 7. Acceptance
+
+The kTLS case through to the report in two workspaces, one of them production, with a report text from the local model. Packages installed and started on Fedora, Ubuntu and Debian.
+
+## Order
+
+1 and 2 first, then 3 and 4. 5 and 6 do not depend on the others. 7 at the end.
+
+## Tests
+
+- Unit tests with protocols written as the rollout writes them, and with copies of real databases from earlier acceptance runs.
+- The LLM against a fake OpenAI server, then against Ollama with a small model.
+- DEB installation in Ubuntu and Debian containers.
+
+## Limits
+
+- The report describes what the app did and found. Work done outside the app is not in it.
+- Texts from an LLM can be wrong. They stay drafts until the user takes them over.
