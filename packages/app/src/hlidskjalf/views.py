@@ -286,10 +286,12 @@ class CveView(QWidget):
     plan_requested = Signal(object)
     # Place and application of an image in a cluster, to update it by merge request.
     merge_requested = Signal(str, str)
+    explain_requested = Signal(object)
 
     def __init__(self) -> None:
         super().__init__()
         self._plannable = False
+        self._llm = False
         self.all: list[Entry] = []
         # The open merge requests of a cluster, by its label in the list of places.
         self.merge_requests: Callable[[str], list[MergeRequest]] = lambda _: []
@@ -327,6 +329,8 @@ class CveView(QWidget):
         self.details.setTextInteractionFlags(Qt.TextInteractionFlag.TextSelectableByMouse)
         self.link = QPushButton(tr("Open description in the browser"))
         self.link.clicked.connect(self._open_link)
+        self.explain = QPushButton(tr("Explain with LLM…"))
+        self.explain.clicked.connect(lambda: self.explain_requested.emit(self.selected()))
         self.plan = QPushButton(tr("Plan remedy…"))
         self.plan.clicked.connect(self._plan_clicked)
         self.where = table(tr("Server or cluster"), tr("Package"), tr("Installed"), tr("Remedy"))
@@ -341,6 +345,7 @@ class CveView(QWidget):
         about = QHBoxLayout()
         about.addWidget(self.details, 1)
         about.addWidget(self.link)
+        about.addWidget(self.explain)
         about.addWidget(self.plan)
         below = QWidget()
         lower = QVBoxLayout(below)
@@ -427,6 +432,8 @@ class CveView(QWidget):
     def _show_details(self) -> None:
         entry = self.selected()
         self.set_plannable(self._plannable)
+        self.explain.setVisible(self._llm)
+        self.explain.setEnabled(entry is not None)
         self.link.setVisible(bool(entry and entry.finding.url.startswith("https://")))
         if entry is None:
             self.details.setText(tr("Select a vulnerability to see where it occurs."))
@@ -454,6 +461,10 @@ class CveView(QWidget):
             line = tr("Open merge request !{iid}: {title}", iid=request.iid, title=request.title)
             text = f"{text}\n{line}" if text else line
         return text
+
+    def set_llm(self, on: bool) -> None:
+        self._llm = on
+        self._show_details()
 
     def set_plannable(self, on: bool) -> None:
         self._plannable = on

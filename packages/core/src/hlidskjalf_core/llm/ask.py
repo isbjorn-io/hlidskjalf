@@ -55,6 +55,17 @@ def clean(text: str, secrets: Iterable[str]) -> str:
     return redact.clean(text)
 
 
+def quick(model: str, messages: list[dict[str, str]]) -> list[dict[str, str]]:
+    """Qwen3 thinks before it answers unless told not to: minutes on a processor, and the
+    facts it needs are in the request anyway."""
+    if not model.lower().startswith("qwen3") or not messages:
+        return messages
+    first, *rest = messages
+    if first["role"] != "system":
+        return [{"role": "system", "content": "/no_think"}, *messages]
+    return [{"role": "system", "content": first["content"] + " /no_think"}, *rest]
+
+
 def test(settings: LlmSettings, secret: str | None) -> Text:
     """Whether the address answers, knows the model, and the model answers. Raises otherwise."""
     if not settings.url or not settings.model:
@@ -107,6 +118,7 @@ def ask(
     secret = token(workspace, store)
     secrets = known_secrets(workspace, store)
     cleaned = [{"role": m["role"], "content": clean(m["content"], secrets)} for m in messages]
+    cleaned = quick(settings.model, cleaned)
     entry = {
         "task": task,
         "address": address,

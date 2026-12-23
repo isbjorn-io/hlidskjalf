@@ -93,6 +93,23 @@ Explain a CVE (vulnerability list), classify a failed update (protocol), draft r
 
 Done when a draft changes nothing before the user takes it over, and a request provably contains no password.
 
+Implementation:
+
+- `llm/tasks.py` builds the three requests. Each one gives the model the facts the app has worked out and asks it to stay within them, to say when they do not suffice, and to answer in the language of the app or of the report, as plain text.
+  - Explain a vulnerability: id, title, severity, CVSS, whether it is exploited, EPSS, package, installed and fixed versions, how many places are affected and whether one of them is exposed, a pending reboot, a blocked module, a hint from another distribution.
+  - Classify a failed or interrupted update: its state and reason and the last 6000 characters of its output. The model picks one of ten categories, such as `lock`, `space` or `repository`. A word that is not offered counts as `unclear`.
+  - Draft the summary of a report: period, kind of environment, the numbers of the summary, at most ten open vulnerabilities that are critical or exploited, and the areas of what needs attention.
+- No names of servers, clusters, addresses or the workspace are sent. Explanations and summaries only carry counts. In the output of a failed update every such name is replaced by `<server>`, as a whole word.
+- Qwen3 thinks before it answers unless told not to. On a processor that took minutes. For models whose name starts with `qwen3` the app adds `/no_think` to the system message.
+- The app shows each answer in a draft dialog that names the model and says that an LLM can be wrong. Explanations and classifications can only be read and copied. A summary can be edited and taken over into the notes of the report, below what is already written. Before that it changes nothing.
+- The buttons appear only when the LLM is switched on: in the vulnerability list, in the protocol for a failed or interrupted server, and in the report dialog once the report is made. Requests run in the background queue of the LLM and are recorded like the connection test.
+
+Checked:
+
+- Tests: the facts in each request and no names in it, names taken out of the output as whole words only, categories parsed also from Markdown, the summary from numbers only, `/no_think` only for Qwen3, the buttons only with an LLM, a failed request shown without a draft, a summary used only after taking it over, credentials filtered as in package 3.
+- With Ollama and `qwen3:4b` on the processor: an explanation took about 5 minutes with thinking and about 50 seconds without, with nothing else running. `/no_think` in the user message instead of the system message still took almost 5 minutes. The classification of an apt lock found `lock`.
+- With OpenAI and `gpt-6.2-sol`, on made-up data only: connection test about 1 second, explanation about 4 seconds, classification about 2 seconds. Both kept to the facts. An earlier wording of the summary made the model write that there was no production environment; the fact now reads "test or development, not production".
+
 ### 5. DEB packages
 
 One build each for Ubuntu 24.04 (Python 3.12) and Debian 13 (Python 3.13) after the pattern of the RPM. Installation and start checked in containers. Signing described as for the RPM.

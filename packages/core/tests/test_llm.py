@@ -195,7 +195,8 @@ def test_every_request_is_recorded_without_its_texts(setup, fake, database):
         ask.ask(workspace, database, store, "report", [{"role": "user", "content": "Draft"}])
     failed, answered = database.llm_requests()
     assert answered["task"] == "cve" and answered["outcome"] == "answered"
-    assert answered["sent"] == len("CVE-2026-1?") and answered["received"] > 0
+    # Everything sent counts, also what tells Qwen3 not to think.
+    assert answered["sent"] == len("CVE-2026-1?/no_think") and answered["received"] > 0
     assert answered["address"] == fake.url and answered["model"] == "qwen3:4b"
     assert failed["task"] == "report" and failed["outcome"] == "failed"
     assert "500" in failed["problem"] and failed["received"] == 0
@@ -238,3 +239,120 @@ def test_old_requests_expire(database):
     )
     database.purge(365)
     assert len(database.llm_requests()) == 1
+
+
+# --- the tasks -------------------------------------------------------------------------
+
+from hlidskjalf_core.cve.models import Finding  # noqa: E402
+from hlidskjalf_core.cve.overview import Entry  # noqa: E402
+from hlidskjalf_core.llm import tasks  # noqa: E402
+from hlidskjalf_core.report import models as report_models  # noqa: E402
+from hlidskjalf_core.text import Text  # noqa: E402
+
+
+def finding(**changes):
+    values = {
+        "id": "CVE-2026-145930",
+        "package": "linux-image-amd64",
+        "installed": "6.12.119-1",
+        "fixed": "6.12.122-1",
+        "severity": "HIGH",
+        "title": "kernel: tls: use-after-free",
+        "exploited": True,
+        "epss": 0.12,
+        "workaround": "tls",
+    }
+    return Finding(**(values | changes))
+
+
+def test_an_explanation_carries_the_facts_but_no_names():
+    found = finding()
+    entry = Entry(found, [("web1.kunde.example", found), ("db1", finding(fixed=""))], True)
+    system, user = tasks.explain_cve(entry, "de")
+    assert "Answer in German" in system["content"] and "Use only the facts" in system["content"]
+    text = user["content"]
+    for fact in ("CVE-2026-145930", "HIGH", "6.12.119-1", "6.12.122-1", "12.0%", "tls"):
+        assert fact in text
+    assert "Affected servers or clusters: 2" in text and "internet: yes" in text
+    assert "web1" not in text and "db1" not in text
+
+
+def test_names_are_taken_out_of_the_output_of_a_failed_update():
+    output = (
+        "x" * tasks.OUTPUT_TAIL
+        + "\nfatal: [web1]: FAILED! ssh web1.kunde.example 10.1.2.3 web10 failed on web1\n"
+    )
+    names = ["web1", "web1.kunde.example", "10.1.2.3", "kunde"]
+    _, user = tasks.classify_failure("failed", "web1 did not answer", output, names, "en")
+    text = user["content"]
+    assert "web1" not in text.replace("web10", "") and "10.1.2.3" not in text
+    assert "kunde" not in text and "web10" in text, "only whole names"
+    assert "<server> did not answer" in text and text.count("x" * 100) <= 60
+
+
+@pytest.mark.parametrize(
+    ("answer", "category", "text"),
+    [
+        ("Category: lock\nThe lock is held.", "lock", "The lock is held."),
+        ("**Category:** Space\n\nThe disk is full.", "space", "The disk is full."),
+        ("Category: weather\nIt rains.", "unclear", "It rains."),
+        ("The disk is full.", "unclear", "The disk is full."),
+        ("", "unclear", ""),
+    ],
+)
+def test_the_category_of_a_failure(answer, category, text):
+    assert tasks.category(answer) == tasks.Draft(text, category)
+
+
+def test_every_category_has_a_text():
+    assert set(tasks.CATEGORIES) >= {"unclear", "lock", "space"}
+    assert all(isinstance(value, Text) for value in tasks.CATEGORIES.values())
+
+
+def test_a_report_summary_is_drafted_from_numbers_only():
+    start = dt.datetime(2026, 11, 1, tzinfo=dt.UTC)
+    summary = report_models.Summary(
+        servers=7, clusters=1, levels={"green": 5, "red": 3}, changes={"done": 4, "failed": 1},
+        fixed=120, confirmed=100, open={"CRITICAL": 2, "HIGH": 9}, exploited=1, unchecked=3,
+    )  # fmt: skip
+    report = report_models.Report(
+        workspace="Kunde Nord",
+        workspace_id="w1",
+        production=True,
+        period=report_models.Period(start=start, end=dt.datetime(2026, 12, 1, tzinfo=dt.UTC)),
+        created_at=start,
+        summary=summary,
+        done=[],
+        open=[
+            report_models.Vulnerability(
+                id="CVE-2026-1", severity="CRITICAL", exploited=True, places=["web1", "web2"]
+            ),
+            report_models.Vulnerability(id="CVE-2026-2", severity="LOW", places=["db1"]),
+        ],
+        attention=[
+            report_models.Attention(
+                place="db1", level="red", area="disk_percent", text=Text("Disk full on db1")
+            )
+        ],
+        unchecked=[],
+        servers=[],
+        clusters=[],
+    )
+    _, user = tasks.draft_summary(report, "en")
+    text = user["content"]
+    assert "2026-11-01 to 2026-11-30" in text
+    assert "Vulnerabilities fixed: 120" in text and "CRITICAL 2, HIGH 9" in text
+    assert "CVE-2026-1, CRITICAL, exploited yes, places 2, fix: no fix yet" in text
+    assert "CVE-2026-2" not in text and "disk_percent" in text
+    for name in ("Kunde", "web1", "db1"):
+        assert name not in text
+
+
+def test_qwen3_is_told_not_to_think(setup, fake, database):
+    found, store = setup
+    messages = tasks.explain_cve(Entry(finding(), [("web1", finding())]), "en")
+    ask.ask(found, database, store, "cve", messages)
+    system = fake.requests[-1][2]["messages"][0]["content"]
+    assert system.endswith(" /no_think") and "Use only the facts" in system
+    assert ask.quick("llama3.2:1b", messages) == messages
+    assert ask.quick("qwen3:4b", messages[1:])[0] == {"role": "system", "content": "/no_think"}

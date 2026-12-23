@@ -71,6 +71,7 @@ class ReportDialog(QDialog):
     shown = Signal()
     saved = Signal(list)
     failed = Signal(str)
+    draft_requested = Signal()
 
     def __init__(self, registry: Registry, workspace: Workspace, parent: QWidget | None = None):
         super().__init__(parent)
@@ -97,6 +98,10 @@ class ReportDialog(QDialog):
         self.language.setCurrentIndex(0 if current_language() == "de" else 1)
         self.make = QPushButton(tr("Show"))
         self.make.clicked.connect(self.make_report)
+        self.draft = QPushButton(tr("Draft summary with LLM…"))
+        self.draft.setVisible(workspace.config.llm.enabled)
+        self.draft.setEnabled(False)
+        self.draft.clicked.connect(self.draft_requested)
         row = QHBoxLayout()
         for widget in (
             QLabel(tr("From:")), self.start, QLabel(tr("To:")), self.end,
@@ -104,6 +109,7 @@ class ReportDialog(QDialog):
         ):  # fmt: skip
             row.addWidget(widget)
         row.addStretch(1)
+        row.addWidget(self.draft)
         self.notes = QPlainTextEdit()
         self.notes.setPlaceholderText(tr("Notes for the reader, shown in the summary (optional)"))
         self.notes.setMaximumHeight(90)
@@ -150,6 +156,7 @@ class ReportDialog(QDialog):
 
     def _made(self, result: tuple[Report, str]) -> None:
         self.report, self.logo = result
+        self.draft.setEnabled(True)
         self.make.setEnabled(True)
         self._show()
 
@@ -160,6 +167,12 @@ class ReportDialog(QDialog):
     def _fail(self, text: str) -> None:
         self.problem.setText(text)
         self.failed.emit(text)
+
+    def take_over(self, text: str) -> None:
+        """A draft the user accepted goes below what is already written."""
+        current = self.notes.toPlainText().strip()
+        self.notes.setPlainText(f"{current}\n\n{text}" if current else text)
+        self._show()
 
     def html(self) -> str:
         return pages.render(

@@ -402,14 +402,23 @@ def _running_row(run: Run, host: str) -> tuple[str, str, str]:
     return host, phase_word(news.phase), detail
 
 
+# How an update can end that an LLM may help to explain.
+FAILED = ("failed", "interrupted")
+
+
 class ProtocolView(QWidget):
     """What was approved and what became of it. Nothing here can be changed."""
 
     server_requested = Signal(object)
+    classify_requested = Signal(object)
 
     def __init__(self) -> None:
         super().__init__()
         self.records: list[Record] = []
+        self._llm = False
+        self.classify = QPushButton(tr("Classify failure with LLM…"))
+        self.classify.clicked.connect(lambda: self.classify_requested.emit(self.server()))
+        self.classify.hide()
         self.table = _sized(table(tr("Approved"), tr("By"), tr("Servers"), tr("Result")), 3)
         self.table.itemSelectionChanged.connect(self._record_selected)
         self.servers = _sized(table(tr("Server"), tr("Change"), tr("Reboot"), tr("Afterwards")), 3)
@@ -421,6 +430,19 @@ class ProtocolView(QWidget):
         parts.setStretchFactor(2, 2)
         layout = QVBoxLayout(self)
         layout.addWidget(parts)
+        below = QHBoxLayout()
+        below.addStretch(1)
+        below.addWidget(self.classify)
+        layout.addLayout(below)
+
+    def set_llm(self, on: bool) -> None:
+        self._llm = on
+        self._update_classify()
+
+    def _update_classify(self) -> None:
+        server = self.server()
+        self.classify.setVisible(self._llm)
+        self.classify.setEnabled(bool(server and server.state in FAILED))
 
     def show_records(self, records: list[Record]) -> None:
         record, server = self.record(), self.server()
@@ -469,6 +491,7 @@ class ProtocolView(QWidget):
             self.details.show_plan(None)
 
     def _server_selected(self) -> None:
+        self._update_classify()
         if server := self.server():
             self.server_requested.emit(server)
 

@@ -1,15 +1,21 @@
 # SPDX-License-Identifier: GPL-3.0-only
-"""Settings for the LLM, the connection test and its token."""
+"""Settings for the LLM, the connection test, its token, and the drafts it writes."""
 
 import json
 import threading
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+from types import SimpleNamespace
 
 import pytest
 from helpers import Store, until
 from hlidskjalf.dialogs import CredentialsDialog, SettingsDialog
+from hlidskjalf.drafts import DraftDialog
 from hlidskjalf.window import MainWindow
+from hlidskjalf_core.cve.models import Finding
+from hlidskjalf_core.cve.overview import Entry
+from hlidskjalf_core.inventory import Host
 from hlidskjalf_core.registry import Registry
+from hlidskjalf_core.workspace import LlmSettings
 
 TOKEN = "sk-local-0123456789"
 
@@ -17,7 +23,7 @@ TOKEN = "sk-local-0123456789"
 @pytest.fixture
 def fake():
     """An OpenAI-compatible server that offers one model and remembers the headers."""
-    seen = []
+    seen, bodies = [], []
 
     class Handler(BaseHTTPRequestHandler):
         def log_message(self, *_):
@@ -36,15 +42,15 @@ def fake():
             self._reply({"data": [{"id": "qwen3:4b"}]})
 
         def do_POST(self):
-            self.rfile.read(int(self.headers["Content-Length"]))
+            bodies.append(json.loads(self.rfile.read(int(self.headers["Content-Length"]))))
             seen.append(dict(self.headers))
-            answer = {"role": "assistant", "content": "OK"}
+            answer = {"role": "assistant", "content": server.answer}
             self._reply({"model": "qwen3:4b", "choices": [{"message": answer}]})
 
     server = ThreadingHTTPServer(("127.0.0.1", 0), Handler)
     threading.Thread(target=server.serve_forever, daemon=True).start()
     server.url = f"http://127.0.0.1:{server.server_port}/v1"
-    server.seen = seen
+    server.seen, server.bodies, server.answer = seen, bodies, "OK"
     yield server
     server.shutdown()
 
@@ -132,3 +138,91 @@ def test_the_llm_token_has_one_entry_without_scope(app):
     dialog.show_entries(["llm"], [])
     assert dialog.list.item(0).text() == "LLM token"
     dialog.hide()
+
+
+# --- drafts --------------------------------------------------------------------------
+
+
+@pytest.fixture
+def switched_on(app, opened, fake):
+    from hlidskjalf_core import workspace
+
+    llm = LlmSettings(enabled=True, url=fake.url, model="qwen3:4b")
+    opened.workspace = workspace.save_settings(opened.workspace, llm=llm)
+    opened._show_workspace()
+    return opened
+
+
+def drafted(app, dialog):
+    until(app, lambda: dialog.text.isVisible() or "#a40000" in dialog.note.styleSheet())
+    return dialog.text.toPlainText()
+
+
+def test_the_buttons_for_drafts_only_show_with_an_llm(app, opened, fake):
+    cves, protocol = opened.page.cves, opened.page.protocol
+    assert cves.explain.isHidden() and protocol.classify.isHidden()
+    cves.set_llm(True)
+    protocol.set_llm(True)
+    assert not cves.explain.isHidden() and not cves.explain.isEnabled(), "nothing chosen"
+    assert not protocol.classify.isHidden() and not protocol.classify.isEnabled()
+
+
+def test_a_vulnerability_is_explained_without_names(app, switched_on, fake):
+    found = Finding(id="CVE-2026-145930", package="openssl", installed="3.0.1", fixed="3.0.2")
+    fake.answer = "<think>long</think>It lets attackers read memory."
+    dialog = switched_on.explain_cve(Entry(found, [("web-1.kunde.example", found)]))
+    assert dialog.windowTitle() == "CVE-2026-145930"
+    assert drafted(app, dialog) == "It lets attackers read memory."
+    assert "qwen3:4b" in dialog.note.text() and dialog.take.isHidden()
+    assert dialog.text.isReadOnly()
+    sent = json.dumps(fake.bodies[-1])
+    assert "CVE-2026-145930" in sent and "web-1" not in sent and "kunde" not in sent
+    with switched_on.registry.database(switched_on.workspace) as database:
+        assert database.llm_requests()[0]["task"] == "cve"
+    dialog.close()
+
+
+def test_a_failure_is_classified_from_its_output(app, switched_on, fake):
+    fake.answer = "Category: lock\nAnother apt holds the lock."
+    server = SimpleNamespace(
+        host="web-1",
+        state="failed",
+        reason="exit code 100",
+        output=lambda _: "fatal: [web-1]: E: Could not get lock /var/lib/dpkg/lock",
+    )
+    switched_on.page.hosts = [Host("web-1", address="10.9.8.7")]
+    switched_on.classify_failure(server)
+    until(app, lambda: [w for w in app.topLevelWidgets() if isinstance(w, DraftDialog)])
+    (dialog,) = [w for w in app.topLevelWidgets() if isinstance(w, DraftDialog)]
+    text = drafted(app, dialog)
+    assert text.startswith("Category: Package manager busy or locked")
+    assert "Another apt holds the lock." in text
+    sent = fake.bodies[-1]["messages"][1]["content"]
+    assert "Could not get lock" in sent and "web-1" not in sent and "<server>" in sent
+    dialog.close()
+
+
+def test_a_failed_request_is_shown_and_changes_nothing(app, switched_on, fake):
+    fake.server_close()
+    found = Finding(id="CVE-2026-1", package="bash", installed="5")
+    dialog = switched_on.explain_cve(Entry(found, [("web-1", found)]))
+    drafted(app, dialog)
+    assert "not reachable" in dialog.note.text() and not dialog.copy.isEnabled()
+    dialog.close()
+
+
+def test_a_summary_for_the_report_is_only_used_when_taken_over(app, switched_on, fake):
+    fake.answer = "Im November lief alles nach Plan."
+    report = switched_on.ask_report()
+    until(app, lambda: report.draft.isEnabled(), seconds=60)
+    assert report.draft.isVisible()
+    report.notes.setPlainText("Eigene Notiz.")
+    report.draft.click()
+    (dialog,) = [w for w in app.topLevelWidgets() if isinstance(w, DraftDialog) and w.isVisible()]
+    assert drafted(app, dialog) == "Im November lief alles nach Plan."
+    assert report.notes.toPlainText() == "Eigene Notiz.", "a draft changes nothing by itself"
+    assert "Beispiel" not in json.dumps(fake.bodies[-1])
+    dialog.text.setPlainText("Im November lief fast alles nach Plan.")
+    dialog.take.click()
+    assert report.notes.toPlainText() == "Eigene Notiz.\n\nIm November lief fast alles nach Plan."
+    report.close()

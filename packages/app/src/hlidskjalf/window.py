@@ -30,6 +30,7 @@ from hlidskjalf_core.errors import HlidError
 from hlidskjalf_core.gitops import plan as merge_plans
 from hlidskjalf_core.gitops import run as merge_run
 from hlidskjalf_core.llm import ask as llm_ask
+from hlidskjalf_core.llm import tasks as llm_tasks
 from hlidskjalf_core.nodes import left
 from hlidskjalf_core.registry import Registry
 from hlidskjalf_core.secrets import SecretServiceStore, SecretStore, missing
@@ -62,7 +63,8 @@ from hlidskjalf.dialogs import (
     SshImportDialog,
     import_summary,
 )
-from hlidskjalf.i18n import explain, say, tr
+from hlidskjalf.drafts import DraftDialog
+from hlidskjalf.i18n import current_language, explain, say, tr
 from hlidskjalf.merges import MergeDialog, direct_rows, merge_rows
 from hlidskjalf.pages import StartPage, WorkspacePage
 
@@ -132,6 +134,8 @@ class MainWindow(QMainWindow):
         self.page.exposed_changed.connect(self.set_exposed)
         self.page.plan_requested.connect(self._ask_plan)
         self.page.protocol.server_requested.connect(self._load_server)
+        self.page.protocol.classify_requested.connect(self.classify_failure)
+        self.page.cves.explain_requested.connect(self.explain_cve)
         plans = self.page.plans
         plans.check_requested.connect(lambda hosts: self.changer.check(self.workspace, hosts))
         plans.cancel_requested.connect(lambda: self.changer.cancel(self.workspace))
@@ -434,6 +438,7 @@ class MainWindow(QMainWindow):
 
         dialog = ReportDialog(self.registry, self.workspace, self)
         dialog.setAttribute(Qt.WidgetAttribute.WA_DeleteOnClose)
+        dialog.draft_requested.connect(lambda: self.draft_summary(dialog))
         dialog.open()
         dialog.make_report()
         return dialog
@@ -458,6 +463,88 @@ class MainWindow(QMainWindow):
             lambda text: alive() and dialog.show_test(say(text), True),
             lambda error: alive() and dialog.show_test(explain(error), False),
         )
+
+    # --- the LLM --------------------------------------------------------------------
+
+    def ask_llm(
+        self,
+        title: str,
+        task: str,
+        messages: list[dict[str, str]],
+        *,
+        shape: Callable[[str], str] = lambda text: text,
+        take_over: Callable[[str], None] | None = None,
+    ) -> DraftDialog:
+        """Shows the answer as a draft. It changes nothing unless the user takes it over."""
+        current, store, registry = self.workspace, self.secrets, self.registry
+        dialog = DraftDialog(title, self, take_over=take_over is not None)
+        dialog.setAttribute(Qt.WidgetAttribute.WA_DeleteOnClose)
+        if take_over:
+            dialog.taken.connect(take_over)
+        dialog.open()
+
+        def work() -> str:
+            with registry.database(current) as database:
+                return llm_ask.ask(current, database, store, task, messages)
+
+        def alive() -> bool:
+            return shiboken6.isValid(dialog)
+
+        self._llm.run(
+            work,
+            lambda text: alive() and dialog.show_draft(shape(text), current.config.llm.model),
+            lambda error: alive() and dialog.show_problem(explain(error)),
+        )
+        return dialog
+
+    def explain_cve(self, entry: CveEntry | None) -> DraftDialog | None:
+        if entry is None:
+            return None
+        messages = llm_tasks.explain_cve(entry, current_language())
+        return self.ask_llm(entry.finding.id, "cve", messages)
+
+    def classify_failure(self, server: protocol.ServerRecord | None) -> DraftDialog | None:
+        if server is None:
+            return None
+        current, registry = self.workspace, self.registry
+        names = self._place_names()
+
+        def shape(answer: str) -> str:
+            draft = llm_tasks.category(answer)
+            word = say(llm_tasks.CATEGORIES[draft.category])
+            return f"{tr('Category: {category}', category=word)}\n\n{draft.text}"
+
+        def work() -> str:
+            with registry.database(current) as database:
+                return server.output(database)
+
+        def ask(output: str) -> None:
+            messages = llm_tasks.classify_failure(
+                server.state, server.reason, output, names, current_language()
+            )
+            title = tr("Failed update on {server}", server=server.host)
+            self.ask_llm(title, "failure", messages, shape=shape)
+
+        self._run(work, ask, background=self._reading)
+        return None
+
+    def draft_summary(self, dialog: QDialog) -> DraftDialog | None:
+        report = getattr(dialog, "report", None)
+        if report is None:
+            return None
+        messages = llm_tasks.draft_summary(report, dialog.language.currentData())
+        return self.ask_llm(
+            tr("Summary for the report"), "report", messages, take_over=dialog.take_over
+        )
+
+    def _place_names(self) -> list[str]:
+        """Taken out of everything that goes to the LLM."""
+        names = [self.workspace.config.name]
+        for host in self.page.hosts:
+            names += [host.name, host.address]
+        for cluster in self.page.clusters.clusters:
+            names.append(cluster.name)
+        return [name for name in names if name]
 
     def save_settings(self, settings: dict[str, Any]) -> None:
         current = self.workspace

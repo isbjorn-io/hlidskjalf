@@ -293,6 +293,8 @@ class WorkspacePage(QWidget):
         )
         self.thresholds = workspace.config.thresholds
         self.clusters.thresholds = workspace.config.thresholds
+        self.cves.set_llm(workspace.config.llm.enabled)
+        self.protocol.set_llm(workspace.config.llm.enabled)
         self.show_ratings()
 
     def clear(self) -> None:

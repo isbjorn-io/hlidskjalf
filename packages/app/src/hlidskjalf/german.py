@@ -1845,4 +1845,25 @@ GERMAN = {
         "private Netz. Ein Token, falls nötig, wird unter Zugangsdaten eingetragen."
     ),
     "Use an LLM": "LLM nutzen",
+    "A service failed after the update": "Ein Dienst ist nach dem Update ausgefallen",
+    "Category: {category}": "Einordnung: {category}",
+    "Classify failure with LLM…": "Fehler mit LLM einordnen…",
+    "Connection to the server lost": "Verbindung zum Server abgerissen",
+    "Draft by {model}. An LLM can be wrong: check it against the facts before you use it.": (
+        "Entwurf von {model}. Ein LLM kann sich irren: Prüfe den Text an den Fakten, "
+        "bevor du ihn verwendest."
+    ),
+    "Draft summary with LLM…": "Zusammenfassung mit LLM entwerfen…",
+    "Explain with LLM…": "Mit LLM erklären…",
+    "Failed update on {server}": "Fehlgeschlagenes Update auf {server}",
+    "Missing permission": "Fehlende Berechtigung",
+    "Not enough disk space": "Zu wenig Speicherplatz",
+    "Package conflict or missing dependency": "Paketkonflikt oder fehlende Abhängigkeit",
+    "Package manager busy or locked": "Paketverwaltung belegt oder gesperrt",
+    "Package source not reachable or broken": "Paketquelle nicht erreichbar oder fehlerhaft",
+    "Reboot did not finish": "Neustart nicht abgeschlossen",
+    "Stopped by the user or a time limit": "Vom Benutzer oder durch ein Zeitlimit abgebrochen",
+    "Summary for the report": "Zusammenfassung für den Bericht",
+    "Take over": "Übernehmen",
+    "Unclear": "Unklar",
 }
