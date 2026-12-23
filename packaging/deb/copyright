@@ -1,0 +1,11 @@
+Format: https://www.debian.org/doc/packaging-manuals/copyright-format/1.0/
+Upstream-Name: Hlidskjalf
+Source: https://github.com/isbjorn-io/hlidskjalf
+
+Files: *
+Copyright: Hlidskjalf contributors
+License: GPL-3.0-only AND Apache-2.0
+Comment: The app is licensed under GPL-3.0-only, its core under Apache-2.0.
+ The package also contains Python libraries, Qt, Ansible, Trivy and xterm.js in fixed
+ versions. THIRD-PARTY.txt next to this file lists each of them with its licence and
+ source, and the folders here hold their licence texts.

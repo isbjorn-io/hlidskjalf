@@ -1,26 +1,61 @@
-# Pakete
+# Packages
 
-`rpm/build.sh` baut das RPM nach `dist/`. Der Bau braucht Fedora mit der Python-Version, für die das Paket gedacht ist, sowie `python3-pip`, `rpm-build`, `binutils` und Netzzugang. Am einfachsten geht es in einem Container:
+There is an RPM for Fedora 43 and 44 and a DEB each for Ubuntu 24.04 and Debian 13. All of them
+install to `/usr/lib/hlidskjalf` a Python environment with the app, Qt, Ansible and Trivy in fixed
+versions. Python itself and all other system libraries come from the distribution. Each package
+fits one Python version only: 3.14 for Fedora, 3.12 for Ubuntu 24.04, 3.13 for Debian 13. When a
+distribution moves to another Python, a new build is needed.
+
+After installing, Hlidskjalf is in the application menu and `hlid` in the terminal.
+
+## Building
+
+`rpm/build.sh` and `deb/build.sh` build into `dist/`. Both need the system they build for and
+network access. The easiest way is a container:
 
 ```
 podman run --rm -v "$PWD":/w:z -w /w registry.fedoraproject.org/fedora:43 sh -c \
   'dnf -y install python3-pip rpm-build binutils git-core && packaging/rpm/build.sh'
+
+podman run --rm -v "$PWD":/w:z -w /w docker.io/library/debian:13 sh -c \
+  'apt-get update && apt-get install -y --no-install-recommends python3-venv binutils curl \
+   ca-certificates git $(cat packaging/deb/libraries.txt) && packaging/deb/build.sh'
 ```
 
-Installieren mit `sudo dnf install ./dist/hlidskjalf-*.rpm`, danach steht Hlidskjalf im Anwendungsmenü und als `hlid` im Terminal bereit.
+For Ubuntu replace `debian:13` with `ubuntu:24.04`.
 
-## Was im Paket steckt
+Install with `sudo dnf install ./dist/hlidskjalf-*.rpm` or `sudo apt install ./dist/hlidskjalf_*.deb`.
+`check-installed.sh` then checks that the app starts and finds its Ansible and Trivy.
 
-Unter `/usr/lib/hlidskjalf` liegt eine Python-Umgebung mit der App, Qt, Ansible und Trivy in festen Versionen. Python selbst kommt von Fedora, ebenso alle weiteren Systembibliotheken. Welche das sind, ermittelt `rpm/prepare.py` beim Bau. Das Skript entfernt auch die Teile von Qt, die die App nicht lädt. Braucht die App ein weiteres Qt-Modul, muss es dort in `MODULES` stehen.
+## What happens during the build
 
-Das Paket passt nur zu einer Python-Version. Fedora 43 und 44 haben beide Python 3.14. Wechselt Fedora die Version, ist ein neuer Bau nötig.
+`payload.sh` does the part both packages share. It builds the wheels of the app, installs them with
+the pinned libraries into the environment, adds Trivy and the licence texts, and points every
+script at the environment.
 
-Lizenztexte und Quellen aller Bestandteile stehen in `/usr/share/licenses/hlidskjalf`, der Überblick in `THIRD-PARTY.txt`.
+`prepare.py` removes the parts of Qt that the app does not load. If the app needs another Qt
+module, it must be added to `MODULES` there. The script also lists the system libraries that are
+needed. The RPM requires them by their names. The DEB build looks up the package that holds each
+library on the build system, so these packages must be installed there. They are listed in
+`deb/libraries.txt`. If one is missing, the build names the library.
 
-## Versionen erneuern
+Licence texts and sources of all parts are in `/usr/share/licenses/hlidskjalf` (RPM) or
+`/usr/share/doc/hlidskjalf` (DEB), with an overview in `THIRD-PARTY.txt`.
 
-`lock.sh` schreibt `requirements.txt` und `requirements-build.txt` neu, mit Prüfsummen. Es muss mit derselben Python-Version laufen wie das Paket. Die Version von Ansible steht in `requirements-dev.txt`, die von Trivy mit Prüfsumme in `rpm/build.sh`.
+## Renewing versions
 
-## Signieren
+`lock.sh` rewrites `requirements.txt` and `requirements-build.txt` with checksums for Python 3.12,
+3.13 and 3.14. `lock.sh --keep` keeps the versions and only renews the checksums, for example
+after adding a Python version. The version of Ansible is in `requirements-dev.txt`, the version of
+Trivy with its checksum in `payload.sh`.
 
-Der Bau signiert nicht. Mit eigenem Schlüssel geht es danach mit `rpmsign --addsign --key-id=SCHLÜSSEL dist/hlidskjalf-*.rpm`. `dnf` weist bei der Installation unsignierter lokaler Pakete darauf hin, dass es die Signatur nicht geprüft hat.
+## Signing
+
+The builds do not sign. An RPM is signed afterwards with your own key:
+`rpmsign --addsign --key-id=KEY dist/hlidskjalf-*.rpm`. `dnf` points out when it installs a local
+package without checking a signature.
+
+Debian and Ubuntu do not check signatures of single DEB files. What they check is the signed
+`Release` file of an APT repository. To distribute the DEBs that way, put them in a repository,
+for example with `reprepro` or `aptly`, and sign it with your key. Users then add the public key
+and the repository to their sources.

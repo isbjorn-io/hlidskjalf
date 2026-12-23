@@ -101,8 +101,52 @@ rpm-install:
   script:
     - dnf -y -q install ./dist/hlidskjalf-*.rpm
     - rpm -V hlidskjalf
-    - hlid --version
-    # Loads everything, including the web engine, and fails if a library is missing.
-    - QT_QPA_PLATFORM=offscreen /usr/lib/hlidskjalf/bin/python3 -I -c "import hlidskjalf.window, hlidskjalf.terminal, hlidskjalf.reports"
-    - /usr/lib/hlidskjalf/bin/trivy --version
-    - /usr/lib/hlidskjalf/bin/ansible-inventory --version
+    - packaging/check-installed.sh
+
+# Built and installed on each system, because Debian and Ubuntu have different Pythons.
+.deb:
+  stage: package
+  rules:
+    - if: $CI_COMMIT_TAG
+    - if: $CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH
+      when: manual
+      allow_failure: true
+  variables:
+    DEBIAN_FRONTEND: noninteractive
+  script:
+    - apt-get -qq update
+    - apt-get -qq install -y --no-install-recommends python3-venv binutils curl ca-certificates git $(cat packaging/deb/libraries.txt)
+    - packaging/deb/build.sh
+  artifacts:
+    paths:
+      - dist/*.deb
+
+deb-ubuntu-24.04:
+  extends: .deb
+  image: docker.io/library/ubuntu:24.04
+
+deb-debian-13:
+  extends: .deb
+  image: docker.io/library/debian:13
+
+.deb-install:
+  stage: package
+  rules:
+    - if: $CI_COMMIT_TAG
+    - if: $CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH
+  variables:
+    DEBIAN_FRONTEND: noninteractive
+  script:
+    - apt-get -qq update
+    - apt-get -qq install -y ./dist/hlidskjalf_*.deb
+    - packaging/check-installed.sh
+
+deb-ubuntu-24.04-install:
+  extends: .deb-install
+  image: docker.io/library/ubuntu:24.04
+  needs: [deb-ubuntu-24.04]
+
+deb-debian-13-install:
+  extends: .deb-install
+  image: docker.io/library/debian:13
+  needs: [deb-debian-13]

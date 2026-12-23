@@ -116,6 +116,21 @@ One build each for Ubuntu 24.04 (Python 3.12) and Debian 13 (Python 3.13) after 
 
 Done when both packages install, start and find Ansible and Trivy on a fresh system.
 
+Implementation:
+
+- `packaging/payload.sh` holds what RPM and DEB share: the wheels of the app, the environment with the pinned libraries, Trivy, licence texts, scripts pointed at the environment. `rpm/build.sh` and `deb/build.sh` source it and only pack. `prepare.py` moved up from `rpm/` and now writes the needed system libraries as plain names.
+- `lock.sh` pins one set of versions with checksums for Python 3.12, 3.13 and 3.14 and for glibc 2.39 or later, the oldest C library among the systems. Four libraries with compiled code got a checksum per Python version, all versions stayed the same. `--keep` renews only the checksums.
+- The environment names the interpreter of its exact version, `/usr/bin/python3.12` and so on. On Debian and Ubuntu `/usr/bin/python3` comes from another package than the one the DEB depends on.
+- The DEB depends on `python3.X`, `openssh-client`, `hicolor-icon-theme` and the package of each system library, looked up with `dpkg -S` on the build system. The libraries to install there are in `deb/libraries.txt`. The version carries the system, as in `0.1.0-1~debian13`. Licences are in `/usr/share/doc/hlidskjalf` with a `copyright` file, as Debian expects.
+- `packaging/check-installed.sh` checks an installed package: version, all modules including the web engine, the app still running after 15 seconds, the bundled Trivy and Ansible and the system ssh found the way the app looks for them, and an Ansible ping to localhost. The RPM job uses it as well.
+- `.gitlab-ci.yml` builds and installs both DEBs like the RPM. Signing is described in `packaging/README.md`: Debian and Ubuntu check the signed `Release` file of an APT repository, not single DEB files.
+
+Checked:
+
+- Built in `ubuntu:24.04` and `debian:13` containers, installed with `apt` in fresh containers of the same system, then `check-installed.sh`: the app ran, found the bundled Trivy 0.77.0 and Ansible 2.21.3 and the system ssh, and Ansible answered a ping to localhost. `apt purge` left nothing behind. Both DEBs are about 160 MB, 557 MB installed.
+- The RPM, now built through `payload.sh`, on Fedora 43 and installed on Fedora 44 with the same checks.
+- The new lock file against all three Pythons: every build installed with `--require-hashes`.
+
 ### 6. Preparing the publication
 
 Search for private data over the whole Git history, licence headers and `THIRD-PARTY.txt`, documentation in English (README, concept, plans, `packaging/README.md`), `SECURITY.md`, notes for contributors without a contributor agreement, CI as GitHub Actions after the pattern of the current CI. The repository `isbjorn-io/hlidskjalf` is public, step 3 is there. It is pushed after each package.

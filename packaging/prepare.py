@@ -2,7 +2,7 @@
 """Prepares the files of the package: removes unused parts of Qt, collects licences,
 and lists the system libraries that are needed.
 
-Usage: prepare.py ROOT ENVIRONMENT REQUIRES
+Usage: prepare.py ROOT ENVIRONMENT LIBRARIES
 """
 
 import importlib.metadata
@@ -150,12 +150,12 @@ def licences(environment: Path, target: Path) -> None:
 
 
 def main() -> None:
-    root, environment, requires = map(Path, sys.argv[1:])
+    root, environment, listed = map(Path, sys.argv[1:])
     site = next(environment.glob("lib/python3.*/site-packages"))
     licences(environment, root / "usr/share/licenses/hlidskjalf")
     shrink_qt(site / "PySide6")
     libraries = sorted(system_libraries(environment))
-    requires.write_text("".join(f"Requires: {name}()(64bit)\n" for name in libraries))
+    listed.write_text("".join(f"{name}\n" for name in libraries))
 
 
 if __name__ == "__main__":
